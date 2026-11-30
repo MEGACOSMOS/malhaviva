@@ -28,12 +28,13 @@ import { ROTACAO } from './endireitar.mjs?v=1';
  * esbatimento para o fundo à medida que se afastam). Aqui é só pô-los no
  * motor, sem luzes, sem contas a cada imagem.
  *
- * São um véu, não blocos maciços: deixam sempre ver um pouco do que está
- * atrás (OPACIDADE). Para o véu ser igual de perto e de longe, cada
- * imagem desenha-os duas vezes: primeiro só a forma, invisível, para cada
- * prédio tapar o que fica atrás dele (o bairro e os outros prédios); depois
- * a cor, por cima, a deixar passar o céu. Assim, onde há dois prédios um
- * atrás do outro, vê-se só o da frente, e não um véu mais carregado.
+ * São um véu pontilhado, não blocos maciços: mesmo longe da câmara já
+ * combinam os pontinhos (PRESENCA_BASE) com o véu (OPACIDADE), deixando
+ * passar o céu e o bairro por trás. Cada imagem desenha-os duas vezes:
+ * primeiro só a forma, invisível, para cada prédio tapar o que fica atrás
+ * dele nos píxeis mantidos; depois a cor, por cima, com exactamente os
+ * mesmos pontinhos e o véu. Assim, onde há dois prédios um atrás do outro,
+ * vê-se só o da frente, e não um véu mais carregado.
  *
  * São desenhados por cima da cúpula do céu, numa camada que vem logo a
  * seguir a ela. A cúpula tem 430 metros de raio e é desenhada à distância
@@ -50,16 +51,21 @@ import { ROTACAO } from './endireitar.mjs?v=1';
 const PASTA = '/edificios/';
 const VERSAO = 2;
 
-// Até onde, em metros, um prédio perto da câmara ainda se desfaz: a esta
-// distância está inteiro, a menos de dois terços dela já sumiu.
+// Até onde, em metros, um prédio perto da câmara se vai desfazendo mais até
+// sumir por completo: a esta distância fica na presença de base, a menos de
+// dois terços dela já sumiu.
 const DISTANCIA_A_QUE_SOMEM = 170;
 
-// Quanto de cada prédio se vê, a qualquer distância: nunca estão inteiros,
-// deixam sempre passar um pouco do céu que está atrás. 1 seria opaco.
-// Um véu liso, e não pontinhos: os pontinhos têm sempre o mesmo tamanho no
-// ecrã, e num prédio pequeno, ao longe, pareciam uma peneira, enquanto num
-// prédio grande, a meia distância, pareciam uma parede inteira.
+// Véu base sobre o céu (1 seria opaco). Combinado com PRESENCA_BASE, dá aos
+// prédios à distância o mesmo aspecto (pontinhos + véu mais leve) que tinham
+// ao começar a aproximar a câmara.
 const OPACIDADE = 0.6;
+
+// Presença por omissão (0–1): mesmo longe da câmara, os prédios já têm os
+// pontinhos (Bayer 8×8) e o véu atenuado de quando a câmara se começa a
+// aproximar (~141 m no recorte anterior). 0.52 cai na grelha uniforme 2×2
+// (75 % dos píxeis mantidos, sem faixas) e ~31 % de véu nos píxeis visíveis.
+const PRESENCA_BASE = 0.52;
 
 /**
  * Liga os prédios ao mapa.
@@ -189,18 +195,22 @@ fn getOpacity() {
             return material;
         }
 
-        // 1.ª passagem: só a forma, sem cor, para tapar o que está atrás.
+        // 1.ª passagem: só a forma, sem cor, para tapar o que está atrás nos
+        // píxeis que ficam (já com os pontinhos de PRESENCA_BASE mesmo longe,
+        // e a desfazer-se até 0 perto da câmara).
         const forma = fazerMaterial('edificios-forma');
+        forma.opacity = PRESENCA_BASE;
         forma.redWrite = forma.greenWrite = forma.blueWrite = forma.alphaWrite = false;
         forma.update();
 
         // 2.ª passagem: a cor, em véu, só na face da frente de cada prédio
-        // (a que a forma deixou marcada). Os pontinhos de perto continuam a
-        // contar só com a distância à câmara, e não com o véu (alphaDither):
-        // são os mesmos da forma.
+        // (a que a forma deixou marcada). Os pontinhos seguem a mesma escala
+        // da forma (alphaDither = PRESENCA_BASE) enquanto o véu acompanha
+        // OPACIDADE * PRESENCA_BASE — exactamente o tipo e a quantidade de
+        // opacidade de quando a câmara se começa a aproximar.
         const veu = fazerMaterial('edificios-veu');
-        veu.opacity = OPACIDADE;
-        veu.alphaDither = 1;
+        veu.opacity = OPACIDADE * PRESENCA_BASE;
+        veu.alphaDither = PRESENCA_BASE;
         veu.blendType = BLEND_NORMAL;
         veu.depthWrite = false;
         veu.depthFunc = FUNC_LESSEQUAL;

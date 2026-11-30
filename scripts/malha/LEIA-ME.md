@@ -68,6 +68,14 @@ grelha de meio metro, fecho de 1,5 m, maior zona, contorno de fora,
 simplificado a 30 cm. Cada triângulo da malha é cortado por esse contorno —
 os que o atravessam são cortados à medida. A malha acaba onde o splat acaba.
 
+Para limpar os dentes e franjas irregulares da orla das manchas sem comer o
+bairro, o passo 6 (`6_aparar_contorno.py`) calcula um contorno fluido ($C^\infty$)
+estritamente inscrito na malha original (abertura + fecho morfológico,
+filtragem gaussiana periódica e onda suave interior ao longo da normal da
+curva — preserva cantos, estradas, rotunda e casas, aparando cerca de 4 % só
+na franja exterior) e aplica o corte booleano 3D às peças `.glb` (mantendo as
+texturas KTX2 intactas) e às manchas das árvores.
+
 ## Os passos
 
 Com Python 3.12 (numpy, opencv, pillow, shapely, DracoPy) e o `ktx` da
@@ -79,6 +87,7 @@ python scripts/malha/2_recortar.py 2.5      # peças do MipMap, recortadas
 python scripts/malha/3_atlas.py 2.5         # atlas de texturas + cena + Draco
 python scripts/malha/4_arvores.py v4        # árvores em manchas: public/malha/v4/arvores
 python scripts/malha/5_empacotar.py v4      # malha sem copas: public/malha/v4/*.glb + malha.json
+python scripts/malha/6_aparar_contorno.py git:HEAD:v6 v8  # boolean de contorno fluido (mantém KTX2)
 ```
 
 Os intermédios (pesados) ficam em `E:/Malha Viva - trabalho/malha`

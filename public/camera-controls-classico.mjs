@@ -25,18 +25,21 @@ import {
     GamepadSource,
     InputFrame,
     KeyboardMouseSource,
+    Mat4,
     Mesh,
     MeshInstance,
     MultiTouchSource,
     OrbitController,
     Picker,
     Pose,
+    PROJECTION_ORTHOGRAPHIC,
     PROJECTION_PERSPECTIVE,
     Quat,
     Script,
     StandardMaterial,
     Vec2,
-    Vec3
+    Vec3,
+    Vec4
 } from 'playcanvas';
 
 /** @import { CameraComponent, InputController } from 'playcanvas' */
@@ -70,8 +73,22 @@ class ComandoDeJogo extends GamepadSource {
 
 const tmpV1 = new Vec3();
 const tmpV2 = new Vec3();
+const tmpV3 = new Vec3();
 const tmpQ1 = new Quat();
 const tmpQ2 = new Quat();
+const tmpM1 = new Mat4();
+const tmpV4 = new Vec4();
+const tmpP0 = new Vec3();
+const tmpP1 = new Vec3();
+const tmpP2 = new Vec3();
+const tmpLado = new Vec3();
+const tmpFundo = new Vec3();
+const tmpNorm = new Vec3();
+const tmpRayO = new Vec3();
+const tmpRayD = new Vec3();
+const tmpPlano = new Vec3();
+const _floatView = new Float32Array(1);
+const _intView = new Int32Array(_floatView.buffer);
 
 /**
  * Se a tecla Alt está a ser carregada.
@@ -245,11 +262,14 @@ const VIAGEM_APROXIMACAO = 0.3;
 const VIAGEM_ABAIXO_DO_MEIO = 20;
 
 // A pirâmide que mostra o sítio: a altura com que se vê no ecrã, em pontos
-// (é do mesmo tamanho perto ou longe), e de quanto em quanto tempo se
-// pergunta outra vez à placa gráfica que sítio está debaixo do rato, em
-// milissegundos.
+// (é do mesmo tamanho perto ou longe), e de quanto em quanto tempo, no
+// máximo, se renova a leitura da placa gráfica enquanto a câmara anda (ou
+// enquanto o bairro ainda chega), em milissegundos. Com a câmara parada,
+// lê-se directamente da profundidade guardada em memória a cada imagem.
 const PIRAMIDE_PONTOS = 26;
-const PIRAMIDE_LEITURA_MS = 80;
+const PIRAMIDE_LEITURA_MS = 32;
+const PIRAMIDE_CARGA_MS = 350;
+const PIRAMIDE_ESCALA_LEITURA = 0.25;
 // A que altura, em graus, a pirâmide parece estar a ser vista, por muito
 // que a câmara olhe para baixo (ver `_atualizarPiramide`).
 const PIRAMIDE_ELEVACAO = 25;
@@ -508,6 +528,30 @@ class CameraControls extends Script {
      */
     _piramide = null;
 
+    _profundidade = {
+        dados: null,
+        dadosProximo: null,
+        largura: 0,
+        altura: 0,
+        telaLargura: 0,
+        telaAltura: 0,
+        valida: false,
+        semProfundidade: false,
+        aLer: false,
+        recemChegou: false,
+        ultimaCaptura: 0,
+        promessa: null,
+        camara: new Vec3(),
+        angulos: new Vec3(),
+        fov: 0,
+        edifVisiveis: -1,
+        invViewProj: new Mat4(),
+        near: 0.1,
+        far: 50000,
+        isOrtho: false,
+        isWebGL2: true
+    };
+
     /**
      * @private
      */
@@ -518,22 +562,26 @@ class CameraControls extends Script {
         dentro: false,
         // Com um botão em baixo o rato está a arrastar, não a apontar.
         aArrastar: false,
-        // Mexeu-se desde a última pergunta à placa gráfica.
+        // Mexeu-se desde a última actualização.
         mexeu: false,
-        aLer: false,
-        ultimaLeitura: 0,
         // O sítio debaixo do rato, ou nada (céu, fora do bairro), e para
         // onde aponta o chão lá — e para onde aponta o quadrado, que vai
         // atrás dele devagar.
         sitio: null,
         chao: new Vec3(0, 1, 0),
         chaoDoQuadrado: new Vec3(0, 1, 0),
-        // Onde a pirâmide está desenhada, e quanto se vê (de zero a um).
+        // Último ponto e normal de superfície lidos da profundidade, para
+        // projectar o raio do rato a cada imagem enquanto a câmara anda.
+        sitioRef: new Vec3(),
+        chaoRef: new Vec3(0, 1, 0),
+        temRef: false,
+        // Onde a pirâmide está desenhada, distância ao longo do raio e
+        // quanto se vê (de zero a um).
         onde: new Vec3(),
+        dist: 0,
         opacidade: 0,
         tempo: 0,
-        // Onde a câmara estava na última pergunta: se ela andar, o sítio
-        // debaixo do rato muda, mesmo com o rato parado.
+        // Onde a câmara estava na imagem anterior.
         camara: new Vec3(),
         angulos: new Vec3()
     };
@@ -1073,22 +1121,10 @@ class CameraControls extends Script {
         // Apontar e ir: um clique no bairro leva a câmara até lá.
         this._escutarCliques(this.app.graphicsDevice.canvas);
 
-        // Native wheel event for FOV Zoom - Attaching to window with capture to bypass engine suppression
+        // O gesto de aproximar com a roda do rato (para as instruções).
         if (typeof window !== 'undefined') {
             window.addEventListener('wheel', (e) => {
-                if (!this._initialFov) {
-                    this._initialFov = this._camera?.fov || 60;
-                    this._targetFov = this._initialFov;
-                }
-                
-                const delta = Math.sign(e.deltaY);
-                if (delta !== 0) {
-                    // e.deltaY > 0 is scroll down (zoom out / increase FOV)
-                    // e.deltaY < 0 is scroll up (zoom in / decrease FOV)
-                    this._targetFov += delta * 5;
-                    if (delta < 0) this._avisarGesto('aproximar');
-                    this._targetFov = Math.max(15, Math.min(this._initialFov, this._targetFov));
-                }
+                if (e.deltaY < 0) this._avisarGesto('aproximar');
             }, { passive: true, capture: true });
 
             // O + e o − do teclado aproximam e afastam: fazem o mesmo que
@@ -1161,6 +1197,10 @@ class CameraControls extends Script {
 
         if (this._largarCliques) {
             this._largarCliques();
+        }
+        if (this._leitorDoSitio) {
+            this._leitorDoSitio.destroy();
+            this._leitorDoSitio = null;
         }
     }
 
@@ -1310,6 +1350,9 @@ class CameraControls extends Script {
         const aoSair = (e) => {
             if (e.pointerType === 'mouse') {
                 apontar.dentro = false;
+                if (typeof window !== 'undefined') {
+                    window.desenho?.acordar?.();
+                }
             }
         };
 
@@ -1377,26 +1420,420 @@ class CameraControls extends Script {
      * O sítio do bairro que está num ponto do ecrã, ou nada se ali só
      * houver céu.
      *
-     * Pergunta-se à placa gráfica a que distância está o que ela desenhou
-     * nesse ponto — é a maneira de acertar no telhado, na rua ou na encosta
-     * que lá está de facto. A pirâmide sai de cena enquanto se pergunta,
-     * para não ser ela a resposta. Se a placa não souber, vale o chão do
-     * bairro, um plano à altura de ALTURA_DO_CHAO.
+     * Usa a profundidade já lida da placa gráfica se a câmara não se tiver
+     * mexido; caso contrário captura uma nova leitura (sem atropelar uma
+     * leitura já em curso). Se a placa não souber, vale o chão do bairro,
+     * um plano à altura de ALTURA_DO_CHAO.
      *
      * @param {number} px - Na tela, da esquerda.
      * @param {number} py - Na tela, de cima.
      * @returns {Promise<Vec3|null>} O sítio.
      * @private
      */
-    _sitioEm(px, py) {
+    async _sitioEm(px, py) {
         const noChao = () => this._sitioValido(this._sitioNoChao(px, py));
+        if (await this._garantirProfundidadeAtual()) {
+            const ponto = this._desprojetarPonto(px, py, new Vec3());
+            return ponto ? this._sitioValido(ponto) : noChao();
+        }
+        if (this._profundidade.promessa) {
+            await this._profundidade.promessa.catch(() => {});
+        }
         const ler = this._prepararLeitura();
         if (!ler) {
-            return Promise.resolve(noChao());
+            return noChao();
         }
-        return ler(px, py)
-        .then(ponto => (ponto ? this._sitioValido(ponto) : noChao()))
-        .catch(() => noChao());
+        try {
+            const ponto = await ler(px, py);
+            return ponto ? this._sitioValido(ponto) : noChao();
+        } catch (e) {
+            return noChao();
+        }
+    }
+
+    /**
+     * Dimensões da tela em pontos CSS, alinhadas com `screenToWorld`.
+     *
+     * @returns {{width: number, height: number}} Largura e altura.
+     * @private
+     */
+    _medidasDaTela() {
+        const gd = this.app?.graphicsDevice;
+        const rect = gd && gd.clientRect;
+        const tela = gd && gd.canvas;
+        return {
+            width: Math.max(1, (rect && rect.width) || (tela && tela.clientWidth) || 1),
+            height: Math.max(1, (rect && rect.height) || (tela && tela.clientHeight) || 1)
+        };
+    }
+
+    /**
+     * Quantas peças dos prédios à volta estão visíveis neste momento.
+     *
+     * @returns {number} Número de instâncias visíveis.
+     * @private
+     */
+    _edificiosVisiveis() {
+        const camada = this.app?.scene?.layers?.getLayerByName('Edificios');
+        if (!camada) return 0;
+        let n = 0;
+        const lista = camada.meshInstances;
+        for (let i = 0; i < lista.length; i++) {
+            if (lista[i].visible) n++;
+        }
+        return n;
+    }
+
+    /**
+     * Se o bairro ainda está a receber malha ou manchas da rede, para
+     * refrescar a profundidade em cache quando chegam novos pedaços.
+     *
+     * @returns {boolean} Se ainda está a carregar.
+     * @private
+     */
+    _cenaACarregar() {
+        try {
+            if (typeof window !== 'undefined' && window.bairroMalha && typeof window.bairroMalha.medir === 'function') {
+                const m = window.bairroMalha.medir();
+                if (m !== null && m < 1) return true;
+            }
+            const diretor = this.app?.renderer?.gsplatDirector;
+            if (diretor) {
+                for (const dados of diretor.camerasMap.values()) {
+                    for (const camada of dados.layersMap.values()) {
+                        const mundo = camada.gsplatManager && camada.gsplatManager.world;
+                        if (mundo && mundo.pendingLoadCount > 0) return true;
+                    }
+                }
+            }
+        } catch (e) { /* segue sem esperar */ }
+        return false;
+    }
+
+    /**
+     * Diz se a profundidade guardada em memória ainda corresponde à vista
+     * actual da câmara e ao estado da tela.
+     *
+     * @returns {boolean} Se está válida.
+     * @private
+     */
+    _profundidadeValidaParaCamaraAtual() {
+        const prof = this._profundidade;
+        if (!prof.valida || !prof.dados || !this._camera) return false;
+        const { width: telaLargura, height: telaAltura } = this._medidasDaTela();
+        const largura = Math.max(1, Math.floor(telaLargura * PIRAMIDE_ESCALA_LEITURA));
+        const altura = Math.max(1, Math.floor(telaAltura * PIRAMIDE_ESCALA_LEITURA));
+        if (prof.largura !== largura || prof.altura !== altura ||
+            prof.telaLargura !== telaLargura || prof.telaAltura !== telaAltura) {
+            return false;
+        }
+        const camara = this._camera.entity;
+        const fov = this._camera.fov || 60;
+        if (camara.getPosition().distance(prof.camara) > 0.005 ||
+            camara.getEulerAngles().distance(prof.angulos) > 0.02 ||
+            Math.abs(fov - prof.fov) > 0.01) {
+            return false;
+        }
+        if (this._edificiosVisiveis() !== prof.edifVisiveis) {
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Garante que a profundidade em memória corresponde à vista actual,
+     * esperando uma captura em curso ou lançando uma nova se necessário.
+     *
+     * @returns {Promise<boolean>} Se ficou disponível.
+     * @private
+     */
+    async _garantirProfundidadeAtual() {
+        if (this._profundidadeValidaParaCamaraAtual()) {
+            return true;
+        }
+        for (let tentativa = 0; tentativa < 2; tentativa++) {
+            const ok = await this._capturarProfundidade();
+            if (!ok) return false;
+            if (this._profundidadeValidaParaCamaraAtual()) {
+                return true;
+            }
+        }
+        return this._profundidade.valida && !!this._profundidade.dados;
+    }
+
+    /**
+     * Captura de uma só vez o mapa de profundidade do ecrã inteiro (a um
+     * quarto da resolução) para memória, permitindo calcular o sítio sob o
+     * rato a cada imagem sem pedir mais leituras à placa gráfica enquanto a
+     * câmara estiver parada.
+     *
+     * @returns {Promise<boolean>} Se a leitura terminou com sucesso.
+     * @private
+     */
+    _capturarProfundidade() {
+        const prof = this._profundidade;
+        if (prof.aLer && prof.promessa) {
+            return prof.promessa;
+        }
+        const { width: telaLargura, height: telaAltura } = this._medidasDaTela();
+        const largura = Math.max(1, Math.floor(telaLargura * PIRAMIDE_ESCALA_LEITURA));
+        const altura = Math.max(1, Math.floor(telaAltura * PIRAMIDE_ESCALA_LEITURA));
+        const marcas = this._piramide ?
+            [this._piramide.entidade, this._piramide.quadrado].filter(e => e.enabled) : [];
+
+        let invViewProj;
+        let near;
+        let far;
+        let isOrtho;
+        let isWebGL2;
+        let snapPos;
+        let snapAng;
+        let snapFov;
+        let edifVisiveis;
+        let depthBuffer;
+        let renderTargetDepth;
+
+        try {
+            if (!this._leitorDoSitio) {
+                this._leitorDoSitio = new Picker(this.app, largura, altura, true);
+            } else if (this._leitorDoSitio.width !== largura || this._leitorDoSitio.height !== altura) {
+                this._leitorDoSitio.resize(largura, altura);
+            }
+            marcas.forEach((e) => { e.enabled = false; });
+            this._leitorDoSitio.prepare(this._camera, this.app.scene);
+
+            depthBuffer = this._leitorDoSitio.depthBuffer;
+            renderTargetDepth = this._leitorDoSitio.renderTargetDepth;
+            if (!depthBuffer || depthBuffer.width !== largura || depthBuffer.height !== altura) {
+                prof.semProfundidade = !depthBuffer;
+                return Promise.resolve(false);
+            }
+            const cam = this._camera.camera;
+            invViewProj = tmpM1.mul2(cam.projectionMatrix, cam.viewMatrix).clone().invert();
+            near = this._camera.nearClip;
+            far = this._camera.farClip;
+            isOrtho = this._camera.projection === PROJECTION_ORTHOGRAPHIC;
+            isWebGL2 = !!this.app.graphicsDevice.isWebGL2;
+            const camEnt = this._camera.entity;
+            snapPos = camEnt.getPosition().clone();
+            snapAng = camEnt.getEulerAngles().clone();
+            snapFov = this._camera.fov || 60;
+            edifVisiveis = this._edificiosVisiveis();
+        } catch (e) {
+            return Promise.resolve(false);
+        } finally {
+            marcas.forEach((e) => { e.enabled = true; });
+        }
+
+        const bytes = largura * altura * 4;
+        if (!prof.dadosProximo || prof.dadosProximo.length !== bytes) {
+            prof.dadosProximo = new Uint8Array(bytes);
+        }
+        const destino = prof.dadosProximo;
+        prof.aLer = true;
+        prof.ultimaCaptura = performance.now();
+        prof.semProfundidade = false;
+
+        const promessa = depthBuffer.read(0, 0, largura, altura, {
+            immediate: true,
+            renderTarget: renderTargetDepth,
+            data: destino
+        }).then((resultado) => {
+            if (!this._camera || this.app?._destroyed) {
+                return false;
+            }
+            const antigo = prof.dados;
+            prof.dados = (resultado && resultado.length === bytes) ? resultado : destino;
+            if (prof.dados === destino) {
+                prof.dadosProximo = antigo;
+            }
+            prof.largura = largura;
+            prof.altura = altura;
+            prof.telaLargura = telaLargura;
+            prof.telaAltura = telaAltura;
+            prof.invViewProj.copy(invViewProj);
+            prof.near = near;
+            prof.far = far;
+            prof.isOrtho = isOrtho;
+            prof.isWebGL2 = isWebGL2;
+            prof.camara.copy(snapPos);
+            prof.angulos.copy(snapAng);
+            prof.fov = snapFov;
+            prof.edifVisiveis = edifVisiveis;
+            prof.valida = true;
+            prof.recemChegou = true;
+            if (this._apontar.dentro && !this._apontar.aArrastar && typeof window !== 'undefined') {
+                window.desenho?.acordar?.();
+            }
+            return true;
+        }).catch(() => false).finally(() => {
+            prof.aLer = false;
+            if (prof.promessa === promessa) {
+                prof.promessa = null;
+            }
+        });
+        prof.promessa = promessa;
+        return promessa;
+    }
+
+    /**
+     * Lê a profundidade linear normalizada de um pixel inteiro do buffer.
+     *
+     * @param {number} ix - Coordenada X no buffer.
+     * @param {number} iy - Coordenada Y no buffer (de cima).
+     * @returns {number|null} Profundidade linear ou null se vazio.
+     * @private
+     */
+    _lerProfundidadeTexel(ix, iy) {
+        const prof = this._profundidade;
+        const row = prof.isWebGL2 ? (prof.altura - 1 - iy) : iy;
+        const off = (row * prof.largura + ix) * 4;
+        const buf = prof.dados;
+        const intBits = ((buf[off] << 24) | (buf[off + 1] << 16) | (buf[off + 2] << 8) | buf[off + 3]) >>> 0;
+        if (intBits === 4294967295) return null;
+        _intView[0] = intBits;
+        const d = _floatView[0];
+        return (d > 0 && isFinite(d)) ? d : null;
+    }
+
+    /**
+     * Interpola suavemente a profundidade linear (em 1/z, correcto em
+     * perspectiva) entre os 4 texéis vizinhos da mesma superfície, evitando
+     * degraus de 4×4 pixéis sem misturar telhados com ruas atrás deles.
+     *
+     * @param {number} px - Na tela, da esquerda.
+     * @param {number} py - Na tela, de cima.
+     * @returns {number|null} Profundidade interpolada ou null.
+     * @private
+     */
+    _lerProfundidadeSuave(px, py) {
+        const prof = this._profundidade;
+        const w = prof.largura;
+        const h = prof.altura;
+        const u = math.clamp((px / prof.telaLargura) * w - 0.5, 0, w - 1);
+        const v = math.clamp((py / prof.telaAltura) * h - 0.5, 0, h - 1);
+        const ix0 = Math.floor(u);
+        const iy0 = Math.floor(v);
+        const ix1 = Math.min(ix0 + 1, w - 1);
+        const iy1 = Math.min(iy0 + 1, h - 1);
+        const fx = u - ix0;
+        const fy = v - iy0;
+
+        const dBase = this._lerProfundidadeTexel(fx < 0.5 ? ix0 : ix1, fy < 0.5 ? iy0 : iy1);
+        if (dBase === null) return null;
+
+        const lim = Math.max(0.5 / prof.far, dBase * 0.06);
+        let sumW = 0;
+        let sumInv = 0;
+        const acumular = (ix, iy, peso) => {
+            if (peso <= 0) return;
+            const d = this._lerProfundidadeTexel(ix, iy);
+            if (d !== null && Math.abs(d - dBase) <= lim) {
+                sumW += peso;
+                sumInv += peso / d;
+            }
+        };
+        acumular(ix0, iy0, (1 - fx) * (1 - fy));
+        acumular(ix1, iy0, fx * (1 - fy));
+        acumular(ix0, iy1, (1 - fx) * fy);
+        acumular(ix1, iy1, fx * fy);
+        return (sumW > 0 && sumInv > 0) ? (sumW / sumInv) : dBase;
+    }
+
+    /**
+     * Reconstrói a posição 3D mundial directamente sob as coordenadas
+     * contínuas do rato `(px, py)` usando a profundidade guardada em memória.
+     *
+     * @param {number} px - Na tela, da esquerda.
+     * @param {number} py - Na tela, de cima.
+     * @param {Vec3} out - Vector onde escrever o ponto.
+     * @returns {Vec3|null} O ponto, ou null se céu.
+     * @private
+     */
+    _desprojetarPonto(px, py, out) {
+        const prof = this._profundidade;
+        if (!prof.valida || !prof.dados) return null;
+        const d = this._lerProfundidadeSuave(px, py);
+        if (d === null) return null;
+        const ndcDepth = prof.isOrtho ? d : prof.far * d / (d * (prof.far - prof.near) + prof.near);
+        tmpV4.set(
+            (px / prof.telaLargura) * 2 - 1,
+            (1 - py / prof.telaAltura) * 2 - 1,
+            ndcDepth * 2 - 1,
+            1
+        );
+        prof.invViewProj.transformVec4(tmpV4, tmpV4);
+        if (Math.abs(tmpV4.w) < 1e-8) return null;
+        return out.set(tmpV4.x / tmpV4.w, tmpV4.y / tmpV4.w, tmpV4.z / tmpV4.w);
+    }
+
+    /**
+     * Calcula sincronamente o sítio e a normal do chão sob `(px, py)` a
+     * partir do mapa de profundidade em memória.
+     *
+     * @param {number} px - Na tela, da esquerda.
+     * @param {number} py - Na tela, de cima.
+     * @param {Vec3} outSitio - Vector destino para o sítio.
+     * @param {Vec3} outChao - Vector destino para a normal.
+     * @returns {{sitio: Vec3|null, chao: Vec3}} O sítio válido (ou null) e a normal.
+     * @private
+     */
+    _lerSitioEChaoNaMemoria(px, py, outSitio, outChao) {
+        const prof = this._profundidade;
+        outChao.set(0, 1, 0);
+        const meio = this._desprojetarPonto(px, py, outSitio);
+        if (!meio) {
+            const chaoPlano = this._sitioValido(this._sitioNoChao(px, py, outSitio));
+            return { sitio: chaoPlano, chao: outChao };
+        }
+        const dx = px + QUADRADO_VIZINHOS <= prof.telaLargura ? QUADRADO_VIZINHOS : -QUADRADO_VIZINHOS;
+        const dy = py + QUADRADO_VIZINHOS <= prof.telaAltura ? QUADRADO_VIZINHOS : -QUADRADO_VIZINHOS;
+        const direita = this._desprojetarPonto(px + dx, py, tmpP1);
+        const baixo = this._desprojetarPonto(px, py + dy, tmpP2);
+        if (direita && baixo) {
+            tmpLado.sub2(direita, meio);
+            if (dx < 0) tmpLado.mulScalar(-1);
+            tmpFundo.sub2(baixo, meio);
+            if (dy < 0) tmpFundo.mulScalar(-1);
+            tmpV3.cross(tmpLado, tmpFundo);
+            if (tmpV3.y < 0) tmpV3.mulScalar(-1);
+            if (tmpV3.length() > 1e-6) {
+                tmpV3.normalize();
+                if (Math.acos(math.clamp(tmpV3.y, -1, 1)) * math.RAD_TO_DEG <= QUADRADO_INCLINACAO_MAXIMA) {
+                    outChao.copy(tmpV3);
+                }
+            }
+        }
+        return { sitio: this._sitioValido(meio), chao: outChao };
+    }
+
+    /**
+     * Projecta o raio da câmara actual pelo ponto `(px, py)` contra o plano
+     * local `(pontoNoPlano, normalDoPlano)` — mantém a pirâmide colada ao
+     * cursor à velocidade do ecrã enquanto uma nova leitura da placa corre.
+     *
+     * @param {number} px - Na tela, da esquerda.
+     * @param {number} py - Na tela, de cima.
+     * @param {Vec3} pontoNoPlano - Ponto de referência na superfície.
+     * @param {Vec3} normalDoPlano - Normal da superfície.
+     * @param {Vec3} out - Vector onde guardar a intersecção.
+     * @returns {Vec3|null} O ponto válido ou null.
+     * @private
+     */
+    _projetarNoPlano(px, py, pontoNoPlano, normalDoPlano, out) {
+        const origem = this._camera.screenToWorld(px, py, this._camera.nearClip, tmpRayO);
+        const direcao = this._camera.screenToWorld(px, py, this._camera.farClip, tmpRayD).sub(origem).normalize();
+        let normal = normalDoPlano;
+        let denom = direcao.dot(normal);
+        if (denom > -1e-4) {
+            normal = Vec3.UP;
+            denom = direcao.dot(normal);
+            if (denom > -1e-4) return null;
+        }
+        const t = tmpPlano.sub2(pontoNoPlano, origem).dot(normal) / denom;
+        if (!(t > 0.1 && t < 5000)) return null;
+        out.copy(direcao).mulScalar(t).add(origem);
+        return this._sitioValido(out);
     }
 
     /**
@@ -1414,10 +1851,9 @@ class CameraControls extends Script {
      * @private
      */
     _prepararLeitura() {
-        const tela = this.app.graphicsDevice.canvas;
-        const ESCALA = 0.25;
-        const largura = Math.max(1, Math.floor(tela.clientWidth * ESCALA));
-        const altura = Math.max(1, Math.floor(tela.clientHeight * ESCALA));
+        const { width: telaLargura, height: telaAltura } = this._medidasDaTela();
+        const largura = Math.max(1, Math.floor(telaLargura * PIRAMIDE_ESCALA_LEITURA));
+        const altura = Math.max(1, Math.floor(telaAltura * PIRAMIDE_ESCALA_LEITURA));
         const marcas = this._piramide ?
             [this._piramide.entidade, this._piramide.quadrado].filter(e => e.enabled) : [];
 
@@ -1437,56 +1873,10 @@ class CameraControls extends Script {
 
         const leitor = this._leitorDoSitio;
         return (px, py) => {
-            const x = math.clamp(Math.floor(px * ESCALA), 0, largura - 1);
-            const y = math.clamp(Math.floor(py * ESCALA), 0, altura - 1);
+            const x = math.clamp(Math.floor(px * PIRAMIDE_ESCALA_LEITURA), 0, largura - 1);
+            const y = math.clamp(Math.floor(py * PIRAMIDE_ESCALA_LEITURA), 0, altura - 1);
             return leitor.getWorldPointAsync(x, y).then(ponto => (ponto ? ponto.clone() : null));
         };
-    }
-
-    /**
-     * Como `_sitioEm`, e também para que lado está virado o chão nesse
-     * sítio: pergunta-se pelos pontos um pouco à direita e um pouco abaixo,
-     * e o chão é o plano que passa pelos três. Se algum faltar, ou o chão
-     * sair mais inclinado do que QUADRADO_INCLINACAO_MAXIMA, fica a direito.
-     *
-     * @param {number} px - Na tela, da esquerda.
-     * @param {number} py - Na tela, de cima.
-     * @returns {Promise<{sitio: Vec3|null, chao: Vec3}>} O sítio, e para
-     * onde aponta o chão lá (para cima, se não se souber).
-     * @private
-     */
-    _sitioEChaoEm(px, py) {
-        const aDireito = () => new Vec3(0, 1, 0);
-        const noChao = () => ({ sitio: this._sitioValido(this._sitioNoChao(px, py)), chao: aDireito() });
-        const ler = this._prepararLeitura();
-        if (!ler) {
-            return Promise.resolve(noChao());
-        }
-        return Promise.all([
-            ler(px, py),
-            ler(px + QUADRADO_VIZINHOS, py),
-            ler(px, py + QUADRADO_VIZINHOS)
-        ]).then(([meio, direita, baixo]) => {
-            if (!meio) {
-                return noChao();
-            }
-            let chao = aDireito();
-            if (direita && baixo) {
-                const lado = new Vec3().sub2(direita, meio);
-                const fundo = new Vec3().sub2(baixo, meio);
-                const normal = new Vec3().cross(lado, fundo);
-                if (normal.y < 0) {
-                    normal.mulScalar(-1);
-                }
-                if (normal.length() > 1e-6) {
-                    normal.normalize();
-                    if (Math.acos(math.clamp(normal.y, -1, 1)) * math.RAD_TO_DEG <= QUADRADO_INCLINACAO_MAXIMA) {
-                        chao = normal;
-                    }
-                }
-            }
-            return { sitio: this._sitioValido(meio), chao };
-        }).catch(() => noChao());
     }
 
     /**
@@ -1495,17 +1885,18 @@ class CameraControls extends Script {
      *
      * @param {number} px - Na tela, da esquerda.
      * @param {number} py - Na tela, de cima.
+     * @param {Vec3} [out] - Vector opcional onde escrever o resultado.
      * @returns {Vec3|null} O sítio.
      * @private
      */
-    _sitioNoChao(px, py) {
-        const origem = this._camera.screenToWorld(px, py, this._camera.nearClip, new Vec3());
-        const direcao = this._camera.screenToWorld(px, py, this._camera.farClip, new Vec3()).sub(origem).normalize();
+    _sitioNoChao(px, py, out = new Vec3()) {
+        const origem = this._camera.screenToWorld(px, py, this._camera.nearClip, tmpRayO);
+        const direcao = this._camera.screenToWorld(px, py, this._camera.farClip, tmpRayD).sub(origem).normalize();
         if (direcao.y > -0.01) {
             return null;
         }
         const t = (ALTURA_DO_CHAO - origem.y) / direcao.y;
-        return t > 0 ? origem.add(direcao.mulScalar(t)) : null;
+        return t > 0 ? out.copy(direcao).mulScalar(t).add(origem) : null;
     }
 
     /**
@@ -1701,10 +2092,11 @@ class CameraControls extends Script {
      *
      * Durante uma viagem ficam pousados no sítio para onde se vai. Fora
      * disso, seguem o rato — quando ele está em cima do bairro, sem estar
-     * a arrastar — e deslizam de um sítio para o outro em vez de saltar. De
-     * PIRAMIDE_LEITURA_MS em PIRAMIDE_LEITURA_MS pergunta-se à placa
-     * gráfica o que está debaixo do rato, se o rato ou a câmara se tiverem
-     * mexido. Aparecem e somem a esbater-se. A pirâmide balança um nada no
+     * a arrastar — à velocidade do ecrã: com a câmara parada lêem
+     * directamente da profundidade em memória (com interpolação entre
+     * texéis) e, enquanto a câmara anda, projectam o raio actual do rato
+     * contra a superfície local enquanto a leitura da placa se renova em
+     * fundo. Aparecem e somem a esbater-se. A pirâmide balança um nada no
      * ar, a rodar devagar, para se ver que está viva; o quadrado fica
      * deitado no chão, inclinado como ele, e com os lados alinhados com a
      * vista.
@@ -1714,28 +2106,76 @@ class CameraControls extends Script {
      */
     _atualizarPiramide(dt) {
         const apontar = this._apontar;
+        const prof = this._profundidade;
         let alvo = null;
+        let emViagem = false;
 
         if (this._viagem && this._viagem.sitio) {
             alvo = this._viagem.sitio;
+            emViagem = true;
         } else if (apontar.dentro && !apontar.aArrastar && this._mode === 'fly' && this._podeApontar()) {
             const camara = this._camera.entity;
-            const andou = camara.getPosition().distance(apontar.camara) > 0.01 ||
-                camara.getEulerAngles().distance(apontar.angulos) > 0.05;
-            const agora = performance.now();
-            if (!apontar.aLer && (apontar.mexeu || andou) && agora - apontar.ultimaLeitura > PIRAMIDE_LEITURA_MS) {
-                apontar.aLer = true;
-                apontar.mexeu = false;
-                apontar.ultimaLeitura = agora;
-                apontar.camara.copy(camara.getPosition());
-                apontar.angulos.copy(camara.getEulerAngles());
-                this._sitioEChaoEm(apontar.x, apontar.y).then(({ sitio, chao }) => {
-                    apontar.sitio = sitio;
-                    apontar.chao.copy(chao);
-                    apontar.aLer = false;
-                });
+            const camPos = camara.getPosition();
+            const camAng = camara.getEulerAngles();
+            const camFov = this._camera.fov || 60;
+            const { width: telaLargura, height: telaAltura } = this._medidasDaTela();
+            const largura = Math.max(1, Math.floor(telaLargura * PIRAMIDE_ESCALA_LEITURA));
+            const altura = Math.max(1, Math.floor(telaAltura * PIRAMIDE_ESCALA_LEITURA));
+            const mudouTamanho = !prof.valida || prof.largura !== largura || prof.altura !== altura ||
+                prof.telaLargura !== telaLargura || prof.telaAltura !== telaAltura;
+            const andou = !prof.valida ||
+                camPos.distance(prof.camara) > 0.005 ||
+                camAng.distance(prof.angulos) > 0.02 ||
+                Math.abs(camFov - prof.fov) > 0.01;
+            const mexeuCamara = camPos.distance(apontar.camara) > 0.002 ||
+                camAng.distance(apontar.angulos) > 0.01;
+            apontar.camara.copy(camPos);
+            apontar.angulos.copy(camAng);
+
+            if (!prof.semProfundidade) {
+                const edifMudou = this._edificiosVisiveis() !== prof.edifVisiveis;
+                const carregando = this._cenaACarregar();
+                const agora = performance.now();
+                const precisaCapturar = !prof.valida || mudouTamanho || edifMudou ||
+                    (andou && (!mexeuCamara || !apontar.temRef || agora - prof.ultimaCaptura > PIRAMIDE_LEITURA_MS)) ||
+                    (carregando && agora - prof.ultimaCaptura > PIRAMIDE_CARGA_MS);
+                if (!prof.aLer && precisaCapturar) {
+                    this._capturarProfundidade();
+                }
             }
-            alvo = apontar.sitio;
+
+            if (prof.valida && prof.dados) {
+                if ((!andou && !mudouTamanho) || prof.recemChegou) {
+                    prof.recemChegou = false;
+                    const lido = this._lerSitioEChaoNaMemoria(apontar.x, apontar.y, tmpP0, tmpNorm);
+                    if (lido.sitio) {
+                        apontar.sitioRef.copy(lido.sitio);
+                        apontar.chaoRef.copy(lido.chao);
+                        apontar.temRef = true;
+                        apontar.sitio = apontar.sitioRef;
+                        apontar.chao.copy(apontar.chaoRef);
+                    } else {
+                        apontar.temRef = false;
+                        apontar.sitio = null;
+                        apontar.chao.set(0, 1, 0);
+                    }
+                }
+                if (andou || mudouTamanho) {
+                    if (apontar.temRef) {
+                        const proj = this._projetarNoPlano(apontar.x, apontar.y, apontar.sitioRef, apontar.chaoRef, tmpP0);
+                        apontar.sitio = proj;
+                        apontar.chao.copy(apontar.chaoRef);
+                    } else {
+                        apontar.sitio = null;
+                    }
+                }
+                alvo = apontar.sitio;
+            } else if (prof.semProfundidade) {
+                apontar.sitio = this._sitioValido(this._sitioNoChao(apontar.x, apontar.y, tmpP0));
+                apontar.chao.set(0, 1, 0);
+                alvo = apontar.sitio;
+            }
+            apontar.mexeu = false;
         }
 
         if (!this._piramide) {
@@ -1746,38 +2186,81 @@ class CameraControls extends Script {
         }
         const { entidade, quadrado, material } = this._piramide;
 
-        // Aparecer e sumir, a esbater.
-        apontar.opacidade = math.lerp(apontar.opacidade, alvo ? 1 : 0, Math.min(1, 12 * dt));
+        // Aparecer e sumir, a esbater (independente da cadência do ecrã).
+        apontar.opacidade = math.lerp(apontar.opacidade, alvo ? 1 : 0, 1 - Math.exp(-12 * dt));
+        if (alvo && apontar.opacidade > 0.995) {
+            apontar.opacidade = 1;
+        }
         if (!alvo && apontar.opacidade < 0.02) {
             apontar.opacidade = 0;
-            entidade.enabled = false;
-            quadrado.enabled = false;
+            if (entidade.enabled || quadrado.enabled) {
+                entidade.enabled = false;
+                quadrado.enabled = false;
+                if (typeof window !== 'undefined') window.desenho?.acordar?.();
+            }
+            apontar.dist = 0;
             return;
         }
-        if (Math.abs(this._piramide.opacidade - apontar.opacidade) > 0.01) {
+        if (Math.abs(this._piramide.opacidade - apontar.opacidade) > 0.01 ||
+            (apontar.opacidade === 1 && this._piramide.opacidade !== 1)) {
             this._piramide.opacidade = apontar.opacidade;
             material.opacity = apontar.opacidade;
             material.update();
         }
 
-        // Onde: a deslizar para o sítio novo; a nascer, já lá.
+        // Onde: durante o apontar, segue o raio do rato sem atraso no ecrã e
+        // suaviza só a profundidade nos degraus entre telhados e ruas.
+        let aDeslizar = false;
         if (alvo) {
-            if (!entidade.enabled || apontar.opacidade < 0.1) {
-                apontar.onde.copy(alvo);
-                apontar.chaoDoQuadrado.copy(apontar.chao);
+            if (emViagem) {
+                if (!entidade.enabled || apontar.opacidade < 0.1) {
+                    apontar.onde.copy(alvo);
+                    apontar.chaoDoQuadrado.copy(apontar.chao);
+                } else {
+                    apontar.onde.lerp(apontar.onde, alvo, 1 - Math.exp(-24 * dt));
+                    apontar.chaoDoQuadrado.lerp(apontar.chaoDoQuadrado, apontar.chao, 1 - Math.exp(-14 * dt)).normalize();
+                }
+                apontar.dist = this._camera.entity.getPosition().distance(apontar.onde);
             } else {
-                apontar.onde.lerp(apontar.onde, alvo, Math.min(1, 18 * dt));
-                apontar.chaoDoQuadrado.lerp(apontar.chaoDoQuadrado, apontar.chao, Math.min(1, 10 * dt)).normalize();
+                const origem = this._camera.screenToWorld(apontar.x, apontar.y, this._camera.nearClip, tmpRayO);
+                const longe = this._camera.screenToWorld(apontar.x, apontar.y, this._camera.farClip, tmpRayD);
+                const direcao = longe.sub(origem).normalize();
+                const distAlvo = Math.max(0.1, tmpPlano.sub2(alvo, origem).dot(direcao));
+                if (!entidade.enabled || apontar.opacidade < 0.1 || !(apontar.dist > 0)) {
+                    apontar.dist = distAlvo;
+                    apontar.onde.copy(alvo);
+                    apontar.chaoDoQuadrado.copy(apontar.chao);
+                } else {
+                    if (Math.abs(apontar.dist - distAlvo) > 0.05) {
+                        aDeslizar = true;
+                    }
+                    apontar.dist = math.lerp(apontar.dist, distAlvo, 1 - Math.exp(-28 * dt));
+                    apontar.onde.copy(direcao).mulScalar(apontar.dist).add(origem);
+                    if (apontar.chaoDoQuadrado.distance(apontar.chao) > 0.01) {
+                        aDeslizar = true;
+                    }
+                    apontar.chaoDoQuadrado.lerp(apontar.chaoDoQuadrado, apontar.chao, 1 - Math.exp(-16 * dt)).normalize();
+                }
             }
         }
         entidade.enabled = true;
         quadrado.enabled = true;
 
+        // Não deixa o esbater nem um deslize a meio serem congelados pelo
+        // desenho sob demanda; parado e já assente, volta a descansar.
+        if (typeof window !== 'undefined' && (
+            (!alvo && apontar.opacidade > 0) ||
+            (alvo && apontar.opacidade < 1) ||
+            aDeslizar
+        )) {
+            window.desenho?.acordar?.();
+        }
+
         // Do mesmo tamanho no ecrã, perto ou longe.
-        const tela = this.app.graphicsDevice.canvas;
+        const { height: alturaTela } = this._medidasDaTela();
         const distancia = this._camera.entity.getPosition().distance(apontar.onde);
         const tamanho = distancia * 2 * Math.tan(this._camera.fov * 0.5 * math.DEG_TO_RAD) *
-            PIRAMIDE_PONTOS / Math.max(1, tela.clientHeight);
+            PIRAMIDE_PONTOS / Math.max(1, alturaTela);
 
         apontar.tempo += dt;
         const balanco = tamanho * (0.2 + 0.12 * Math.sin(apontar.tempo * 4));
@@ -1995,9 +2478,15 @@ class CameraControls extends Script {
      * @param {number} y - Na tela, de cima.
      * @returns {Promise<Vec3|null>} O sítio, ou nada.
      */
-    lerPonto(x, y) {
+    async lerPonto(x, y) {
+        if (await this._garantirProfundidadeAtual()) {
+            return this._desprojetarPonto(x, y, new Vec3());
+        }
+        if (this._profundidade.promessa) {
+            await this._profundidade.promessa.catch(() => {});
+        }
         const ler = this._prepararLeitura();
-        return ler ? ler(x, y).catch(() => null) : Promise.resolve(null);
+        return ler ? ler(x, y).catch(() => null) : null;
     }
 
     /**
@@ -2171,7 +2660,7 @@ class CameraControls extends Script {
 
         const { key, button, mouse, wheel } = this._desktopInput.read();
         const { touch, pinch, count } = this._orbitMobileInput.read();
-        const { leftInput, rightInput } = this._flyMobileInput.read();
+        this._flyMobileInput.read();
         const { leftStick, rightStick } = this._gamepadInput.read();
 
         // apply dead zone to gamepad sticks
@@ -2239,7 +2728,6 @@ class CameraControls extends Script {
         // Com o Ctrl em baixo, arrastar com o rato não roda a vista: agarra o
         // bairro e puxa-o, e a câmara anda na horizontal com ele.
         const ctrlArrasto = this._state.ctrl > 0 && this._state.mouse[0] > 0;
-        const mobileJoystick = +(this._flyMobileInput.layout.endsWith('joystick'));
 
         // rate-based multipliers (keyboard, gamepad, virtual joystick)
         const moveMult = (this._state.shift ? this.moveFastSpeed : this._state.ctrl ?
@@ -2248,8 +2736,6 @@ class CameraControls extends Script {
 
         // delta-based multipliers (mouse, touch, wheel)
         const rotateDeltaMult = this.rotateSpeed;
-        const zoomDeltaMult = this.zoomSpeed;
-        const zoomTouchDeltaMult = this.zoomSpeed * this.zoomPinchSens;
 
         const { deltas } = frame;
 
@@ -2271,10 +2757,8 @@ class CameraControls extends Script {
             this._initialY = this._camera.entity.getPosition().y;
         }
 
-        // FPS FOV Zoom (Mobile Pinch) and WASD Slide
         if (!this._initialFov) {
             this._initialFov = this._camera.fov || 60;
-            this._targetFov = this._initialFov;
         }
 
         // Gesture Mutual Exclusion
@@ -2473,18 +2957,6 @@ class CameraControls extends Script {
             }
         }
 
-        if (!this._lastValidPos) {
-            this._lastValidPos = this._camera.entity.getPosition().clone();
-            this._lastValidAngles = this._camera.entity.getEulerAngles().clone();
-        }
-
-        const oldPosX = this._lastValidPos.x;
-        const oldPosY = this._lastValidPos.y;
-        const oldPosZ = this._lastValidPos.z;
-        const oldPitch = this._lastValidAngles.x;
-        const oldYaw = this._lastValidAngles.y;
-        const oldRoll = this._lastValidAngles.z;
-
         // Save the manual position we maintained from the last frame
         const currentPos = this._pose.position.clone();
         
@@ -2622,13 +3094,6 @@ class CameraControls extends Script {
                 this._controller.attach(this._pose, false);
             }
         }
-        
-        const rawPosX = this._pose.position.x;
-        const rawPosY = this._pose.position.y;
-        const rawPosZ = this._pose.position.z;
-        const rawPitch = this._pose.angles.x;
-        const rawYaw = this._pose.angles.y;
-        const rawRoll = this._pose.angles.z;
         
         // Aplica o movimento do zoom (aproximar/afastar) antes dos limites de chão e teto
         if (this._zoomOffset && Math.abs(this._zoomOffset) > 0.001) {
@@ -2797,9 +3262,6 @@ class CameraControls extends Script {
 
         this._camera.entity.setPosition(this._pose.position);
         this._camera.entity.setEulerAngles(this._pose.angles);
-        
-        this._lastValidPos.copy(this._pose.position);
-        this._lastValidAngles.copy(this._pose.angles);
 
         // A câmara mudou de sítio: as contas do ecrã (worldToScreen) têm de
         // ser já as desta imagem. O motor só as dá por velhas mesmo antes

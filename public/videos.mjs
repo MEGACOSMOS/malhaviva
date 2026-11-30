@@ -165,6 +165,33 @@ export function olharInicialDe(nome) {
     return OLHAR_INICIAL[nome] || { yaw: 0, pitch: 0 };
 }
 
+// Onde está a pessoa em cada testemunho, na largura do plano 16:9 (de 0,
+// borda esquerda, a 1, borda direita), medido nos próprios vídeos. No
+// recorte vertical em telemóveis ao alto, o leitor enquadra a imagem à
+// volta deste ponto em vez do meio do plano — onde algumas pessoas ficariam
+// cortadas de lado.
+const ENQUADRAMENTO_VERTICAL = {
+    Dulce: 0.34,
+    Luna: 0.35,
+    Sofia: 0.65,
+    Frei: 0.57,
+    Edson: 0.55,
+    Edmilson: 0.66,
+    Carlos: 0.45,
+    Helena: 0.33
+};
+
+/**
+ * O centro horizontal onde está a pessoa num testemunho (0..1), para o
+ * recorte vertical em telemóveis.
+ *
+ * @param {string} nome - Nome do vídeo.
+ * @returns {number} Fração horizontal (0,5 por omissão).
+ */
+export function enquadramentoDe(nome) {
+    return typeof ENQUADRAMENTO_VERTICAL[nome] === 'number' ? ENQUADRAMENTO_VERTICAL[nome] : 0.5;
+}
+
 /**
  * A imagem do primeiro instante de uma rota: a fotografia inteira,
  * a dar a volta toda (equirectangular), guardada no próprio site. É o

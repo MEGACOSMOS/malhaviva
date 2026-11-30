@@ -183,18 +183,25 @@ def encher(Z, ok):
     return est
 
 
-def terreno(Zmin, valido, cell):
-    """A altura do chão por baixo de tudo, e a de cada ponto acima dele."""
+def terreno(Zmin, valido, verde, cell):
+    """A altura do chão por baixo de tudo, e a de cada ponto acima dele.
+
+    As copas das árvores (verde alto) ficam de fora das sementes do chão:
+    sem isso, covas dentro de uma copa entram como valas e copas largas
+    passam pelo filtro aberto, puxando o chão vários metros para cima nas
+    ruas arborizadas. A erva rasteira fica (não se destaca do chão aberto)."""
     def disco(m):
         d = max(3, int(round(m / cell)) | 1)
         return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (d, d))
 
     baixo = np.where(valido, Zmin, np.nanmin(Zmin) - 50).astype(np.float32)
     alto = np.where(valido, Zmin, np.nanmax(Zmin) + 50).astype(np.float32)
-    # As valas: o que fica bem abaixo de tudo o que o rodeia de perto.
+    verde_largo = cv2.dilate(verde.astype(np.uint8), disco(1.0)) > 0
+    # As valas: o que fica bem abaixo de tudo o que o rodeia de perto (sem
+    # contar buracos no meio de copas de árvores).
     v5 = cv2.morphologyEx(baixo, cv2.MORPH_CLOSE, disco(5)) - baixo
     v10 = cv2.morphologyEx(baixo, cv2.MORPH_CLOSE, disco(10)) - baixo
-    vala = valido & ((v10 > 1.5) | (v5 > 1.0))
+    vala = valido & ~verde_largo & ((v10 > 1.5) | (v5 > 1.0))
     # A fundura de cada sítio em relação ao que o rodeia a 1,5 m: os becos
     # entre filas de casas são corredores fundos e estreitos.
     estreito = np.where(valido, cv2.morphologyEx(baixo, cv2.MORPH_CLOSE, disco(3)) - baixo, 0)
@@ -208,14 +215,18 @@ def terreno(Zmin, valido, cell):
         Zo = cv2.dilate(cv2.erode(Z, el), el)
         aberto &= ~((Z - Zo) > min(2.2, 0.3 + 0.2 * (m - antes)))
         Z, antes = Zo, m
+    # As copas das árvores: vegetação mais de 1 m acima do chão aberto (Z no
+    # fim das aberturas), com margem para não contaminar a orla.
+    copa = cv2.dilate((valido & verde & ((Zmin - Z) > 1.0)).astype(np.uint8), disco(2.0)) > 0
+    aberto &= ~copa
     # Primeiro só com as valas; depois com o chão aberto que não fique muito
     # acima delas (os telhados largos passavam por chão aberto); por fim com
-    # tudo o que ficou rente.
+    # tudo o que ficou rente (sempre fora das copas).
     dA = cv2.GaussianBlur(encher(Zmin, vala), (0, 0), 1.5 / cell)
     longe = cv2.distanceTransform((~vala).astype(np.uint8), cv2.DIST_L2, 5) * cell
     semente = vala | (aberto & ((Zmin < dA + 0.8) | (longe > 15)))
     dB = cv2.GaussianBlur(encher(Zmin, semente), (0, 0), 1.0 / cell)
-    rente = valido & (np.abs(Zmin - dB) < 0.6)
+    rente = valido & ~copa & (np.abs(Zmin - dB) < 0.6)
     dC = cv2.GaussianBlur(encher(Zmin, rente), (0, 0), 1.0 / cell)
     return dC, vala, estreito
 
@@ -690,13 +701,13 @@ def main():
     del S, rgb
     tempo(t0, "dados")
 
-    chao, vala, estreito = terreno(Zmin, valido, cell)
+    r_, g_, b_ = col[..., 0], col[..., 1], col[..., 2]
+    verde = (2 * g_ - r_ - b_) / (r_ + g_ + b_ + 1e-3) > VERDE
+    chao, vala, estreito = terreno(Zmin, valido, verde, cell)
     nd = np.where(valido, Zmin - chao, np.nan)
     ndm = np.where(valido, Zmed - chao, np.nan)
     tempo(t0, "terreno")
 
-    r_, g_, b_ = col[..., 0], col[..., 1], col[..., 2]
-    verde = (2 * g_ - r_ - b_) / (r_ + g_ + b_ + 1e-3) > VERDE
     m2 = 1 / (cell * cell)
     edif = mk & (ndm > ALTURA_DE_CASA) & ~verde
     # A chapa vermelha dos telhados reconhece-se pela cor: nenhum chão é tão

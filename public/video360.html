@@ -8,7 +8,7 @@
     <script src="/icone.js?v=1" defer></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>360 Video Player</title>
-    <script src="/idiomas.js?v=65"></script>
+    <script src="/idiomas.js?v=66"></script>
     <script src="/contar.js?v=1"></script>
     <script src="/legendas.js?v=4"></script>
     <script src="/quadrado-de-espera.js?v=4"></script>
@@ -21,7 +21,7 @@
     <script src="/motor/aframe-1.4.0.min.js"></script>
     <!-- O dedo olha para todos os lados, e não só de lado a lado. -->
     <script src="/toque-360.js?v=1"></script>
-    <script src="/comando-paginas.js?v=7" defer></script>
+    <script src="/comando-paginas.js?v=8" defer></script>
     <script>
         // Sem o visor (ver a rede de segurança, mais abaixo) não há a quem
         // ensinar isto — e a página tem de continuar para o poder dizer.
@@ -1110,21 +1110,9 @@
         
         <div class="controls-main">
             <div class="controls-left">
-                <button class="player-btn" id="recuar-btn" data-i18n-title="v360.recuar" title="Recuar 5 segundos">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
-                        <polyline points="11 18 5 12 11 6"></polyline>
-                        <polyline points="19 18 13 12 19 6"></polyline>
-                    </svg>
-                </button>
                 <button class="player-btn" id="play-pause-btn" data-i18n-title="v360.tocar" title="Tocar / Pausar">
                     <!-- Default icon: Play -->
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-                </button>
-                <button class="player-btn" id="avancar-btn" data-i18n-title="v360.avancar" title="Avançar 5 segundos">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
-                        <polyline points="5 18 11 12 5 6"></polyline>
-                        <polyline points="13 18 19 12 13 6"></polyline>
-                    </svg>
                 </button>
                 
                 <div class="volume-container" id="volume-container">
@@ -1277,8 +1265,8 @@
     </div>
 
     <script type="module">
-        import { fontesDeVideo, previaDe, olharInicialDe, ABERTURA_INICIAL, eOriginal, e360 } from './videos.mjs?v=9';
-        import { criarGestorDeQualidade, limiteDeTexturaDoAparelho } from './qualidade-video.mjs?v=10';
+        import { fontesDeVideo, previaDe, olharInicialDe, ABERTURA_INICIAL, eOriginal, e360 } from './videos.mjs?v=10';
+        import { criarGestorDeQualidade, limiteDeTexturaDoAparelho } from './qualidade-video.mjs?v=11';
         import { temCaminhoDaCara, olharDaCara } from './olhar-das-rotas.mjs?v=1';
 
         const urlParams = new URLSearchParams(window.location.search);
@@ -2194,9 +2182,7 @@
             });
         }
 
-        // ---- Recuar, avançar e endireitar a vista ----
-        const recuarBtn = document.getElementById('recuar-btn');
-        const avancarBtn = document.getElementById('avancar-btn');
+        // ---- Saltar no tempo e endireitar a vista ----
         const recentrarBtn = document.getElementById('recentrar-btn');
         const espera = document.getElementById('espera');
         const cameraEl = document.getElementById('camera');
@@ -2213,8 +2199,8 @@
             sinal.classList.add('a-piscar');
             showControls();
         };
-        recuarBtn.addEventListener('click', (e) => { e.stopPropagation(); saltar(-SALTO); });
-        avancarBtn.addEventListener('click', (e) => { e.stopPropagation(); saltar(SALTO); });
+        // A cruz do comando (ver comando-paginas.js) salta no filme por aqui.
+        window.saltarDaPagina = (sentido) => saltar(sentido * SALTO);
 
         // ---- Aproximar e afastar ----
         //

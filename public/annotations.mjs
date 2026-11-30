@@ -1,6 +1,6 @@
 import * as pc from 'playcanvas';
-import { fontesDeVideo, previaDe, olharInicialDe, ABERTURA_INICIAL } from './videos.mjs?v=9';
-import { criarGestorDeQualidade } from './qualidade-video.mjs?v=10';
+import { fontesDeVideo, previaDe, olharInicialDe, enquadramentoDe, ABERTURA_INICIAL } from './videos.mjs?v=10';
+import { criarGestorDeQualidade } from './qualidade-video.mjs?v=11';
 import { carregarPrevia360 } from './previa-360.mjs?v=2';
 import { FOTOGRAFIAS } from './timelapse.mjs?v=3';
 import { endireitar } from './endireitar.mjs?v=1';
@@ -210,6 +210,10 @@ function pecasQueSeEscondem(modal, aoMudar) {
 // os quatro cantos a fechar.
 const ICONE_ECRA_INTEIRO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="square" stroke-linejoin="miter"><path d="M8 3H3v5m18 0V3h-5m0 18h5v-5M3 16v5h5"></path></svg>';
 const ICONE_SAIR_DO_ECRA = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 9h6V3 M21 9h-6V3 M21 15h-6v6 M3 15h6v6"></path></svg>';
+// Os dois desenhos do botão de redimensionamento em telemóveis: voltar ao
+// formato horizontal 16:9, ou enquadrar a pessoa em recorte vertical.
+const ICONE_VER_16_9 = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="2" y="6" width="20" height="12"></rect><polyline points="9 10 6 12 9 14"></polyline><polyline points="15 10 18 12 15 14"></polyline></svg>';
+const ICONE_RECORTE_VERTICAL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="6" y="2" width="12" height="20"></rect><polyline points="10 9 12 6 14 9"></polyline><polyline points="10 15 12 18 14 15"></polyline></svg>';
 
 /**
  * Se o navegador está em ecrã inteiro — seja pelo palco, seja pelo mapa.
@@ -257,6 +261,18 @@ function sairDoEcraInteiroDo(modal) {
 }
 
 AnnotationController.prototype.initialize = function() {
+    // Os três pontos do céu (Retroceder, Olho de Águia e Mapa dos Bairros)
+    // numa fila à mesma altura, paralelos à câmara de entrada e centrados
+    // nela — o Olho de Águia no plano a direito à frente da câmara, e os
+    // outros dois à mesma distância para cada lado. Na versão mobile a câmara
+    // abre em (-188.44, 60.13, 173.57) com inclinação -13.7° e rumo -36.3°, e
+    // o afastamento entre eles passa de 50 m para 46 m para caberem inteiros
+    // na largura de um telemóvel ao alto.
+    const ceuMovel = typeof window !== 'undefined' && !!window.vistaMovel;
+    const ceuMeio = ceuMovel ? new pc.Vec3(-6.36, 80, -74.30) : new pc.Vec3(14.94, 80, 5.35);
+    const ceuEsquerda = ceuMovel ? new pc.Vec3(-43.43, 80, -101.53) : new pc.Vec3(-32.13, 80, -11.51);
+    const ceuDireita = ceuMovel ? new pc.Vec3(30.71, 80, -47.07) : new pc.Vec3(62.01, 80, 22.21);
+
     this.annotations = [
         {
             // No céu, entre o Retroceder (à esquerda) e o Mapa dos Bairros
@@ -264,9 +280,9 @@ AnnotationController.prototype.initialize = function() {
             // direito à frente da câmara de entrada, e por isso ao abrir o
             // site fica ao meio do ecrã, de lado a lado, seja qual for a
             // largura dele. Os outros dois estão à mesma altura e à mesma
-            // distância da câmara, 50 m para cada lado: no ecrã ficam os
-            // três na mesma linha.
-            position: new pc.Vec3(14.94, 80, 5.35),
+            // distância da câmara, 50 m para cada lado (46 m no telemóvel): no
+            // ecrã ficam os três na mesma linha.
+            position: ceuMeio,
             label: "Olho de Águia",
             is360: true,
             isImage: true,
@@ -283,7 +299,7 @@ AnnotationController.prototype.initialize = function() {
             // passar umas atrás das outras (ver timelapse.html). Abre no
             // mesmo palco do Olho de Águia, como paragem avulsa, e fica no
             // céu mesmo ao lado dele, à esquerda.
-            position: new pc.Vec3(-32.13, 80, -11.51),
+            position: ceuEsquerda,
             label: "Retroceder",
             is360: true,
             isImage: true,
@@ -295,7 +311,7 @@ AnnotationController.prototype.initialize = function() {
             // satélite (ver mapa-dos-bairros.html). Fica no céu mesmo ao
             // lado do Olho de Águia, à direita. Abre no mesmo palco e com a
             // mesma cor do Olho de Águia, como paragem avulsa.
-            position: new pc.Vec3(62.01, 80, 22.21),
+            position: ceuDireita,
             label: "Mapa dos Bairros",
             is360: true,
             isImage: true,
@@ -529,6 +545,24 @@ AnnotationController.prototype.initialize = function() {
             align-items: center;
             justify-content: center;
         }
+        /* Em telemóveis ao alto o gesto de pinça é do leitor (alternar entre
+           recorte vertical e 16:9), não do zoom da página do navegador. */
+        .custom-video-container.recorte-disponivel {
+            touch-action: none;
+        }
+        /* A moldura que guarda o vídeo: é ela que desliza ao trocar de
+           testemunho, deixando o próprio vídeo livre para o zoom e o
+           enquadramento vertical em telemóveis. */
+        .quadro-do-video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
         /* Com o vídeo a andar e as peças escondidas, o rato também sai da
            frente. */
         #video-modal:not(.comandos-a-ver) .custom-video-container:not(.paused),
@@ -538,8 +572,17 @@ AnnotationController.prototype.initialize = function() {
         .custom-video-container video {
             width: 100%;
             height: 100%;
+            flex: 0 0 auto;
             display: block;
             object-fit: contain;
+            transform-origin: center center;
+            will-change: transform;
+        }
+        .custom-video-container.a-redimensionar video {
+            transition: transform 0.32s cubic-bezier(0.25, 0.9, 0.3, 1);
+        }
+        .custom-video-container.a-pincar video {
+            transition: none;
         }
         /* ---- A barra dos comandos ----
 
@@ -754,6 +797,7 @@ AnnotationController.prototype.initialize = function() {
             opacity: 0;
             transition: opacity 0.2s, transform 0.2s;
             pointer-events: none;
+            z-index: 5;
         }
         .custom-video-container.paused .big-play-btn {
             opacity: 1;
@@ -1076,10 +1120,10 @@ AnnotationController.prototype.initialize = function() {
         .imagem-de-antes.a-ver {
             visibility: visible;
         }
-        .custom-video-container.pronto-a-deslizar video {
+        .custom-video-container.pronto-a-deslizar .quadro-do-video {
             transform: translateX(calc(var(--sentido-da-troca, 1) * 100%));
         }
-        .custom-video-container.a-deslizar video,
+        .custom-video-container.a-deslizar .quadro-do-video,
         .custom-video-container.a-deslizar .imagem-de-antes {
             transition: transform var(--passagem);
         }
@@ -2537,25 +2581,10 @@ AnnotationController.prototype.setupModal = function() {
     volumeContainer.appendChild(volumeBtn);
     volumeContainer.appendChild(volumeSliderWrapper);
 
-    // Recuar e avançar cinco segundos, como no tocador das rotas.
-    const recuarBtn = document.createElement('button');
-    recuarBtn.className = 'player-btn';
-    recuarBtn.setAttribute('data-i18n-title', 'v360.recuar');
-    recuarBtn.title = (window.Idiomas ? window.Idiomas.t('v360.recuar') : 'Recuar 5 segundos');
-    recuarBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><polyline points="11 18 5 12 11 6"></polyline><polyline points="19 18 13 12 19 6"></polyline></svg>';
-
-    const avancarBtn = document.createElement('button');
-    avancarBtn.className = 'player-btn';
-    avancarBtn.setAttribute('data-i18n-title', 'v360.avancar');
-    avancarBtn.title = (window.Idiomas ? window.Idiomas.t('v360.avancar') : 'Avançar 5 segundos');
-    avancarBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><polyline points="5 18 11 12 5 6"></polyline><polyline points="13 18 19 12 13 6"></polyline></svg>';
-
     playPauseBtn.setAttribute('data-i18n-title', 'v360.tocar');
     playPauseBtn.title = (window.Idiomas ? window.Idiomas.t('v360.tocar') : 'Tocar / Pausar');
 
-    controlsLeft.appendChild(recuarBtn);
     controlsLeft.appendChild(playPauseBtn);
-    controlsLeft.appendChild(avancarBtn);
     controlsLeft.appendChild(volumeContainer);
 
     // Right controls
@@ -2574,6 +2603,13 @@ AnnotationController.prototype.setupModal = function() {
 
     qualityContainer.appendChild(settingsBtn);
     qualityContainer.appendChild(this.qualityMenu);
+
+    const enquadramentoBtn = document.createElement('button');
+    enquadramentoBtn.type = 'button';
+    enquadramentoBtn.className = 'player-btn';
+    enquadramentoBtn.id = 'enquadramento-btn';
+    enquadramentoBtn.style.display = 'none';
+    enquadramentoBtn.innerHTML = ICONE_VER_16_9;
 
     const fullscreenBtn = document.createElement('button');
     fullscreenBtn.className = 'player-btn';
@@ -2619,6 +2655,7 @@ AnnotationController.prototype.setupModal = function() {
     controlsRight.appendChild(legendasBtn);
     controlsRight.appendChild(qualityContainer);
     controlsRight.appendChild(vrBtn);
+    controlsRight.appendChild(enquadramentoBtn);
     controlsRight.appendChild(fullscreenBtn);
 
     controlsMain.appendChild(controlsLeft);
@@ -2654,7 +2691,10 @@ AnnotationController.prototype.setupModal = function() {
     videoWrapper.appendChild(sinalEsquerda);
     videoWrapper.appendChild(sinalDireita);
 
-    videoWrapper.appendChild(this.videoPlayer);
+    this.quadroDoVideo = document.createElement('div');
+    this.quadroDoVideo.className = 'quadro-do-video';
+    this.quadroDoVideo.appendChild(this.videoPlayer);
+    videoWrapper.appendChild(this.quadroDoVideo);
 
     // Ao trocar de testemunho, a última imagem do que se deixou fica aqui
     // por cima e esbate-se para o novo (ver trocarNoLeitor).
@@ -2866,10 +2906,12 @@ AnnotationController.prototype.setupModal = function() {
     // toque as mostrar.
     let cliqueSozinho = null;
     let toqueParaVer = false;
+    let acabouDePincarAte = 0;
     this.videoPlayer.addEventListener('pointerdown', (e) => {
         toqueParaVer = e.pointerType !== 'mouse' && !this.modal.classList.contains('comandos-a-ver');
     });
     this.videoPlayer.addEventListener('click', () => {
+        if (performance.now() < acabouDePincarAte) return;
         if (toqueParaVer) {
             toqueParaVer = false;
             return;
@@ -2886,6 +2928,7 @@ AnnotationController.prototype.setupModal = function() {
 
     this.videoPlayer.addEventListener('loadedmetadata', () => {
         timeDisplay.innerText = `${formatTime(this.videoPlayer.currentTime)} / ${formatTime(this.videoPlayer.duration)}`;
+        if (this.atualizarRecorte) this.atualizarRecorte(false);
     });
 
     // ---- Procurar um sítio na barra do tempo ----
@@ -2926,15 +2969,14 @@ AnnotationController.prototype.setupModal = function() {
         sinal.classList.add('a-piscar');
         showControls();
     };
-    recuarBtn.addEventListener('click', (e) => { e.stopPropagation(); saltar(-SALTO); });
-    avancarBtn.addEventListener('click', (e) => { e.stopPropagation(); saltar(SALTO); });
 
     // Duplo clique de um dos lados da imagem: para trás do lado esquerdo,
     // para a frente do direito, como em qualquer tocador de telemóvel.
     this.videoPlayer.addEventListener('dblclick', (e) => {
+        if (performance.now() < acabouDePincarAte) return;
         e.preventDefault();
         clearTimeout(cliqueSozinho);
-        const rect = this.videoPlayer.getBoundingClientRect();
+        const rect = videoWrapper.getBoundingClientRect();
         const meio = rect.left + rect.width / 2;
         saltar(e.clientX < meio ? -SALTO : SALTO);
     });
@@ -3023,7 +3065,172 @@ AnnotationController.prototype.setupModal = function() {
 
     ['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => document.addEventListener(ev, () => {
         fullscreenBtn.innerHTML = emEcraInteiro() ? ICONE_SAIR_DO_ECRA : ICONE_ECRA_INTEIRO;
+        if (this.modal.style.display !== 'none' && this.atualizarRecorte) {
+            requestAnimationFrame(() => this.atualizarRecorte(false));
+        }
     }));
+
+    // ---- Recorte vertical em dispositivos móveis (enquadrar a pessoa) ----
+    //
+    // Num telemóvel ao alto, um testemunho em 16:9 fica numa faixa fina ao
+    // meio do ecrã. Aqui arranca recortado à altura toda, centrado no sítio
+    // onde a pessoa está nesse vídeo (ver ENQUADRAMENTO_VERTICAL em
+    // videos.mjs). O botão ao lado do ecrã inteiro — e o gesto de pinça com
+    // dois dedos — alternam entre o recorte vertical e o formato 16:9.
+    //
+    // O vídeo é dimensionado à altura cheia (escala 1 no recorte vertical) e
+    // reduzido em escala para o 16:9, em vez de ampliado: assim o recorte
+    // vertical nunca perde nitidez em navegadores móveis.
+    this.recorteVertical = true;
+    this.recorteAtivo = false;
+    let escalaAtual = 1;
+    let medidasRecorte = null;
+
+    const eMovel = () => !!(window.vistaMovel || window.matchMedia('(max-width: 640px)').matches);
+    const medirRecorte = () => {
+        const wBox = videoWrapper.clientWidth || window.innerWidth;
+        const hBox = videoWrapper.clientHeight || window.innerHeight;
+        const rVid = (video.videoWidth && video.videoHeight)
+            ? (video.videoWidth / video.videoHeight)
+            : (16 / 9);
+        const wFull = hBox * rVid;
+        const sMin = Math.min(1, wBox / wFull);
+        return { wBox, hBox, rVid, wFull, sMin };
+    };
+    const podeRecortar = (m) => eMovel() && m.hBox > m.wBox * 1.05 && m.sMin < 0.95;
+
+    const pintarBotaoEnquadramento = () => {
+        const chave = this.recorteVertical ? 'video.ver169' : 'video.recorteVertical';
+        const texto = window.Idiomas
+            ? window.Idiomas.t(chave)
+            : (this.recorteVertical ? 'Ver em 16:9' : 'Enquadrar pessoa');
+        enquadramentoBtn.innerHTML = this.recorteVertical ? ICONE_VER_16_9 : ICONE_RECORTE_VERTICAL;
+        enquadramentoBtn.setAttribute('data-i18n-title', chave);
+        enquadramentoBtn.setAttribute('data-i18n-aria', chave);
+        enquadramentoBtn.title = texto;
+        enquadramentoBtn.setAttribute('aria-label', texto);
+        enquadramentoBtn.setAttribute('aria-pressed', this.recorteVertical ? 'true' : 'false');
+    };
+
+    const aplicarEscala = (s) => {
+        if (!medidasRecorte) return;
+        const { wBox, wFull } = medidasRecorte;
+        escalaAtual = s;
+        const cx = enquadramentoDe(this.videoNome);
+        const txMax = Math.max(0, (s * wFull - wBox) / 2);
+        const txAlvo = -s * (cx - 0.5) * wFull;
+        const tx = Math.max(-txMax, Math.min(txMax, txAlvo));
+        video.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0) scale(${s.toFixed(5)})`;
+    };
+
+    this.atualizarRecorte = (animar = false) => {
+        const m = medirRecorte();
+        const ativo = podeRecortar(m);
+        this.recorteAtivo = ativo;
+        medidasRecorte = ativo ? m : null;
+
+        if (!ativo) {
+            enquadramentoBtn.style.display = 'none';
+            videoWrapper.classList.remove('recorte-disponivel', 'a-redimensionar', 'a-pincar');
+            video.style.width = '100%';
+            video.style.height = '100%';
+            video.style.transform = '';
+            escalaAtual = 1;
+            return;
+        }
+
+        enquadramentoBtn.style.display = '';
+        pintarBotaoEnquadramento();
+        videoWrapper.classList.add('recorte-disponivel');
+        videoWrapper.classList.remove('a-pincar');
+        video.style.width = m.wFull.toFixed(2) + 'px';
+        video.style.height = m.hBox.toFixed(2) + 'px';
+
+        if (animar) {
+            videoWrapper.classList.add('a-redimensionar');
+        } else {
+            videoWrapper.classList.remove('a-redimensionar');
+        }
+        aplicarEscala(this.recorteVertical ? 1 : m.sMin);
+        if (!animar) void video.offsetWidth;
+    };
+
+    enquadramentoBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!this.recorteAtivo) return;
+        this.recorteVertical = !this.recorteVertical;
+        this.atualizarRecorte(true);
+        showControls();
+    });
+
+    // Gesto de pinça com dois dedos: abrir para aproximar ao recorte
+    // vertical, fechar para voltar ao 16:9.
+    const distanciaDosDedos = (toques) => Math.hypot(
+        toques[0].clientX - toques[1].clientX,
+        toques[0].clientY - toques[1].clientY
+    );
+    let aPincar = false;
+    let distanciaInicial = 0;
+    let escalaInicial = 1;
+    let ultimaRazao = 1;
+
+    videoWrapper.addEventListener('touchstart', (e) => {
+        if (!this.recorteAtivo || this.cinemaVR) return;
+        if (e.touches.length !== 2) return;
+        e.preventDefault();
+        clearTimeout(cliqueSozinho);
+        medidasRecorte = medirRecorte();
+        distanciaInicial = Math.max(10, distanciaDosDedos(e.touches));
+        escalaInicial = escalaAtual;
+        ultimaRazao = 1;
+        aPincar = true;
+        videoWrapper.classList.remove('a-redimensionar');
+        videoWrapper.classList.add('a-pincar');
+    }, { passive: false });
+
+    videoWrapper.addEventListener('touchmove', (e) => {
+        if (!aPincar || !medidasRecorte || e.touches.length < 2) return;
+        e.preventDefault();
+        const dist = distanciaDosDedos(e.touches);
+        ultimaRazao = dist / distanciaInicial;
+        const { sMin } = medidasRecorte;
+        const bruta = escalaInicial * ultimaRazao;
+        let s = bruta;
+        if (bruta > 1) s = Math.min(1.08, 1 + (bruta - 1) * 0.15);
+        else if (bruta < sMin) s = Math.max(sMin * 0.92, sMin - (sMin - bruta) * 0.15);
+        aplicarEscala(s);
+    }, { passive: false });
+
+    const terminarPinca = (e) => {
+        if (!aPincar) return;
+        if (e.touches && e.touches.length >= 2) return;
+        aPincar = false;
+        acabouDePincarAte = performance.now() + 400;
+        videoWrapper.classList.remove('a-pincar');
+        if (medidasRecorte) {
+            const { sMin } = medidasRecorte;
+            const curso = 1 - sMin;
+            if (this.recorteVertical) {
+                if (ultimaRazao < 0.85 || escalaAtual < sMin + curso * 0.65) {
+                    this.recorteVertical = false;
+                }
+            } else {
+                if (ultimaRazao > 1.15 || escalaAtual > sMin + curso * 0.35) {
+                    this.recorteVertical = true;
+                }
+            }
+        }
+        this.atualizarRecorte(true);
+    };
+    videoWrapper.addEventListener('touchend', terminarPinca);
+    videoWrapper.addEventListener('touchcancel', terminarPinca);
+
+    const reacertarRecorte = () => {
+        if (this.modal.style.display === 'none' || !this.atualizarRecorte) return;
+        requestAnimationFrame(() => this.atualizarRecorte(false));
+    };
+    window.addEventListener('resize', reacertarRecorte);
+    window.addEventListener('orientationchange', reacertarRecorte);
 
     const closeModal = () => {
         this.sairDoHistorico();
@@ -3374,6 +3581,7 @@ AnnotationController.prototype.openVideoModal = function(nome, title, sentido) {
         this.trocarNoLeitor(nome, title, sentido);
         return;
     }
+    this.recorteVertical = true;
     this.abrirTestemunho(nome, title);
     this.entrarNoHistorico();
 };
@@ -3400,38 +3608,53 @@ AnnotationController.prototype.trocarNoLeitor = function(nome, title, sentido) {
     // fazer e não atrasa o deslize.
     const antes = this.imagemDeAntes;
     const filme = this.videoPlayer;
+    const moldura = this.videoWrapper;
     let imagemDeOndeSeVinha = null;
     if (filme.readyState >= 2 && filme.videoWidth) {
-        const largura = Math.min(1280, filme.videoWidth);
-        antes.width = largura;
-        antes.height = Math.round(largura * filme.videoHeight / filme.videoWidth);
-        antes.getContext('2d').drawImage(filme, 0, 0, antes.width, antes.height);
+        if (this.recorteAtivo && this.recorteVertical && moldura.clientWidth && moldura.clientHeight) {
+            // No recorte vertical em telemóvel, a imagem de saída guarda o
+            // mesmo recorte centrado na pessoa para o deslize sair sem saltos.
+            const rBox = moldura.clientWidth / moldura.clientHeight;
+            const rVid = filme.videoWidth / filme.videoHeight;
+            const sw = Math.min(filme.videoWidth, filme.videoWidth * (rBox / rVid));
+            const cx = enquadramentoDe(this.videoNome);
+            const sx = Math.max(0, Math.min(filme.videoWidth - sw, cx * filme.videoWidth - sw / 2));
+            const altura = Math.min(1280, filme.videoHeight);
+            antes.width = Math.max(1, Math.round(altura * rBox));
+            antes.height = altura;
+            antes.getContext('2d').drawImage(filme, sx, 0, sw, filme.videoHeight, 0, 0, antes.width, antes.height);
+        } else {
+            const largura = Math.min(1280, filme.videoWidth);
+            antes.width = largura;
+            antes.height = Math.round(largura * filme.videoHeight / filme.videoWidth);
+            antes.getContext('2d').drawImage(filme, 0, 0, antes.width, antes.height);
+        }
         antes.classList.add('a-ver');
         try {
             const pequena = document.createElement('canvas');
-            pequena.width = Math.min(640, antes.width);
-            pequena.height = Math.round(pequena.width * antes.height / antes.width);
-            pequena.getContext('2d').drawImage(antes, 0, 0, pequena.width, pequena.height);
+            pequena.width = Math.min(640, filme.videoWidth);
+            pequena.height = Math.round(pequena.width * filme.videoHeight / filme.videoWidth);
+            pequena.getContext('2d').drawImage(filme, 0, 0, pequena.width, pequena.height);
             imagemDeOndeSeVinha = pequena.toDataURL('image/jpeg', 0.85);
         } catch (e) { /* vídeo de outra casa: fica sem imagem do lado */ }
     }
 
     // O vídeo novo fica à espera do lado de onde vem, fora da vista.
-    const moldura = this.videoWrapper;
     moldura.classList.add('pronto-a-deslizar');
 
     this.abrirTestemunho(nome, title, sentido, imagemDeOndeSeVinha);
 
     // E desliza: o de antes sai, o novo entra. Acaba quando o deslize
     // acaba de facto — o arranque do vídeo novo pode atrasar-lhe o começo.
+    const alvoDoDeslize = this.quadroDoVideo || filme;
     void moldura.offsetWidth;
     moldura.classList.remove('pronto-a-deslizar');
     moldura.classList.add('a-deslizar');
     this.aoAcabarDeDeslizar = (e) => {
-        if (e && (e.target !== filme || e.propertyName !== 'transform')) return;
+        if (e && (e.target !== alvoDoDeslize || e.propertyName !== 'transform')) return;
         this.arrumarImagemDeAntes();
     };
-    filme.addEventListener('transitionend', this.aoAcabarDeDeslizar);
+    alvoDoDeslize.addEventListener('transitionend', this.aoAcabarDeDeslizar);
     this.esperaDoDeslize = setTimeout(this.aoAcabarDeDeslizar, 1500);
 };
 
@@ -3442,7 +3665,8 @@ AnnotationController.prototype.trocarNoLeitor = function(nome, title, sentido) {
 AnnotationController.prototype.arrumarImagemDeAntes = function() {
     clearTimeout(this.esperaDoDeslize);
     if (this.aoAcabarDeDeslizar) {
-        this.videoPlayer.removeEventListener('transitionend', this.aoAcabarDeDeslizar);
+        const alvoDoDeslize = this.quadroDoVideo || this.videoPlayer;
+        alvoDoDeslize.removeEventListener('transitionend', this.aoAcabarDeDeslizar);
         this.aoAcabarDeDeslizar = null;
     }
     this.aTrocarDeTestemunho = false;
@@ -3517,6 +3741,7 @@ AnnotationController.prototype.abrirTestemunho = function(nome, title, sentido, 
     // escolha da versão depende disso. Ler a altura obriga o navegador a
     // fazer as contas do tamanho já a seguir, sem esperar pela animação.
     void this.videoWrapper.clientHeight;
+    if (this.atualizarRecorte) this.atualizarRecorte(false);
     this.gestorDeQualidade.arrancar();
     this.videoPlayer.play().catch(e => console.log('Autoplay prevented:', e));
 

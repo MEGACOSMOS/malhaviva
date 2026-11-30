@@ -1,4 +1,4 @@
-import { alturaDe, debitoDe, eOriginal, e360 } from './videos.mjs?v=9';
+import { alturaDe, debitoDe, eOriginal, e360 } from './videos.mjs?v=10';
 
 /**
  * Escolha automática da qualidade dos vídeos.

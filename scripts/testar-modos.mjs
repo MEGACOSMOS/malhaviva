@@ -4,9 +4,9 @@
  *
  * Confere que cada modo abre como deve (a distância do pormenor afina-se pela
  * fluidez, por isso só se confere que não fica abaixo do mínimo de cada modo:
- * 200 m no Alto, 80 m no Médio); que entre o Médio e o Alto, nos dois
- * sentidos, há o ecrã de espera da abertura, e que quando ele sai está tudo
- * carregado, ande-se por onde se andar;
+ * 200 m no Alto, 80 m no Médio; no resto o Alto é igual ao Médio); que entre o
+ * Médio e o Alto, nos dois sentidos, há o ecrã de espera da abertura, e que
+ * quando ele sai o que se vê está pronto;
  * que a escolha automática sobe com folga e desce com um peso artificial, sem
  * interromper ninguém; que mal se escolhe à mão o site deixa de escolher; que o
  * que se mediu fica para a visita seguinte; que as escolhas antigas (`auto` e
@@ -118,7 +118,8 @@ const estado = async () => JSON.parse(await avaliar(`(() => {
         marcado: (document.querySelector('input[name=quality]:checked') || {}).value || null,
         botoes: [...document.querySelectorAll('input[name=quality]')].map((i) => i.value).join(' '),
         guardada: localStorage.getItem('quality'), medida: JSON.parse(localStorage.getItem('qualidade-medida') || 'null'),
-        distancia: Math.round(window.distanciaDoDetalhe || 0), densidade: app.graphicsDevice.maxPixelRatio, finos, meios
+        distancia: Math.round(window.distanciaDoDetalhe || 0), densidade: app.graphicsDevice.maxPixelRatio,
+        trocasSuaves: !!(inst && inst.trocasSuaves), finos, meios
     });
 })()`));
 const carregar = (id) => avaliar(`document.getElementById('${id}').click(); 1`);
@@ -144,17 +145,8 @@ const ecraFora = `document.getElementById('loading-overlay').classList.contains(
 const ecraDaAbertura = `(() => { const o = document.getElementById('loading-overlay'); const alto = (s) => o.querySelector(s).getBoundingClientRect().height; return !o.classList.contains('hidden') && o.dataset.momento === 'abertura' && alto('.loading-logotipo') > 10 && alto('.loading-square') === 0 && getComputedStyle(o).opacity === '1' && o.querySelector('.loading-text').textContent === window.Idiomas.t('carga.modelo') && !o.querySelector('button'); })()`;
 const rede = (mbit) => enviar('Network.emulateNetworkConditions', { offline: mbit === 0, latency: mbit === null ? 0 : 30, downloadThroughput: mbit ? mbit * 125000 : -1, uploadThroughput: mbit ? 1e6 : -1 });
 await enviar('Network.enable');
-// Passeia pelo bairro e diz quantas vezes alguma coisa teve de vir da rede.
-const passear = async () => {
-    let vezes = 0;
-    for (const [x, z, fx, fz] of [[-150, -120, -60, -60], [120, 60, 40, 0], [0, 180, 0, 60], [-40, -200, 0, -100], [60, -60, 130, -120]]) {
-        await por(x, 18, z, fx, 0, fz);
-        for (let k = 0; k < 6; k++) { await dormir(250); if ((await estado()).aChegar > 0) vezes++; }
-    }
-    return vezes;
-};
-// No Alto o resto do bairro vem por trás, depois de abrir.
-const inteiro = () => esperar(`window.distanciaDoDetalhe >= 200 && (() => { for (const m of window.lodFoco.mapasMistos) { if (m.pending.size) return false; for (const n of m.nodeInfos) if (n.currentLod !== n.optimalLod || (n.currentLod >= 0 && !(n.vista >= 0.99))) return false; } return true; })()`, 240);
+// Espera que o Alto esteja com o pormenor dele assente.
+const assente = () => esperar(`window.distanciaDoDetalhe >= 200 && (() => { for (const m of window.lodFoco.mapasMistos) { if (m.pending.size) return false; for (const n of m.nodeInfos) if (n.currentLod !== n.optimalLod || (n.currentLod >= 0 && !(n.vista >= 0.99))) return false; } return true; })()`, 240);
 const limpo = 'localStorage.removeItem("quality"); localStorage.removeItem("qualidade-medida")';
 // Alguém a mexer na câmara, devagar: com a câmara parada o bairro deixa de se
 // desenhar (desenho-quando-preciso.mjs), e a escolha automática só mede imagens
@@ -174,10 +166,10 @@ await avaliar(`window.__ecra = 0; new MutationObserver(() => { if (${ecraPosto})
 await mexer(true);
 verificar('com folga, sobe sozinho ao Alto', await esperar(`window.actualQuality === 'high'`, 240), await estado());
 await mexer(false);
+verificar('... com o pormenor do Alto assente', await assente(), await estado());
+await dormir(2000);
 e = await estado();
-verificar('... só depois de cá estar tudo', e.aChegar === 0 && e.ficheiros.split('/')[0] === e.ficheiros.split('/')[1] && e.distancia >= 200, e);
-await dormir(5000);
-e = await estado();
+verificar('... mesmas trocas suaves e densidade do Médio', e.distancia >= 200 && e.densidade === 1 && e.trocasSuaves && e.aChegar === 0, e);
 verificar('... sem recarregar e sem ecrã de espera, e o menu acompanha', cargas === antes && e.marcado === 'high' && e.automatica && await avaliar('window.__ecra === 0'), e);
 verificar('no Alto há muito mais pedaços finos', e.finos > 400 && e.porAcertar === 0, e);
 verificar('o Alto fica guardado para a visita seguinte', e.medida && e.medida.modo === 'high' && e.guardada === null, e);
@@ -186,12 +178,10 @@ await clicar('#definicoes-btn');
 await dormir(800);
 await foto('menu');
 verificar('a visita seguinte abre logo no Alto', await abrir() && (await estado()).modo === 'high', await estado());
+verificar('... com o pormenor do Alto assente', await assente(), await estado());
+await dormir(1000);
 e = await estado();
-verificar('... e o resto do bairro chega por trás', await inteiro(), e);
-// O motor só reavalia de dez em dez imagens, e a distância acabou de mudar.
-await dormir(2000);
-e = await estado();
-verificar('... até estar tudo carregado', e.aChegar === 0 && e.porAcertar === 0 && e.distancia >= 200 && e.finos > 400, e);
+verificar('... nada a chegar, tudo no nível certo', e.aChegar === 0 && e.porAcertar === 0 && e.distancia >= 200 && e.densidade === 1 && e.trocasSuaves && e.finos > 400, e);
 
 // --- Do Médio para o Alto, à mão, com o rato e a câmara parada -----------
 await abrir(limpo + '; localStorage.setItem("quality", "med")');
@@ -211,17 +201,9 @@ await dormir(900);
 await foto('ecra-do-alto');
 verificar('... e sai quando o bairro está pronto', await esperar(ecraFora, 240), await estado());
 e = await estado();
-verificar('quando sai, o que se vê está pronto', e.modo === 'high' && e.distancia >= 150 && e.porAcertar === 0, e);
-verificar('... e o resto chega por trás', await inteiro(), await estado());
-// O motor só reavalia de dez em dez imagens, e a distância acabou de mudar.
-await dormir(2000);
-e = await estado();
-verificar('... até estar tudo disponível: nada a chegar, tudo no nível certo', e.modo === 'high' && e.distancia >= 200 && e.aChegar === 0 && e.porAcertar === 0 && e.finos > finosNoMedio + 250 && cargas === antes, e);
-verificar('... todos os pedaços, do bairro inteiro', e.ficheiros.split('/')[0] === e.ficheiros.split('/')[1], e.ficheiros);
+verificar('quando sai, o que se vê está pronto, no nível certo', e.modo === 'high' && e.distancia >= 200 && e.densidade === 1 && e.trocasSuaves && e.aChegar === 0 && e.porAcertar === 0 && e.finos > finosNoMedio + 250 && cargas === antes, e);
 verificar('... e a escolha fica guardada', e.guardada === 'high' && e.marcado === 'high', e);
 verificar('... no mesmo sítio onde se estava', await avaliar(`document.querySelector('pc-app').app.root.findByName('camera').getPosition().toString()`) === lugar, lugar);
-await dormir(1200);
-verificar('passear pelo bairro no Alto não traz mais nada', await passear() === 0, await estado());
 await clicar('#definicoes-btn');
 await clicar('#radio-med');
 await dormir(300);
@@ -230,13 +212,11 @@ await foto('ecra-do-medio');
 verificar('... que sai com o bairro assente', await esperar(ecraFora, 30), await estado());
 e = await estado();
 verificar('... no Médio, com o detalhe encolhido', e.modo === 'med' && e.distancia >= 80 && e.marcado === 'med' && e.porAcertar === 0 && e.aChegar === 0 && cargas === antes, e);
-await dormir(1200);
-verificar('passear no Médio também já não traz mais nada', await passear() === 0, await estado());
 await clicar('#definicoes-btn');
 await clicar('#radio-high');
 await dormir(300);
-verificar('voltar ao Alto, com tudo cá, tem o mesmo ecrã', await avaliar(ecraDaAbertura), null);
-verificar('... por pouco tempo', await esperar(ecraFora, 15) && (await estado()).modo === 'high', await estado());
+verificar('voltar ao Alto tem o mesmo ecrã', await avaliar(ecraDaAbertura), null);
+verificar('... que sai com o bairro no Alto', await esperar(ecraFora, 30) && (await estado()).modo === 'high', await estado());
 
 // --- Uma ligação lenta, e uma que se cala ------------------------------------
 await rede(12);
@@ -280,13 +260,10 @@ await foto('baixo');
 await carregar('radio-high');
 await dormir(2000);
 verificar('do Baixo para o Alto: abre de novo', await esperar(aberto, 240), null);
+verificar('... já no Alto, com tudo assente', await assente(), await estado());
+await dormir(1000);
 e = await estado();
-verificar('... já no Alto', e.modo === 'high' && e.distancia >= 150, e);
-verificar('... e o resto chega por trás', await inteiro(), await estado());
-// O motor só reavalia de dez em dez imagens, e a distância acabou de mudar.
-await dormir(2000);
-e = await estado();
-verificar('... até estar tudo carregado', e.modo === 'high' && e.misto && e.aChegar === 0 && e.porAcertar === 0 && e.distancia >= 200 && !e.automatica, e);
+verificar('... nada a chegar, tudo no nível certo', e.modo === 'high' && e.misto && e.aChegar === 0 && e.porAcertar === 0 && e.distancia >= 200 && e.densidade === 1 && e.trocasSuaves && !e.automatica, e);
 
 // --- Desce com peso -------------------------------------------------------
 await abrir(limpo);

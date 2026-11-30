@@ -349,8 +349,14 @@
         if (bateuAgora(pad, BOTAO.A)) {
             if (!carregarEm('#play-pause-btn')) carregarEm('#play-btn-initial');
         }
-        if (esquerda) carregarEm('#recuar-btn');
-        if (direita) carregarEm('#avancar-btn');
+        if (esquerda) {
+            if (typeof window.saltarDaPagina === 'function') window.saltarDaPagina(-1);
+            else carregarEm('#recuar-btn');
+        }
+        if (direita) {
+            if (typeof window.saltarDaPagina === 'function') window.saltarDaPagina(1);
+            else carregarEm('#avancar-btn');
+        }
         if (bateuAgora(pad, BOTAO.X)) carregarEm('#volume-btn');
 
         // --- Ecrã inteiro ---
@@ -529,6 +535,14 @@
         botao: function (nome) {
             if (nome === 'tocar') {
                 return carregarEm('#play-pause-btn') || carregarEm('#play-btn-initial');
+            }
+            if (nome === 'recuar-btn' && typeof window.saltarDaPagina === 'function') {
+                window.saltarDaPagina(-1);
+                return true;
+            }
+            if (nome === 'avancar-btn' && typeof window.saltarDaPagina === 'function') {
+                window.saltarDaPagina(1);
+                return true;
             }
             return carregarEm('#' + nome);
         },

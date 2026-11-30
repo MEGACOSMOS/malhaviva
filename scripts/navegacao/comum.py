@@ -7,7 +7,8 @@
 #     python -P scripts/navegacao/alturas.py      # as alturas, do modelo 3D
 #     python -P scripts/navegacao/ruas.py         # as ruas desenhadas, do Illustrator
 #     python -P scripts/navegacao/estradas.py     # as estradas à volta, do OpenStreetMap
-#     python -P scripts/navegacao/reconhecer.py   # a rede, as casas e o chão
+#     python -P scripts/navegacao/reconhecer.py        # a rede, as casas e o chão
+#     python -P scripts/navegacao/chao-sem-arvores.py  # limpa eventuais copas do chão
 #
 # (Houve também um mapa visto de cima, com o ortofotomapa em quadrados:
 # saiu do site quando a navegação passou para o bairro em 3D. Os quadrados e

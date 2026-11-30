@@ -356,6 +356,39 @@ export async function prepararNavegacao3D(app, opcoes) {
     };
 
     const noChao = ([x, z], acima) => [x, chaoEm(x, z) + acima, z];
+    // Alisa a altura (eixo y) ao longo do percurso (média de Gauss pela
+    // distância percorrida, com as pontas presas): tira eventuais degraus ou
+    // ondulações pequenas da grelha do chão sem afastar a linha do terreno.
+    const alisarAltura = (pontos, sigma) => {
+        const n = pontos.length;
+        if (n < 3 || sigma <= 0) return pontos;
+        const s = [0];
+        for (let i = 1; i < n; i++) {
+            s.push(s[i - 1] + Math.hypot(pontos[i][0] - pontos[i - 1][0], pontos[i][2] - pontos[i - 1][2]));
+        }
+        const total = s[n - 1];
+        if (total < 2) return pontos;
+        const sig = Math.min(sigma, total / 4);
+        const alcance = 3 * sig;
+        const ys = pontos.map((p, i) => {
+            if (i === 0 || i === n - 1) return p[1];
+            let sy = 0;
+            let sw = 0;
+            for (let j = i; j >= 0 && s[i] - s[j] <= alcance; j--) {
+                const w = Math.exp(-0.5 * ((s[i] - s[j]) / sig) ** 2);
+                sy += pontos[j][1] * w;
+                sw += w;
+            }
+            for (let j = i + 1; j < n && s[j] - s[i] <= alcance; j++) {
+                const w = Math.exp(-0.5 * ((s[j] - s[i]) / sig) ** 2);
+                sy += pontos[j][1] * w;
+                sw += w;
+            }
+            const peso = Math.min(1, Math.min(s[i], total - s[i]) / (2 * sig));
+            return p[1] + (sy / sw - p[1]) * peso;
+        });
+        return pontos.map((p, i) => [p[0], ys[i], p[2]]);
+    };
     // Uma linha a direito pelo chão, de metro a metro (para os pontinhos
     // subirem e descerem com ele).
     const peloChao = (de, ate) => {
@@ -1365,7 +1398,7 @@ export async function prepararNavegacao3D(app, opcoes) {
             if (p.acao !== 'inicio' && p.acao !== 'chegada') andado += p.metros || 0;
         }
 
-        const linha = alisar(perc.pontos.map(naCena), ALISAR_M).map((q) => noChao(q, ACIMA_DO_CHAO));
+        const linha = alisarAltura(alisar(perc.pontos.map(naCena), ALISAR_M).map((q) => noChao(q, ACIMA_DO_CHAO)), ALISAR_M);
         const acum = [0];
         for (let i = 1; i < linha.length; i++) {
             acum.push(acum[i - 1] + Math.hypot(linha[i][0] - linha[i - 1][0], linha[i][2] - linha[i - 1][2]));

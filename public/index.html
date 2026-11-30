@@ -195,6 +195,10 @@
         window.cameraClassica = !(/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
             (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ||
             (window.matchMedia('(max-width: 768px)').matches && navigator.maxTouchPoints > 0));
+        // Vista de entrada na versão mobile (telemóveis, tablets ou ecrã
+        // estreito): outra posição e rumo iniciais da câmara, e a fila do céu
+        // centrada e ajustada à largura do ecrã ao alto (ver annotations.mjs).
+        window.vistaMovel = !window.cameraClassica || window.matchMedia('(max-width: 640px)').matches;
     </script>
     <script type="importmap">
         {
@@ -2424,13 +2428,15 @@
         /* A bússola fica ao prumo do botão de ecrã inteiro: o centro
            dela na mesma vertical que o centro dele. O botão tem 40 de
            largo e está à margem do cabeçalho (24, ou 16 no telemóvel); a
-           bússola tem 36, e por isso afasta-se mais 2 da margem. */
+           bússola tem 36, e por isso afasta-se mais 2 da margem. Em altura
+           desce o bastante para ficar com folga por baixo dos nomes dos
+           botões, mesmo quando passam a duas linhas. */
         /* A bússola é um botão, como a do Google Maps: carregar nela vira
            o bairro para norte. No sítio e do tamanho de sempre, com o mesmo
            quadrado escuro dos ícones do cabeçalho a nascer com o rato. */
         #compass-container {
             position: fixed;
-            top: 80px;
+            top: 96px;
             right: calc(24px + (40px - 36px) / 2);
             width: 36px;
             height: 36px;
@@ -2826,9 +2832,6 @@
             0%, 20% { stroke-dashoffset: 120; opacity: 0.75; }
             68%, 80% { stroke-dashoffset: 0; opacity: 0.75; }
             94%, 100% { stroke-dashoffset: 0; opacity: 0; }
-        }
-        #instrucoes .ins-mover-setas {
-            opacity: 0.85;
         }
 
         /* Ir até um sítio (a câmara clássica): o rato vem, clica, e o
@@ -3292,19 +3295,14 @@
         /* ─── Contornos ───
            Um fio de dois pontos e meio a toda a volta, de um só tom — o mais escuro do
            degradé que aqui houve — pousado sobre o fundo escuro do site. */
-        .panel-glass, .btn-glass, .action-btn, .settings-panel, .filter-btn, 
-        #coordinates-info, #camera-info, #loading-bar-container,
+        #coordinates-info, #camera-info,
         #definicoes-menu, #dev-menu, #idioma-menu, #camera-stuck-popup, #arranque-popup, #ecra-iphone-popup, #partilhar-menu, .instrucoes-cartao {
             /* Sem rebordo nenhum, nem invisível: um rebordo invisível fica
                por fora do fio e deixa ver o fundo escuro por baixo dele,
                como um segundo fio, preto, a toda a volta. */
             border: 0 !important;
         }
-        .panel-glass, .btn-glass, .action-btn, .filter-btn {
-            position: relative;
-        }
-        .panel-glass::after, .btn-glass::after, .action-btn::after, .settings-panel::after, .filter-btn::after,
-        #coordinates-info::after, #camera-info::after, #loading-bar-container::after,
+        #coordinates-info::after, #camera-info::after,
         #definicoes-menu::after, #dev-menu::after, #idioma-menu::after, #camera-stuck-popup::after, #arranque-popup::after, #ecra-iphone-popup::after, #partilhar-menu::after, .instrucoes-cartao::after {
             content: "";
             position: absolute;
@@ -6065,7 +6063,7 @@
         <pc-asset id="splat-scene" src="splat_v2/lod-meta.json" type="gsplat"></pc-asset>
         <pc-asset id="camera-controls-script" src="./camera-controls.mjs?v=63" type="script"></pc-asset>
         <pc-asset id="camera-coords-script" src="./coords.mjs?v=7" type="script"></pc-asset>
-        <pc-asset id="annotations-script" src="./annotations.mjs?v=128" type="script"></pc-asset>
+        <pc-asset id="annotations-script" src="./annotations.mjs?v=131" type="script"></pc-asset>
         <pc-asset id="measure-script" src="./measure.mjs?v=1" type="script"></pc-asset>
         <pc-asset id="escala-script" src="./escala.mjs?v=2" type="script"></pc-asset>
         <pc-asset id="compass-script" src="./compass.mjs?v=3" type="script"></pc-asset>
@@ -6118,7 +6116,14 @@
             // (A escolha é feita no princípio da página: ver `cameraClassica`.)
             if (window.cameraClassica) {
                 var guiaoDaCamara = document.getElementById('camera-controls-script');
-                if (guiaoDaCamara) guiaoDaCamara.setAttribute('src', './camera-controls-classico.mjs?v=5');
+                if (guiaoDaCamara) guiaoDaCamara.setAttribute('src', './camera-controls-classico.mjs?v=6');
+            }
+            if (window.vistaMovel) {
+                var camaraInicial = document.querySelector('pc-entity[name="camera"]');
+                if (camaraInicial) {
+                    camaraInicial.setAttribute('position', '-188.44 60.13 173.57');
+                    camaraInicial.setAttribute('rotation', '-13.7 -36.3 0');
+                }
             }
 
             // O modo de quem visita, ou o que o site escolhe (ver `qualidade`).
@@ -6195,7 +6200,7 @@
         import { criarAfinadorDaDistancia } from './distancia-pela-fluidez.mjs?v=1';
         import { criarModoVR } from './vr.mjs?v=16';
         import { ligarCeu } from './ceu.mjs?v=16';
-        import { ligarEdificios } from './edificios.mjs?v=6';
+        import { ligarEdificios } from './edificios.mjs?v=7';
         import { ligarBairroEmMalha } from './bairro-malha.mjs?v=24';
         import { ligarComando } from './comando.mjs?v=13';
         import { ligarOrdemAsFatias } from './ordem-as-fatias.mjs?v=1';
@@ -6420,17 +6425,13 @@
         const DISTANCIA_DO_DETALHE = { high: 300, med: 100 };
         const DISTANCIA_MINIMA = { high: 200, med: 80 };
         const VEZES_DO_MEIO = 3;
-        // Com que distância se abre o Alto, enquanto o resto do bairro não chega.
-        const ABERTURA_DO_ALTO = 150;
         // A distância afinada pela fluidez (criada em `medirAFluidez`).
         let afinadorDaDistancia = null;
-        const distanciaDoModo = (m) => {
-            if (m === 'high' && !(tudo && tudo.pronto())) return ABERTURA_DO_ALTO;
-            return afinadorDaDistancia ? afinadorDaDistancia.distancia : DISTANCIA_DO_DETALHE[m];
-        };
+        const distanciaDoModo = (m) => (afinadorDaDistancia ? afinadorDaDistancia.distancia : DISTANCIA_DO_DETALHE[m]);
 
         let modo = window.actualQuality;
         let automatica = !emPoupanca && !qualidade.escolhida();
+        if (!paginaDeMalha) window.distanciaDoDetalhe = DISTANCIA_DO_DETALHE[modo];
 
         /** Assinala no menu o modo em uso. */
         function mostrarQualidade() {
@@ -6446,10 +6447,8 @@
         }
         mostrarQualidade();
 
-        // A conta do que chegou das manchas (carga-do-bairro.mjs), e o bairro
-        // inteiro, quando foi pedido para o Alto (`trazerTudo`).
+        // A conta do que chegou das manchas (carga-do-bairro.mjs).
         let cargaDasManchas = null;
-        let tudo = null;
 
         function showUI() {
             overlay.classList.add('hidden');
@@ -6479,7 +6478,6 @@
 
                 // O pormenor do modo em que se abre, e a fluidez.
                 aplicarModo(modo);
-                trazerOResto();
                 medirAFluidez(app);
             } catch(e) {
                 console.warn("Performance setup error:", e);
@@ -6489,20 +6487,15 @@
         /**
          * Quantos pontos se pintam por cada ponto do ecrã, em cada modo.
          *
-         * No Alto, até um e meio: num ecrã de grão fino dá nitidez que se vê;
-         * com dois é quase o dobro da tinta para pouco mais. O limite acompanha o tamanho do ecrã, como faz o
-         * visualizador do SuperSplat. No Médio, um. No Baixo a malha pinta cada
-         * ponto uma vez só, e aguenta mais pontos do que as manchas, com um
-         * tecto para o trabalho não crescer com o tamanho do ecrã (a mesma
-         * conta que o script de antes do motor).
+         * No Alto e no Médio, um: os dois modos são iguais em tudo menos na
+         * distância do pormenor. No Baixo a malha pinta cada ponto uma vez só,
+         * e aguenta mais pontos do que as manchas, com um tecto para o trabalho
+         * não crescer com o tamanho do ecrã (a mesma conta que o script de
+         * antes do motor).
          */
         function densidadeDoModo(m) {
+            if (m === 'high' || m === 'med') return 1;
             const dpr = window.devicePixelRatio || 1;
-            if (m === 'high') {
-                const menorLado = Math.min(screen.width, screen.height) || 1080;
-                return Math.min(2160 / menorLado, dpr, 1.5);
-            }
-            if (m === 'med') return 1;
             const pontosDoEcra = Math.max(1, window.innerWidth * window.innerHeight);
             return Math.min(emPoupanca ? 1 : 1.5, dpr,
                 Math.sqrt((emPoupanca ? 500000 : 1600000) / pontosDoEcra));
@@ -6512,8 +6505,7 @@
          * Põe o bairro num modo, sem recarregar a página.
          *
          * Entre o Alto e o Médio só muda até onde vai o pormenor, e cada zona
-         * passa de um nível ao outro a desvanecer. Para o Alto, o bairro
-         * inteiro já cá tem de estar (ver `esperarPeloModo`).
+         * passa de um nível ao outro a desvanecer.
          * No Baixo, numa página que abriu com manchas, elas desvanecem-se todas
          * para a malha e a memória delas é largada.
          *
@@ -6541,11 +6533,7 @@
                 foco.soMalha = novo === 'low';
                 foco.reavaliarEm = 1;
             }
-            if (novo === 'low') {
-                if (tudo) tudo.soltar();
-                tudo = null;
-                return;
-            }
+            if (novo === 'low') return;
 
             // Sem os dois níveis sobrepostos na fronteira entre o fino e o do
             // meio: são menos manchas. Cada zona continua a desvanecer ao trocar.
@@ -6567,25 +6555,11 @@
         }
 
         /**
-         * Pede o bairro inteiro, para o Alto.
-         *
-         * @param {boolean} depressa - Se se aproveita a ligação toda (com um
-         *     ecrã de espera por cima) ou se vem devagar, por trás de quem anda
-         *     a passear.
-         */
-        function trazerOBairroInteiro(depressa) {
-            if (!cargaDasManchas) return null;
-            tudo = cargaDasManchas.trazerTudo({ niveis: 2, aoMesmoTempo: depressa ? 6 : 2 });
-            return tudo;
-        }
-
-        /**
          * Espera que o bairro esteja todo num modo, e se veja nele.
          *
-         * Espera-se pelo que se vê dali; no Alto, o resto do bairro vem por trás,
-         * depois, até cá estar todo. Se a ligação ficar muda (nada chega durante um
-         * bocado, à vista), desiste-se de esperar: o que falta há-de chegar
-         * por trás.
+         * Espera-se pelo que se vê dali. Se a ligação ficar muda (nada chega
+         * durante um bocado, à vista), desiste-se de esperar: o que falta
+         * há-de chegar por trás.
          *
          * @param {object} app - A aplicação 3D.
          * @param {string} alvo - O modo.
@@ -6606,7 +6580,6 @@
                 const acabar = () => {
                     app.off('frameend', ver);
                     if (cargaDasManchas) cargaDasManchas.aoMesmoTempo(2);
-                    if (uiShown) trazerOResto();
                     resolve();
                 };
                 const ver = () => {
@@ -6644,23 +6617,6 @@
                 };
                 app.on('frameend', ver);
             });
-        }
-
-        /**
-         * No Alto, com o bairro já à vista, traz o resto dele por trás; quando
-         * cá está tudo, a distância passa à do modo, e cada zona desvanece.
-         */
-        let resto = null;
-        function trazerOResto() {
-            clearInterval(resto);
-            if (modo !== 'high' || paginaDeMalha) return;
-            const conta = trazerOBairroInteiro(false);
-            if (!conta) return;
-            resto = setInterval(() => {
-                if (modo === 'high' && conta === tudo && !conta.pronto()) return;
-                clearInterval(resto);
-                if (modo === 'high' && conta === tudo) porDistancia(distanciaDoModo('high'));
-            }, 500);
         }
 
         // Se se está a mudar de modo, com o ecrã de espera posto.
@@ -6798,10 +6754,7 @@
                     minimo: DISTANCIA_MINIMA[modo === 'high' ? 'high' : 'med'],
                     partida: DISTANCIA_DO_DETALHE[modo === 'high' ? 'high' : 'med'],
                     parado,
-                    // O Alto só se afina com o bairro inteiro cá (até lá abre
-                    // com ABERTURA_DO_ALTO); o resto, com o bairro assente.
-                    ocupado: () => bairroAChegar(app) || aMudar ||
-                        (modo === 'high' && !(tudo && tudo.pronto())),
+                    ocupado: () => bairroAChegar(app) || aMudar,
                     custo: () => {
                         try {
                             for (const d of app.renderer.gsplatDirector.camerasMap.values()) {
@@ -6836,15 +6789,7 @@
                 temFolga: (fps, m) => (modo === 'med' && afinadorDaDistancia
                     ? m.lentas === 0 && fps >= 30 && afinadorDaDistancia.distancia >= DISTANCIA_DO_DETALHE.high
                     : m.lentas === 0 && fps >= 52),
-                ocupado: () => bairroAChegar(app) || aMudar || (!!tudo && !tudo.pronto()),
-                // Para o Alto, o bairro inteiro vem primeiro, devagar e por
-                // trás: quem anda a passear não é interrompido por um ecrã de
-                // espera que não pediu. Quando cá está tudo, muda-se de uma vez.
-                pronto: (m) => {
-                    if (paginaDeMalha || m !== 'high') return true;
-                    const conta = trazerOBairroInteiro(false);
-                    return !conta || conta.pronto();
-                },
+                ocupado: () => bairroAChegar(app) || aMudar,
                 postoDeParte: (m) => qualidade.postoDeParte(m),
                 // No Baixo só se sobe com a imagem inteira, e fora dos
                 // aparelhos que ficam sempre nele.
@@ -6855,11 +6800,6 @@
                     qualidade.guardarMedido(m);
                     // Sem manchas nesta página, é para a visita seguinte.
                     if (paginaDeMalha) return;
-                    // Desceu por aperto: larga-se o que o Alto segurava.
-                    if (m !== 'high' && tudo) {
-                        tudo.soltar();
-                        tudo = null;
-                    }
                     aplicarModo(m);
                 }
             });
@@ -6896,7 +6836,6 @@
          * @param {string} escolhido - O modo escolhido.
          */
         function setQuality(escolhido) {
-            const eraAutomatica = automatica;
             qualidade.escolher(escolhido);
             automatica = false;
 
@@ -6911,11 +6850,6 @@
             if (escolhaDoModo) escolhaDoModo.por(escolhido);
             const pcApp = document.querySelector('pc-app');
             const app = pcApp && pcApp.app;
-            // O Alto que o site estava a trazer por trás já não é preciso.
-            if (eraAutomatica && escolhido !== 'high' && modo !== 'high' && tudo && !tudo.pronto()) {
-                tudo.soltar();
-                tudo = null;
-            }
             if (escolhido !== modo && app) mudarDeModo(app, escolhido);
             else aplicarModo(escolhido);
         }
@@ -7540,13 +7474,9 @@
             window.bairroMalha.primeira.then(() => {
                 if (window.arranque) window.arranque.marcar('bairro');
             });
-            // Cada modo abre com o seu pormenor; no Alto, o resto do bairro vem
-            // por trás (ver `esperarPeloModo`).
-            if (!paginaDeMalha) window.distanciaDoDetalhe = distanciaDoModo(modo);
+            // Cada modo abre com a sua distância de pormenor.
+            if (!paginaDeMalha) porDistancia(distanciaDoModo(modo));
             cargaDasManchas = window.bairroEmMalha ? null : medirACargaDoBairro(app);
-            if (modo === 'high' && !paginaDeMalha) {
-                aMudar = true;
-            }
             let soAsManchas = false;
             const cargaDoBairro = window.bairroEmMalha
                 ? { medir: window.bairroMalha.medir, recomecar() {} }
@@ -8024,7 +7954,9 @@
             // zonas à beira de um anel acendiam e apagavam.
             window.lodFoco = ligarLodNoCentroDaVista(app, {
                 conterNoAntigo: false,
-                aneisDeManchas: window.bairroMisto ? 2 : 0
+                aneisDeManchas: window.bairroMisto ? 2 : 0,
+                semSegundo: true,
+                faixa: 0.02
             });
 
             // No Alto e no Médio, a ordem das manchas vai para a placa às
@@ -8052,10 +7984,7 @@
 
             // O ecrã de espera só sai quando o bairro estiver mesmo lá — e
             // aí, com tudo chegado, o logótipo está inteiro.
-            const oAlto = aMudar
-                ? esperarPeloModo(app, 'high').then(() => { aMudar = false; })
-                : Promise.resolve();
-            oAlto.then(() => esperarPeloBairro(app, cargaDasManchas)).then(() => {
+            esperarPeloBairro(app, cargaDasManchas).then(() => {
                 if (window.barraDeCarga) window.barraDeCarga.peloMenos(1);
                 showUIOnce();
             });
@@ -8084,13 +8013,6 @@
                     const motor = document.querySelector('pc-app');
                     if (!(motor && motor.app) && window.placaGrafica) {
                         window.placaGrafica.semMotor();
-                        return;
-                    }
-                    // A carregar o Alto inteiro, o limite é o dele: desiste se a
-                    // ligação ficar muda (ver `esperarPeloModo`).
-                    if (aMudar) {
-                        parar();
-                        andar();
                         return;
                     }
                     showUIOnce();
@@ -8286,7 +8208,7 @@
         let pedidoDo3D = null;
         const prepararO3D = () => {
             if (!pedidoDo3D) {
-                pedidoDo3D = Promise.all([lerRede(), whenReady('pc-app'), import('./navegacao-3d.mjs?v=11')])
+                pedidoDo3D = Promise.all([lerRede(), whenReady('pc-app'), import('./navegacao-3d.mjs?v=12')])
                     .then(([r, { app }, m]) => m.prepararNavegacao3D(app, {
                         rede: r,
                         camara: app.root.findByName('camera'),
@@ -9623,7 +9545,6 @@
     <!-- Filter Panel Logic -->
     <script>
     (function() {
-        const filterBtn = document.getElementById('filter-btn');
         const filterPanel = document.getElementById('filter-panel');
         const pcAppEl = document.querySelector('pc-app');
 
