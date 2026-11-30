@@ -45,12 +45,6 @@ O código reclama sozinho se o ponto 1 for esquecido: `baptizarMarcadores()`
 escreve um erro na consola com a anotação em falta. Um erro na consola não
 é um aviso a pedir atenção — é uma anotação que ninguém consegue abrir.
 
-E para quem vê: a miniatura de uma anotação nova (ou de uma cujo vídeo ou
-fotografia mudou) faz-se com `bun scripts/gerar-miniaturas.mjs`, que a
-guarda em `public/miniaturas/`. Sem isso a anotação tem miniatura na mesma,
-mas feita no navegador de quem visita, devagar, só depois de o bairro abrir
-— e a consola avisa.
-
 ### Como verificar, em dez segundos
 
 Com o site a correr, na consola do navegador:
@@ -83,12 +77,11 @@ de uma rota, refaz-se tudo o que foi medido a partir dele:
 
 ```
 python scripts/seguir-a-cara.py     # o caminho da cara, filme fora
-bun scripts/gerar-miniaturas.mjs    # as miniaturas dos marcadores
 ```
 
 e a fotografia do primeiro instante, `public/previas/<nome>.jpg`
 (2160 × 1080, tirada da versão de 1080 linhas), que é o que o palco mostra
-antes de o filme andar e de onde saem as miniaturas. O `OLHAR_INICIAL` de
+antes de o filme andar. O `OLHAR_INICIAL` de
 `public/videos.mjs` — a direcção com que a rota abre, que é também o
 primeiro ponto do caminho — mede-se nessa mesma fotografia, com a cara
 dela ao meio da vista.

@@ -1737,7 +1737,7 @@ class CameraControls extends Script {
         const aoSairDaJanela = () => this._largarTudo();
 
         // Os marcadores estão por cima do bairro, e um dedo que pousava num
-        // deles não chegava cá: o gesto ficava coxo. Com uma miniatura
+        // deles não chegava cá: o gesto ficava coxo. Com um marcador
         // debaixo de um dos dois dedos, o bairro não rodava, nem se
         // aproximava, nem andava. Como no Google Maps, onde os marcadores
         // são do mapa, esse dedo conta como os outros — e se for só um

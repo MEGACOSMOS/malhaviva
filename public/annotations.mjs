@@ -2,7 +2,7 @@ import * as pc from 'playcanvas';
 import { fontesDeVideo, previaDe, olharInicialDe, ABERTURA_INICIAL } from './videos.mjs?v=9';
 import { criarGestorDeQualidade } from './qualidade-video.mjs?v=10';
 import { carregarPrevia360 } from './previa-360.mjs?v=2';
-import { FOTOGRAFIAS, enderecoDa, LARGURA_LEVE } from './timelapse.mjs?v=3';
+import { FOTOGRAFIAS } from './timelapse.mjs?v=3';
 import { endireitar } from './endireitar.mjs?v=1';
 
 /**
@@ -402,13 +402,6 @@ AnnotationController.prototype.initialize = function() {
             transform: scale(1.15);
             transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
-        /* A miniatura cresce do mesmo tanto, a partir do canto onde o poste
-           chega (ver arrumarMiniaturas). É com "scale" e não "transform"
-           porque o "translate" que a põe no sítio não pode crescer com ela. */
-        .annotation-marker:hover .miniatura, .annotation-marker.force-hover .miniatura,
-        .annotation-marker:focus-visible .miniatura {
-            scale: 1.15;
-        }
         /* Quem chega ao marcador pela tecla Tab tem de ver onde está. Acende
            como se o rato lá estivesse, e leva um risco por cima — só o
            acender não chega sobre uma fotografia cheia de contrastes. O
@@ -424,10 +417,9 @@ AnnotationController.prototype.initialize = function() {
         .marker-dot, .marker-label {
             transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
-        /* A cor de cada marcador vive aqui, e é dela que saem o quadrado,
-           o poste e o contorno da miniatura: verde nos testemunhos,
-           vermelho nas rotas, a cor do fundo do site nas três paragens do
-           céu (a fotografia do alto, o timelapse e o mapa dos bairros). */
+        /* A cor de cada marcador vive aqui: verde nos testemunhos, vermelho
+           nas rotas, a cor do fundo do site nas três paragens do céu (a
+           fotografia do alto, o timelapse e o mapa dos bairros). */
         .annotation-marker {
             --cor-da-anotacao: #10b981;
         }
@@ -450,31 +442,16 @@ AnnotationController.prototype.initialize = function() {
             justify-content: center;
         }
         /* Já visto: o marcador apaga-se em cinzento, para se perceber de
-           relance o que falta ver sem que o que já se viu desapareça. E
-           fica mais simples: sem poste nem miniatura, só o quadrado com o
-           nome por baixo, como eram os marcadores antes de as terem. Quem
-           põe a roupa "marcador-visto" é arrumarMiniaturas. */
+           relance o que falta ver sem que o que já se viu desapareça. */
         .marker-dot.viewed {
             background-color: #8a8f98;
         }
-        .annotation-marker.marcador-visto {
-            --cor-da-anotacao: #8a8f98;
-        }
 
         /* ---- O nome por baixo do quadrado ----
-           Todo o marcador sem miniatura à vista — já visto, ou por ver mas
-           sem lugar para ela — mostra o nome por baixo do quadrado. Quem
-           decide é arrumarMiniaturas (ver porNome), com a roupa "com-nome",
-           que põe o nome na caixa do marcador.
-
-           A miniatura de um já visto fica recolhida — transparente, como as
-           que não têm lugar —, e não fora da página: assim, quando o rato
-           lha mostra (ver ratoEmCima), surge a esbater e a crescer como as
-           outras, em vez de aparecer de repente. Enquanto uma miniatura está
-           à vista, o nome esbate-se, e volta quando ela se recolhe; e fica
-           invisível mas no sítio enquanto o rato lá estiver, porque se
-           saísse o marcador encolhia, o rato que estivesse em cima do nome
-           ficava de fora e a miniatura fechava-se logo. */
+           Cada marcador mostra o nome por baixo do quadrado quando tem
+           espaço livre (ver arrumarMarcadores e porNome), com a roupa
+           "com-nome" a pô-lo na caixa do marcador e "nome-a-ver" a
+           esbatê-lo. */
         .annotation-marker .marker-label {
             display: none;
         }
@@ -491,91 +468,15 @@ AnnotationController.prototype.initialize = function() {
             transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
                 opacity 0.25s ease, visibility 0s;
         }
-        /* O nome que acaba de entrar na caixa surge a esbater, como a
-           miniatura que lhe deu o lugar se esbate. */
+        /* O nome que acaba de entrar na caixa surge a esbater. */
         @starting-style {
             .annotation-marker.com-nome.nome-a-ver .marker-label {
                 opacity: 0;
             }
         }
 
-        /* ---- A miniatura ----
-           Do ponto do mapa sobe um poste, a prumo no bairro — inclina-se
-           com a perspectiva, como as paredes das casas na fotografia —, e
-           no alto dele está um rectângulo: lá dentro, a mesma imagem que o
-           palco mostra do vídeo seguinte (ver desenharMiniatura), e por
-           baixo dela o nome. O poste continua pelo contorno da miniatura
-           acima, e os dois lêem-se como um só risco, da cor do marcador.
-
-           Nenhuma miniatura tapa outra, nem o quadrado de outro marcador:
-           quando não cabe, o poste cresce, ou ela passa para o outro lado
-           do poste, e se não houver lugar nenhum recolhe-se até o haver
-           (ver arrumarMiniaturas). O sítio de cada uma é posto ali, a cada
-           imagem; aqui ficam só as medidas.
-
-           Fica fora da caixa do marcador, que continua a ser só o
-           quadrado: é por ele que o marcador se agarra ao ponto do mapa
-           (ver update), e assim a miniatura não o desvia. As medidas são
-           as do marcador ao tamanho natural; ele inteiro encolhe e cresce
-           com a distância. */
-        .annotation-marker {
-            /* Eram 144 (e 108 no telemóvel) até 2026-11-12, quando se
-               pediram um pouco mais pequenas: tudo encolheu um sexto, o
-               nome também (ver .miniatura-nome), para o mais comprido,
-               "Mapa dos Bairros", continuar a caber inteiro. */
-            --largura-da-miniatura: 120px;
-            --traco-da-miniatura: 2.5px;
-        }
-        /* Num telemóvel, ao alto ou deitado, as miniaturas do tamanho do
-           computador tapavam meio bairro. */
-        @media (max-width: 600px), (max-height: 500px) {
-            .annotation-marker {
-                --largura-da-miniatura: 90px;
-            }
-        }
-        .miniatura-traco {
-            position: absolute;
-            /* Nasce no meio do quadrado (32 por 32), por baixo dele, e é
-               esticado e rodado até à miniatura. A grossura é a que o
-               navegador dá de facto ao contorno — ele acerta-o aos pontos
-               do ecrã, e 2,5 pode sair 2 —, posta por medidaDaMiniatura,
-               para o poste e o contorno serem o mesmo risco. */
-            left: 16px;
-            top: calc(16px - var(--traco-da-miniatura) / 2);
-            width: 100px;
-            height: var(--traco-da-miniatura);
-            background: var(--cor-da-anotacao);
-            transform-origin: 0 50%;
-            transform: rotate(-90deg) scaleX(0);
-            z-index: 0;
-            transition: opacity 0.25s ease;
-        }
-        /* Uma faixa invisível ao longo do poste, mais larga do que ele, que
-           apanha o rato: quem o leva do quadrado à miniatura pelo poste
-           acima não sai do marcador pelo caminho (ver ratoEmCima). */
-        .miniatura-traco::before {
-            content: "";
-            position: absolute;
-            left: 0;
-            right: 0;
-            top: 50%;
-            height: 16px;
-            transform: translateY(-50%);
-        }
-        .miniatura {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: var(--largura-da-miniatura);
-            box-sizing: border-box;
-            border: var(--traco-da-miniatura) solid var(--cor-da-anotacao);
-            background: #05050a;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
-            z-index: 1;
-            transition: scale 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
-        }
         /* Um marcador por trás de outro mais perto some-se de todo, a
-           esbater (ver arrumarMiniaturas). É mais forte do que a
+           esbater (ver arrumarMarcadores). É mais forte do que a
            transparência que o update lhe põe. */
         .annotation-marker {
             transition: opacity 0.2s ease;
@@ -583,34 +484,6 @@ AnnotationController.prototype.initialize = function() {
         .annotation-marker.marcador-tapado {
             opacity: 0 !important;
             pointer-events: none !important;
-        }
-        /* Sem lugar livre, a miniatura e o poste somem-se a esbater, e
-           fica só o quadrado. Nasce assim, até ter o primeiro lugar. */
-        .annotation-marker.miniatura-recolhida .miniatura,
-        .annotation-marker.miniatura-recolhida .miniatura-traco {
-            opacity: 0;
-            pointer-events: none;
-        }
-        .miniatura canvas {
-            display: block;
-            width: 100%;
-            aspect-ratio: 16 / 9;
-            /* Enquanto a imagem não chega, fica o escuro do fundo, e ela
-               surge a esbater por cima dele. */
-            opacity: 0;
-            transition: opacity 0.4s ease;
-        }
-        .miniatura canvas.pronta {
-            opacity: 1;
-        }
-        .miniatura-nome {
-            color: #fff;
-            padding: 4px 8px;
-            font-size: 0.625rem;
-            font-weight: 600;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
         }
         /* O último que se viu: uma caixinha da cor do fundo do site no
            canto de cima à direita do marcador, com o sinal de "voltar"
@@ -1487,9 +1360,7 @@ AnnotationController.prototype.initialize = function() {
             // direitas, de cantos vivos, e a dobra com a inclinação das
             // riscas da claquete dos créditos. O mesmo desenho está na
             // legenda, nas instruções e nas placas dos óculos. O nome vai
-            // na miniatura, ou por baixo, depois de visto. A fotografia do
-            // alto do bairro dispensa as duas coisas: fica só um olho,
-            // pousado no céu.
+            // por baixo do quadrado.
             //
             // Os desenhos (testemunho, rota e olho) têm as mesmas medidas:
             // 24 pontos no quadrado de 32, com 20 de largura lá dentro e o
@@ -1543,22 +1414,6 @@ AnnotationController.prototype.initialize = function() {
             `;
         }
 
-        // A miniatura, com o nome por baixo, e o poste que a liga ao
-        // marcador. A imagem chega mais tarde (ver encherMiniaturas), e o
-        // lugar dela é escolhido a cada imagem (ver arrumarMiniaturas);
-        // até lá fica recolhida. Para quem não vê o ecrã não acrescenta
-        // nada: o nome do botão já diz de quem é e o que é. Um marcador já
-        // visto não a mostra: fica com o nome por baixo do quadrado.
-        el.classList.add('miniatura-recolhida');
-        if (isViewed) el.classList.add('marcador-visto');
-        el.insertAdjacentHTML('beforeend', `
-            <div class="miniatura-traco" aria-hidden="true"></div>
-            <div class="miniatura" aria-hidden="true">
-                <canvas width="${LARGURA_DA_MINIATURA}" height="${ALTURA_DA_MINIATURA}"></canvas>
-                <div class="miniatura-nome">${ann.label}</div>
-            </div>
-        `);
-
         el.style.position = 'absolute';
         el.style.left = '0';
         el.style.top = '0';
@@ -1609,240 +1464,12 @@ AnnotationController.prototype.initialize = function() {
             el.click();
         });
 
-        // Com o rato em cima, a miniatura que não está à vista aparece (ver
-        // ratoEmCima). Só com rato: num ecrã de toque, tocar já abre.
-        el.addEventListener('pointerenter', (e) => {
-            if (e.pointerType === 'mouse') this.ratoEmCima(ann, true);
-        });
-        el.addEventListener('pointerleave', (e) => {
-            if (e.pointerType === 'mouse') this.ratoEmCima(ann, false);
-        });
-
         this.container.appendChild(el);
         ann.element = el;
     });
 
     this.baptizarMarcadores();
     window.addEventListener('idiomamudou', () => this.baptizarMarcadores());
-
-    // As imagens das miniaturas vão-se buscar já, enquanto o bairro chega:
-    // são pequenas, e assim estão lá quando o ecrã de espera sai.
-    this.encherMiniaturas();
-};
-
-/* ---- As miniaturas dos marcadores ----
-
-   A imagem de cada miniatura é a mesma que o palco mostra do vídeo
-   seguinte: o primeiro instante de um testemunho, a vista com que uma rota
-   abre, a fotografia do alto do bairro. O timelapse não aparece ao lado de
-   nada, e leva a primeira fotografia de satélite, a que se vê ao abri-lo.
-
-   Essas imagens já vêm feitas, pequenas, em public/miniaturas/ (ver
-   scripts/gerar-miniaturas.mjs): todas juntas pesam menos do que um
-   bocado do bairro, e chegam com ele. Fazê-las aqui era pedir um vídeo
-   inteiro por testemunho só para lhe tirar a primeira imagem, uma de cada
-   vez, depois de o bairro abrir — e as miniaturas demoravam.
-
-   Um marcador sem imagem feita — acrescentado sem se correr o programa —
-   tem-na na mesma, feita aqui à moda antiga. Cada uma é desenhada uma só
-   vez numa tela pequena, e o que serviu para a desenhar é largado logo a
-   seguir: sete vídeos e uma panorâmica inteira pendurados no mapa só para
-   mostrar uma imagem parada pesariam o mesmo que se estivessem abertos. ---- */
-
-// A tela de cada miniatura, em pontos: o feitio dos vídeos, e folga para se
-// ver nítida com o marcador perto (ele cresce até mais do dobro). As
-// imagens feitas têm esta medida.
-const LARGURA_DA_MINIATURA = 480;
-const ALTURA_DA_MINIATURA = 270;
-
-/**
- * O nome do ficheiro da imagem feita de uma miniatura (o mesmo que lhe dá
- * scripts/gerar-miniaturas.mjs).
- *
- * @param {object} ann - A anotação.
- * @returns {string} O endereço da imagem.
- */
-AnnotationController.prototype.imagemFeitaDaMiniatura = function(ann) {
-    const nome = ann.timelapse ? 'retroceder'
-        : ann.mapaDosBairros ? 'mapa-dos-bairros'
-        : ann.isImage ? 'olho-de-aguia'
-        : ann.is360 ? this.videoDaRota360(ann)
-        : ann.video;
-    return '/miniaturas/' + encodeURIComponent(nome) + '.webp';
-};
-
-// Quanto se espera pela imagem de um vídeo antes de desistir dela.
-const ESPERA_DA_MINIATURA_MS = 20000;
-
-/**
- * Desenha uma imagem numa tela a encher-lhe o feitio todo, cortando o que
- * sobrar dos lados ou de cima e de baixo, por igual.
- *
- * @param {HTMLCanvasElement} tela - Onde desenhar.
- * @param {CanvasImageSource} fonte - A imagem ou o vídeo.
- * @param {number} largura - Largura natural da fonte.
- * @param {number} altura - Altura natural da fonte.
- */
-function desenharACobrir(tela, fonte, largura, altura) {
-    const ctx = tela.getContext('2d');
-    ctx.imageSmoothingQuality = 'high';
-    const escala = Math.max(tela.width / largura, tela.height / altura);
-    const w = tela.width / escala;
-    const h = tela.height / escala;
-    ctx.drawImage(fonte, (largura - w) / 2, (altura - h) / 2, w, h, 0, 0, tela.width, tela.height);
-}
-
-/**
- * Vai buscar uma fotografia e desenha-a na tela.
- *
- * @param {HTMLCanvasElement} tela - Onde desenhar.
- * @param {string} endereco - A fotografia.
- * @returns {Promise<void>} Resolve quando estiver desenhada.
- */
-function miniaturaDeFotografia(tela, endereco) {
-    return new Promise((resolver, rejeitar) => {
-        const imagem = new Image();
-        imagem.decoding = 'async';
-        imagem.onload = () => {
-            desenharACobrir(tela, imagem, imagem.naturalWidth, imagem.naturalHeight);
-            resolver();
-        };
-        imagem.onerror = () => rejeitar(new Error('Fotografia em falta: ' + endereco));
-        imagem.src = endereco;
-    });
-}
-
-/**
- * Vai buscar o primeiro instante de um vídeo e desenha-o na tela. O vídeo
- * é largado logo a seguir, para não ficar a ocupar a ligação nem a placa.
- *
- * @param {HTMLCanvasElement} tela - Onde desenhar.
- * @param {string} endereco - O vídeo.
- * @returns {Promise<void>} Resolve quando estiver desenhado.
- */
-function miniaturaDeVideo(tela, endereco) {
-    return new Promise((resolver, rejeitar) => {
-        const filme = document.createElement('video');
-        filme.muted = true;
-        filme.playsInline = true;
-        filme.preload = 'auto';
-        filme.crossOrigin = 'anonymous';
-
-        let relogio = null;
-        const largar = () => {
-            clearTimeout(relogio);
-            filme.removeEventListener('loadeddata', aoChegar);
-            filme.removeEventListener('error', aoFalhar);
-            filme.removeAttribute('src');
-            filme.load();
-        };
-        const aoChegar = () => {
-            desenharACobrir(tela, filme, filme.videoWidth, filme.videoHeight);
-            largar();
-            resolver();
-        };
-        const aoFalhar = () => {
-            largar();
-            rejeitar(new Error('Vídeo em falta: ' + endereco));
-        };
-        filme.addEventListener('loadeddata', aoChegar);
-        filme.addEventListener('error', aoFalhar);
-        relogio = setTimeout(aoFalhar, ESPERA_DA_MINIATURA_MS);
-        // O mesmo "#t=0.001" das imagens do palco: pede o primeiro instante.
-        filme.src = endereco + '#t=0.001';
-    });
-}
-
-/**
- * Desenha a imagem da miniatura de uma anotação.
- *
- * @param {HTMLCanvasElement} tela - A tela da miniatura.
- * @param {object} ann - A anotação.
- * @returns {Promise<void>} Resolve quando estiver desenhada.
- */
-AnnotationController.prototype.desenharMiniatura = function(tela, ann) {
-    if (ann.timelapse) {
-        return miniaturaDeFotografia(tela, enderecoDa(FOTOGRAFIAS[0], LARGURA_LEVE));
-    }
-    if (ann.mapaDosBairros) {
-        // A vista com que o mapa abre, já feita (ver
-        // scripts/fazer-vista-dos-bairros.py).
-        return miniaturaDeFotografia(tela, '/mapa-dos-bairros/vista.jpg');
-    }
-    if (ann.isImage) {
-        return miniaturaDeFotografia(tela, ann.imagePath);
-    }
-    if (ann.is360) {
-        // A mesma conta da janela do lado (ver encherPrevia360), já ao
-        // feitio da miniatura: com a mesma abertura de alto a baixo, é o
-        // meio da vista que o palco mostra.
-        const video = this.videoDaRota360(ann);
-        return carregarPrevia360(tela, previaDe(video), olharInicialDe(video),
-            ABERTURA_INICIAL, LARGURA_DA_MINIATURA, ALTURA_DA_MINIATURA);
-    }
-    // A versão mais leve, como a das imagens do palco (ver encherPrevia).
-    const fontes = fontesDeVideo(ann.video);
-    const leve = fontes['480p'] || fontes['720p'] || Object.values(fontes)[0];
-    return miniaturaDeVideo(tela, leve);
-};
-
-/**
- * Cumpre-se quando o ecrã de espera sai e o bairro está à vista (já, se
- * não houver ecrã de espera).
- *
- * @returns {Promise<void>}
- */
-function quandoOBairroEstiverAVista() {
-    const overlay = document.getElementById('loading-overlay');
-    if (!overlay || overlay.classList.contains('hidden')) return Promise.resolve();
-    return new Promise((resolver) => {
-        const vigia = new MutationObserver(() => {
-            if (!overlay.classList.contains('hidden')) return;
-            vigia.disconnect();
-            resolver();
-        });
-        vigia.observe(overlay, { attributes: true, attributeFilter: ['class'] });
-    });
-}
-
-/**
- * Põe as imagens nas miniaturas. As feitas pedem-se todas de uma vez, logo
- * ao abrir, por serem pequenas. As que faltarem fazem-se aqui, uma de cada
- * vez — todas ao mesmo tempo disputavam a ligação umas com as outras e com
- * o bairro — e só depois de o bairro estar à vista: até lá a ligação é
- * toda dele.
- */
-AnnotationController.prototype.encherMiniaturas = async function() {
-    const telaDe = (ann) => ann.element && ann.element.querySelector('.miniatura canvas');
-    const feitas = await Promise.all(this.annotations.map(async (ann) => {
-        const tela = telaDe(ann);
-        if (!tela) return true;
-        try {
-            await miniaturaDeFotografia(tela, this.imagemFeitaDaMiniatura(ann));
-            tela.classList.add('pronta');
-            return true;
-        } catch (erro) {
-            return false;
-        }
-    }));
-
-    const porFazer = this.annotations.filter((ann, i) => !feitas[i]);
-    if (!porFazer.length) return;
-    console.warn('Miniaturas sem imagem feita (corra bun scripts/gerar-miniaturas.mjs):',
-        porFazer.map(ann => ann.label).join(', '));
-
-    await quandoOBairroEstiverAVista();
-    for (const ann of porFazer) {
-        const tela = telaDe(ann);
-        try {
-            await this.desenharMiniatura(tela, ann);
-            tela.classList.add('pronta');
-        } catch (erro) {
-            // Sem imagem, a miniatura fica com o escuro do fundo e o nome:
-            // continua a abrir o que abria.
-            console.warn('Miniatura sem imagem:', ann.label, erro && erro.message);
-        }
-    }
 };
 
 /**
@@ -4192,144 +3819,37 @@ AnnotationController.prototype.update = function(dt) {
                 ann._empilhar = empilhar;
             }
 
-            // Para onde é "para cima" no ecrã, ali: o caminho de um ponto um
-            // pouco acima deste, no bairro. É por aí que sobe o poste da
-            // miniatura, e por isso ele inclina-se com a perspectiva como
-            // as paredes das casas.
-            acima.copy(ann.position);
-            acima.y += ALTURA_DE_REFERENCIA;
-            camera.worldToScreen(acima, acimaNoEcra);
-            if (acerto) {
-                acimaNoEcra.x += acerto.x;
-                acimaNoEcra.y += acerto.y;
-            }
-            let ux = acimaNoEcra.x - screenPos.x;
-            let uy = acimaNoEcra.y - screenPos.y;
-            const comprimento = Math.hypot(ux, uy);
-            if (acimaNoEcra.z < 0 || comprimento < 0.5) {
-                ux = 0;
-                uy = -1;
-            } else {
-                ux /= comprimento;
-                uy /= comprimento;
-            }
-
             const ecra = ann._ecra || (ann._ecra = {});
             ecra.x = screenPos.x;
             ecra.y = screenPos.y;
             ecra.escala = scale;
             ecra.distancia = distance;
-            ecra.ux = ux;
-            ecra.uy = uy;
         }
     }
 
-    this.arrumarMiniaturas(dt || 0);
+    this.arrumarMarcadores(dt || 0);
 };
 
-/* ---- O lugar das miniaturas ----
+/* ---- Arrumar os marcadores ----
 
-   A cada imagem, cada miniatura procura um lugar no alto do seu poste onde
-   não tape nada: nem outra miniatura, nem o poste de outra, nem o quadrado
-   de nenhum marcador, nem o cabeçalho e as outras peças do site que estão
-   por cima do bairro. Os marcadores mais perto do meio do ecrã escolhem
-   primeiro — é para onde se está a olhar —, e só os dois primeiros a ter
-   lugar mostram a miniatura (ver MAXIMO_DE_MINIATURAS). Os lugares, do
-   preferido para o último: o poste curto com a miniatura à direita, à
-   esquerda, e depois o poste a crescer, degrau a degrau. Sem lugar livre,
-   a miniatura recolhe-se e fica só o quadrado; volta quando se aproximar
-   a câmara ou o bairro rodar.
+   Os marcadores não se tapam uns aos outros: um que fique por trás de outro
+   mais perto some-se, e só volta quando tiver o seu espaço livre durante um
+   bocadinho. Os nomes por baixo dos quadrados fazem o mesmo: escondem-se a
+   esbater se tocarem noutro marcador, noutro nome ou nas peças do site que
+   estão por cima do bairro. ---- */
 
-   Uma miniatura só tem lugar todo dentro do ecrã. A que começar a sair
-   dele, com a câmara a mexer, apaga-se — não foge para outro lugar do
-   poste — e a vez passa ao marcador seguinte; só volta quando o sítio de
-   onde saiu estiver outra vez bem dentro do ecrã (ver MARGEM_PARA_VOLTAR).
-   Os marcadores já vistos não têm miniatura —
-   só o quadrado e o nome por baixo —, e as outras também não os tapam.
-   Os marcadores também não se tapam uns aos outros: o de trás some-se,
-   com miniatura e tudo, enquanto o da frente lhe estiver em cima.
-
-   Com o rato em cima de um marcador sem miniatura à vista — recolhida, ou
-   já visto —, ela aparece enquanto ele lá estiver. Escolhe o lugar antes de
-   todas, e as vizinhas que lhe ficassem em cima afastam-se ou recolhem-se;
-   quando o rato sai, ela recolhe-se e as outras voltam.
-
-   Para não andar a saltar de um lado para o outro enquanto a câmara mexe,
-   uma miniatura só troca o seu lugar por um melhor se ele estiver livre
-   durante um bocadinho; e desliza para o novo, em vez de saltar. Só sai
-   logo de onde está quando lá deixa de caber. ---- */
-
-// Quantos metros acima do ponto se vai ver para que lado é "para cima".
-const ALTURA_DE_REFERENCIA = 10;
-
-// O poste, em pontos ao tamanho natural do marcador: o mais curto, e quanto
-// cresce de cada vez que a miniatura não cabe.
-const POSTE_MAIS_CURTO = 28;
-const DEGRAU_DO_POSTE = 36;
-const DEGRAUS_DO_POSTE = 6;
-
-// O espaço que fica, pelo menos, à volta de cada miniatura.
-const FOLGA_DA_MINIATURA = 6;
-
-// Quantas miniaturas se mostram de cada vez, no máximo: as dos marcadores
-// mais perto do meio do ecrã. Os outros ficam com o nome por baixo do
-// quadrado.
-// A que o rato mostra (ver ratoEmCima) não conta — é passageira, e tirar
-// outra do sítio para lhe dar a vez era mais um movimento.
-const MAXIMO_DE_MINIATURAS = 2;
-
-// Uma miniatura que se apagou por começar a sair do ecrã só volta quando o
-// sítio de onde saiu estiver pelo menos este tanto para dentro dele, em
-// pontos do ecrã: sem esta folga, à beira do ecrã ia e vinha com qualquer
-// tremor da câmara, e tirava a vez à que ficou no lugar dela.
-const MARGEM_PARA_VOLTAR = 48;
-
-/**
- * Se uma caixa cabe toda dentro do ecrã, com uma margem por dentro.
- *
- * @param {{x0: number, y0: number, x1: number, y1: number}} c - A caixa.
- * @param {number} largura - A largura do ecrã.
- * @param {number} altura - A altura do ecrã.
- * @param {number} [margem=0] - Quanto tem de ficar para dentro da beira.
- * @returns {boolean} Se cabe.
- */
-function cabeNoEcra(c, largura, altura, margem = 0) {
-    return c.x0 >= margem && c.y0 >= margem &&
-        c.x1 <= largura - margem && c.y1 <= altura - margem;
-}
-
-// Quanto tempo um lugar melhor tem de estar livre para a miniatura lá ir;
-// quanto tempo uma recolhida, ou um marcador escondido, espera com o lugar
-// livre antes de voltar; e quanto ela leva a deslizar, em segundos. Com
-// folga, para as miniaturas não andarem a saltar com a câmara a mexer.
-const PACIENCIA_PARA_MELHORAR = 2.0;
-const PACIENCIA_DA_MINIATURA = 1.0;
-const DESLIZE_DA_MINIATURA = 0.2;
-
-// Uma miniatura já à vista escolhe o lugar — e fica entre as que se
-// mostram — como se estivesse este tanto da sua distância ao meio do ecrã
-// (ver arrumarMiniaturas): só cede a vez a uma que esteja bem mais perto.
-const VANTAGEM_DE_QUEM_LA_ESTA = 0.7;
-
-// Com o rato em cima (ver ratoEmCima): quanto a miniatura cresce (o mesmo
-// "scale" da roupa); quanto tempo se espera, depois de ele sair, antes de a
-// largar; e quanto mais demora a voltar sozinha uma que só estava à vista
-// por causa dele, em segundos.
-const CRESCE_COM_O_RATO = 1.15;
-const LARGAR_O_RATO_MS = 500;
-const ESPERA_DEPOIS_DE_ESPREITAR = 1.0;
+// Quanto tempo um marcador ou nome escondido espera com o lugar livre antes
+// de voltar, em segundos — para não piscarem com a câmara a mexer.
+const PACIENCIA_DO_MARCADOR = 1.0;
 
 // Quanto leva o nome por baixo do quadrado a esbater-se ao sair, em
 // milésimos de segundo (o mesmo da roupa): só depois sai da caixa do
 // marcador.
 const ESBATER_DO_NOME_MS = 250;
 
-const acima = new pc.Vec3();
-const acimaNoEcra = new pc.Vec3();
-
 // As peças do site que estão sempre por cima do bairro: o nome e os botões
 // do cabeçalho, a legenda, a bússola, a escala e o botão de partilhar.
-// Nenhuma miniatura se põe debaixo delas.
+// Nenhum nome se põe debaixo delas.
 const PECAS_DO_ECRA = '#header .brand, #menu-btn, #lado-direito, #legenda-mapa, ' +
     '#compass-container, #partilhar-btn, #map-scale';
 
@@ -4342,7 +3862,7 @@ const MEDIR_PECAS_A_CADA_MS = 1000;
  * As caixas das peças do site que estão à vista por cima do bairro.
  *
  * Cada peça conta com o maior tamanho que já teve: uma peça que mude de
- * tamanho por um momento não faz ir e vir a miniatura que está ao pé dela.
+ * tamanho por um momento não faz ir e vir o nome que está ao pé dela.
  * As lembranças esquecem-se quando a janela muda de tamanho ou de língua.
  *
  * @param {Map<Element, object>} lembradas - O maior tamanho de cada peça.
@@ -4382,153 +3902,6 @@ function caixasTocam(a, b) {
 }
 
 /**
- * Se um risco passa por dentro de uma caixa (as contas de Liang e Barsky:
- * o risco é aparado por cada lado da caixa, e se sobrar alguma coisa é
- * porque passa lá dentro).
- *
- * @param {{x0: number, y0: number, x1: number, y1: number}} r - O risco, de
- *     (x0, y0) a (x1, y1).
- * @param {{x0: number, y0: number, x1: number, y1: number}} c - A caixa.
- * @returns {boolean} Se sim.
- */
-function riscoTocaCaixa(r, c) {
-    const dx = r.x1 - r.x0;
-    const dy = r.y1 - r.y0;
-    let t0 = 0;
-    let t1 = 1;
-    const lados = [[-dx, r.x0 - c.x0], [dx, c.x1 - r.x0], [-dy, r.y0 - c.y0], [dy, c.y1 - r.y0]];
-    for (const [p, q] of lados) {
-        if (p === 0) {
-            if (q < 0) return false;
-            continue;
-        }
-        const t = q / p;
-        if (p < 0) {
-            if (t > t1) return false;
-            if (t > t0) t0 = t;
-        } else {
-            if (t < t0) return false;
-            if (t < t1) t1 = t;
-        }
-    }
-    return true;
-}
-
-/**
- * O ponto da miniatura onde o poste chega, medido a partir do canto de
- * cima à esquerda dela.
- *
- * A miniatura agarra-se ao poste pelo canto de baixo — o esquerdo se ficar
- * à direita do poste, o direito se ficar à esquerda. Se a câmara olhar o
- * bairro de cima e o poste se deitar, agarra-se mais a meio da altura, e
- * até pelo canto de cima, para nunca se pôr por cima do seu próprio poste.
- *
- * O ponto fica no meio do risco do contorno, e não na beira de fora dele:
- * o poste, que tem a grossura do contorno, continua assim pelo contorno
- * acima como um só risco, em vez de ficar meio risco ao lado, por fora.
- *
- * @param {number} lado - 0 à direita do poste, 1 à esquerda, e o que está
- *     pelo meio enquanto desliza de um para o outro.
- * @param {number} uy - Quanto o poste aponta para baixo no ecrã (-1 a
- *     direito para cima).
- * @param {{largura: number, altura: number, traco: number}} medida - As
- *     medidas da miniatura.
- * @returns {{x: number, y: number}} O ponto.
- */
-function cantoDaMiniatura(lado, uy, medida) {
-    const agarra = Math.min(1, Math.max(0, 0.5 - uy / 0.6));
-    const meioTraco = medida.traco / 2;
-    return {
-        x: lado * medida.largura + (1 - 2 * lado) * meioTraco,
-        y: agarra * medida.altura + (1 - 2 * agarra) * meioTraco
-    };
-}
-
-/**
- * Onde fica a miniatura de um marcador num dos lugares possíveis: o poste
- * sobe do meio do quadrado na direcção de "para cima", e a miniatura
- * agarra-se-lhe no alto (ver cantoDaMiniatura).
- *
- * @param {object} e - O marcador no ecrã (ver update).
- * @param {{largura: number, altura: number, traco: number}} medida - As
- *     medidas da miniatura, ao tamanho natural.
- * @param {number} degrau - Quantos degraus cresceu o poste.
- * @param {number} lado - 0 à direita do poste, 1 à esquerda.
- * @param {number} [cresce=1] - Quanto a miniatura cresce a partir de onde o
- *     poste chega: com o rato em cima é maior, e o lugar tem de dar para
- *     esse tamanho.
- * @returns {object} O lugar: o poste e a caixa, no ecrã, e as medidas para
- *     a pôr lá.
- */
-function lugarDaMiniatura(e, medida, degrau, lado, cresce = 1) {
-    const poste = POSTE_MAIS_CURTO + degrau * DEGRAU_DO_POSTE;
-    const px = e.ux * poste;
-    const py = e.uy * poste;
-    const canto = cantoDaMiniatura(lado, e.uy, medida);
-    const x0 = px - canto.x * cresce;
-    const y0 = py - canto.y * cresce;
-    const s = e.escala;
-    const folga = FOLGA_DA_MINIATURA * s;
-    return {
-        poste,
-        lado,
-        caixa: {
-            x0: e.x + x0 * s - folga,
-            y0: e.y + y0 * s - folga,
-            x1: e.x + (x0 + medida.largura * cresce) * s + folga,
-            y1: e.y + (y0 + medida.altura * cresce) * s + folga
-        },
-        risco: { x0: e.x, y0: e.y, x1: e.x + px * s, y1: e.y + py * s }
-    };
-}
-
-/**
- * O tamanho de uma miniatura, ao tamanho natural do marcador, e a grossura
- * que o navegador deu ao contorno dela. É igual em todas, e só muda quando
- * a janela muda de tamanho (no telemóvel são mais pequenas).
- *
- * A grossura do contorno passa logo para os postes: o navegador acerta-a
- * aos pontos do ecrã (os 2,5 da roupa saem 2 num ecrã comum), e um poste
- * mais grosso do que o contorno não se lia como o mesmo risco.
- *
- * @returns {{largura: number, altura: number, traco: number}|null} As
- *     medidas, ou nada se ainda não houver nenhuma miniatura para medir.
- */
-AnnotationController.prototype.medidaDaMiniatura = function() {
-    if (this._medidaDaMiniatura) {
-        return this._medidaDaMiniatura;
-    }
-    if (!this._vigiaDaMedida) {
-        // Os nomes por baixo dos já vistos também se voltam a medir.
-        this._vigiaDaMedida = () => {
-            this._medidaDaMiniatura = null;
-            this.annotations.forEach((ann) => { ann._caixaComNome = null; });
-        };
-        window.addEventListener('resize', this._vigiaDaMedida);
-        // A letra do nome pode chegar depois da primeira medida.
-        if (document.fonts && document.fonts.ready) {
-            document.fonts.ready.then(this._vigiaDaMedida);
-        }
-    }
-    for (const ann of this.annotations) {
-        const cartao = ann.element && ann.element.querySelector('.miniatura');
-        if (cartao && cartao.offsetWidth > 0) {
-            const traco = parseFloat(getComputedStyle(cartao).borderLeftWidth) || 2;
-            this._medidaDaMiniatura = { largura: cartao.offsetWidth, altura: cartao.offsetHeight, traco };
-            this.annotations.forEach((outra) => {
-                const poste = outra.element && outra.element.querySelector('.miniatura-traco');
-                if (poste) {
-                    poste.style.height = traco + 'px';
-                    poste.style.top = (MARKER_DOT_HALF - traco / 2) + 'px';
-                }
-            });
-            return this._medidaDaMiniatura;
-        }
-    }
-    return null;
-};
-
-/**
  * A caixa de um marcador no ecrã: só o quadrado, ou o quadrado com o nome
  * por baixo.
  *
@@ -4558,6 +3931,16 @@ AnnotationController.prototype.caixaDoMarcador = function(ann, comNome) {
  * @returns {{largura: number, altura: number}} As medidas.
  */
 AnnotationController.prototype.medidaComNome = function(ann) {
+    if (!this._vigiaDaMedida) {
+        this._vigiaDaMedida = () => {
+            this.annotations.forEach((outra) => { outra._caixaComNome = null; });
+        };
+        window.addEventListener('resize', this._vigiaDaMedida);
+        // A letra do nome pode chegar depois da primeira medida.
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(this._vigiaDaMedida);
+        }
+    }
     if (!ann._caixaComNome) {
         const el = ann.element;
         const tinha = el.classList.contains('com-nome');
@@ -4569,26 +3952,10 @@ AnnotationController.prototype.medidaComNome = function(ann) {
 };
 
 /**
- * Se um marcador quer o nome por baixo do quadrado: quando já foi visto, ou
- * quando não tem miniatura à vista, ou enquanto o rato lhe mostra a que não
- * tinha (o nome fica no sítio, invisível — ver "O nome por baixo do
- * quadrado", na roupa).
- *
- * @param {object} ann - A anotação.
- * @returns {boolean} Se sim.
- */
-AnnotationController.prototype.querNome = function(ann) {
-    return ann._visto || !!ann._espreitou ||
-        ann.element.classList.contains('miniatura-recolhida');
-};
-
-/**
  * Põe ou tira o nome por baixo do quadrado, a esbater.
  *
  * O nome fica na caixa do marcador ("com-nome") enquanto se vê e durante o
- * esbater de saída; só se vê ("nome-a-ver") quando a miniatura está
- * recolhida. Se a caixa mudar com a miniatura à vista, ela é reposta logo,
- * para não fugir do poste (ver assentarCartao).
+ * esbater de saída.
  *
  * @param {object} ann - A anotação.
  * @param {boolean} mostra - Se o nome deve estar lá.
@@ -4598,15 +3965,13 @@ AnnotationController.prototype.porNome = function(ann, mostra, agora) {
     const el = ann.element;
     if (mostra) ann._nomeAte = agora + ESBATER_DO_NOME_MS;
     const comNome = mostra || agora < (ann._nomeAte || 0);
-    const aVer = mostra && el.classList.contains('miniatura-recolhida');
-    if (aVer !== !!ann._nomeAVer) {
-        ann._nomeAVer = aVer;
-        el.classList.toggle('nome-a-ver', aVer);
+    if (mostra !== !!ann._nomeAVer) {
+        ann._nomeAVer = mostra;
+        el.classList.toggle('nome-a-ver', mostra);
     }
     if (comNome !== !!ann._comNome) {
         ann._comNome = comNome;
         el.classList.toggle('com-nome', comNome);
-        this.assentarCartao(ann);
     }
 };
 
@@ -4636,56 +4001,12 @@ AnnotationController.prototype.taparMarcador = function(ann, tapado) {
 };
 
 /**
- * O rato entrou ou saiu de cima de um marcador.
- *
- * Um marcador sem miniatura à vista — recolhida por falta de lugar, ou já
- * visto — mostra-a enquanto o rato lá estiver (ver arrumarMiniaturas). Ao
- * sair, espera um instante antes de a largar: do quadrado à miniatura só há
- * o poste (e uma faixa estreita à volta dele que também conta), e quem leva
- * o rato a direito até ela pode sair do marcador pelo caminho.
- *
- * @param {object} ann - A anotação.
- * @param {boolean} dentro - Se o rato entrou (ou saiu).
- */
-AnnotationController.prototype.ratoEmCima = function(ann, dentro) {
-    clearTimeout(this._largarORato);
-    if (dentro) {
-        this._sobRato = ann;
-        return;
-    }
-    if (this._sobRato !== ann) return;
-    this._largarORato = setTimeout(() => {
-        if (this._sobRato === ann) this._sobRato = null;
-    }, LARGAR_O_RATO_MS);
-};
-
-/**
- * Escolhe o lugar de cada miniatura e põe-na lá (ver "O lugar das
- * miniaturas", mais acima).
+ * Arruma os marcadores à vista para não se taparem uns aos outros nem às
+ * peças do site (ver "Arrumar os marcadores", mais acima).
  *
  * @param {number} dt - Segundos desde a última imagem.
  */
-AnnotationController.prototype.arrumarMiniaturas = function(dt) {
-    // Os já vistos ficam só com o quadrado e o nome por baixo. A marca de
-    // visto é posta e tirada em vários sítios (marcarComoVisto, o clique
-    // que recomeça a colecção); é aqui que o marcador inteiro a segue.
-    for (const ann of this.annotations) {
-        if (!ann.element) continue;
-        if (!ann._ponto) ann._ponto = ann.element.querySelector('.marker-dot');
-        const visto = !!ann._ponto && ann._ponto.classList.contains('viewed');
-        if (visto !== !!ann._visto) {
-            ann._visto = visto;
-            ann._lugar = null;
-            ann.element.classList.toggle('marcador-visto', visto);
-            ann.element.classList.add('miniatura-recolhida');
-        }
-    }
-
-    // Sem nenhuma miniatura para medir (todos vistos), não há miniaturas a
-    // arrumar — mas os marcadores continuam a não se poder tapar.
-    const medida = this.medidaDaMiniatura();
-    const ecraL = window.innerWidth;
-    const ecraA = window.innerHeight;
+AnnotationController.prototype.arrumarMarcadores = function(dt) {
     const agora = performance.now();
     if (!this._pecasLembradas) {
         this._pecasLembradas = new Map();
@@ -4704,48 +4025,14 @@ AnnotationController.prototype.arrumarMiniaturas = function(dt) {
         if (ann.element && ann._visible && ann._ecra && ann.element.style.display !== 'none') {
             presentes.push(ann);
         } else {
-            ann._lugar = null;
             ann._espera = 0;
             this.taparMarcador(ann, false);
         }
     }
-    // As miniaturas podem ser desligadas nas definições ("Previsualizações",
-    // no index.html): ficam todas recolhidas, e os marcadores só com o nome
-    // por baixo.
-    const comMiniaturas = !document.body.classList.contains('sem-previsualizacoes');
-
-    // O marcador com o rato em cima (ver ratoEmCima). Fora de vista, é como
-    // se o rato tivesse saído; e sem miniaturas não há nada a mostrar-lhe.
-    const sobRato = comMiniaturas && presentes.includes(this._sobRato) ? this._sobRato : null;
-    if (this._espreitado !== sobRato) {
-        const deixado = this._espreitado;
-        if (deixado && deixado._espreitou) {
-            // Saiu o rato de uma miniatura que só estava à vista por causa
-            // dele: recolhe-se já, e demora mais a voltar sozinha do que as
-            // que lhe tinham dado o lugar, para essas o reaverem.
-            deixado._espreitou = false;
-            if (deixado._lugar) {
-                deixado._lugar.escolha = -1;
-                deixado._lugar.espera = -ESPERA_DEPOIS_DE_ESPREITAR;
-            }
-        }
-        if (sobRato) {
-            sobRato._espreitou = sobRato._visto ||
-                !(sobRato._lugar && sobRato._lugar.escolha >= 0);
-        }
-        this._espreitado = sobRato;
-    }
 
     // Os mais perto vêm primeiro — é por esta ordem que os quadrados se tapam
-    // uns aos outros e que os nomes têm lugar; as miniaturas têm a sua, mais
-    // abaixo —, e antes de todos o que tem o rato em cima: foi pedido, e os
-    // outros afastam-se dele. Uma miniatura que já
-    // está à vista conta como um pouco mais perto do que está: sem isto, dois
-    // marcadores quase à mesma distância trocavam de vez a cada passo da
-    // câmara, e o que perdia a vez perdia o lugar.
-    const vez = (ann) => ann._ecra.distancia *
-        (ann._lugar && ann._lugar.escolha >= 0 ? VANTAGEM_DE_QUEM_LA_ESTA : 1);
-    presentes.sort((a, b) => (a === sobRato ? -1 : b === sobRato ? 1 : vez(a) - vez(b)));
+    // uns aos outros e que os nomes têm lugar.
+    presentes.sort((a, b) => a._ecra.distancia - b._ecra.distancia);
 
     // Primeiro os quadrados dos marcadores. Um que toque noutro mais perto
     // fica por trás dele, como uma casa atrás de outra: some-se logo, e só
@@ -4760,14 +4047,10 @@ AnnotationController.prototype.arrumarMiniaturas = function(dt) {
             ann._espera = 0;
         } else if (ann._tapado) {
             ann._espera = (ann._espera || 0) + dt;
-            tapado = ann._espera < PACIENCIA_DA_MINIATURA;
+            tapado = ann._espera < PACIENCIA_DO_MARCADOR;
         }
         this.taparMarcador(ann, tapado);
         if (tapado) {
-            ann._lugar = null;
-            if (!ann.element.classList.contains('miniatura-recolhida')) {
-                ann.element.classList.add('miniatura-recolhida');
-            }
             this.porNome(ann, false, agora);
             continue;
         }
@@ -4775,297 +4058,25 @@ AnnotationController.prototype.arrumarMiniaturas = function(dt) {
         quadrados.push(quadrado);
     }
 
-    // Depois as miniaturas. Sem nenhuma para medir não há miniaturas a
-    // arrumar, mas os nomes, mais abaixo, continuam a ter lugar.
-    const caixasOcupadas = [];
-    const riscosOcupados = [];
-
-    // Desligadas, recolhem-se como as que não têm lugar: ficam onde estavam
-    // enquanto se esbatem, sem perder o lugar — o nome entra na caixa ao
-    // mesmo tempo e alarga-a, e sem lugar a miniatura não acompanhava o
-    // quadrado (ver assentarCartao) e fugia para a esquerda. Ao voltarem a
-    // ser ligadas, aparecem logo, sem a espera das recolhidas.
-    if (comMiniaturas && this._semMiniaturas) {
-        for (const ann of this.annotations) {
-            if (ann._lugar && ann._lugar.escolha < 0) ann._lugar = null;
-        }
-    }
-    this._semMiniaturas = !comMiniaturas;
-
-    // As miniaturas vão para os marcadores mais perto do meio do ecrã, que é
-    // para onde se está a olhar — e antes de todos, o que tem o rato em
-    // cima. Uma já à vista conta como um pouco mais perto do meio do que
-    // está (ver VANTAGEM_DE_QUEM_LA_ESTA), para não trocarem de vez a cada
-    // passo da câmara.
-    const meioX = ecraL / 2;
-    const meioY = ecraA / 2;
-    const longeDoMeio = (ann) => Math.hypot(ann._ecra.x - meioX, ann._ecra.y - meioY) *
-        (ann._lugar && ann._lugar.escolha >= 0 ? VANTAGEM_DE_QUEM_LA_ESTA : 1);
-    const ordemDasMiniaturas = aVista.map((ann, quem) => quem).sort((a, b) =>
-        (aVista[a] === sobRato ? -1 : aVista[b] === sobRato ? 1
-            : longeDoMeio(aVista[a]) - longeDoMeio(aVista[b])));
-
-    let postas = 0;
-    if (!comMiniaturas) aVista.forEach((ann) => this.porMiniatura(ann, null, -1, ann._lugar, medida, dt));
-    if (medida && comMiniaturas) ordemDasMiniaturas.forEach((quem) => {
-        const ann = aVista[quem];
-        const comRato = ann === sobRato;
-        // A que só está à vista por o rato estar em cima não conta para o
-        // máximo (ver MAXIMO_DE_MINIATURAS).
-        const deEspreitar = comRato && ann._espreitou;
-
-        // Os já vistos só têm miniatura com o rato em cima; de resto contam
-        // só como obstáculo, e a miniatura fica recolhida — esbate-se no
-        // sítio onde estava, e o nome volta por baixo do quadrado.
-        if (ann._visto && !comRato) {
-            const el = ann.element;
-            if (!el.classList.contains('miniatura-recolhida')) el.classList.add('miniatura-recolhida');
-            ann._lugar = null;
-            return;
-        }
-
-        const e = ann._ecra;
-
-        // Apagou-se há pouco por começar a sair do ecrã: fica sem miniatura,
-        // sem contar para o máximo, até o sítio de onde saiu estar outra vez
-        // bem dentro dele (ver MARGEM_PARA_VOLTAR). O rato pode mostrá-la à
-        // mesma: foi pedida.
-        if (ann._saiuDe !== undefined && !comRato) {
-            const onde = lugarDaMiniatura(e, medida, Math.floor(ann._saiuDe / 2), ann._saiuDe % 2);
-            if (cabeNoEcra(onde.caixa, ecraL, ecraA, MARGEM_PARA_VOLTAR)) {
-                ann._saiuDe = undefined;
-            } else {
-                const antes = ann._lugar;
-                if (antes) antes.espera = 0;
-                this.porMiniatura(ann, null, -1, antes, medida, dt);
-                return;
-            }
-        }
-
-        // Já há miniaturas que cheguem à vista: esta recolhe-se, e quando
-        // voltar a ter a vez espera o lugar livre um bocadinho, como as
-        // outras recolhidas.
-        if (postas >= MAXIMO_DE_MINIATURAS && !deEspreitar) {
-            const antes = ann._lugar;
-            if (antes) antes.espera = 0;
-            this.porMiniatura(ann, null, -1, antes, medida, dt);
-            return;
-        }
-        const cresce = comRato ? CRESCE_COM_O_RATO : 1;
-
-        // Todos os lugares, pela ordem de preferência. Um poste deitado
-        // para a direita não deixa a miniatura ir para a esquerda, que lhe
-        // ficava em cima, e ao contrário. Os que saem do ecrã, nem que seja
-        // um bocadinho, ficam marcados à parte: a miniatura que lá estiver
-        // apaga-se, em vez de ir para outro.
-        const lugares = [];
-        const foraDoEcra = [];
-        for (let degrau = 0; degrau < DEGRAUS_DO_POSTE; degrau++) {
-            for (let lado = 0; lado < 2; lado++) {
-                if ((lado === 0 && e.ux < -0.5) || (lado === 1 && e.ux > 0.5)) {
-                    lugares.push(null);
-                    continue;
-                }
-                const lugar = lugarDaMiniatura(e, medida, degrau, lado, cresce);
-                const c = lugar.caixa;
-                if (!cabeNoEcra(c, ecraL, ecraA)) {
-                    foraDoEcra[lugares.length] = true;
-                    lugares.push(null);
-                    continue;
-                }
-                // O quadrado do próprio marcador também conta.
-                const tapa = quadrados.some((q) => caixasTocam(c, q)) ||
-                    pecas.some((p) => caixasTocam(c, p)) ||
-                    caixasOcupadas.some((o) => caixasTocam(c, o)) ||
-                    riscosOcupados.some((r) => riscoTocaCaixa(r, c)) ||
-                    caixasOcupadas.some((o) => riscoTocaCaixa(lugar.risco, o)) ||
-                    quadrados.some((q, i) => i !== quem && riscoTocaCaixa(lugar.risco, q));
-                if (tapa) {
-                    lugares.push(null);
-                    continue;
-                }
-                lugar.preferencia = lugares.length;
-                lugares.push(lugar);
-            }
-        }
-        let melhor = -1;
-        lugares.forEach((lugar, i) => {
-            if (lugar && (melhor < 0 || lugar.preferencia < lugares[melhor].preferencia)) melhor = i;
-        });
-
-        // Ficar, mudar, ou esperar um bocadinho antes de mudar.
-        const antes = ann._lugar;
-        let escolha;
-        if (comRato) {
-            // Com o rato em cima não se mexe de onde está — fugia-lhe de
-            // baixo. Se estava recolhida, aparece já no melhor lugar livre;
-            // e se não houver nenhum, no primeiro, à mesma: foi pedida.
-            escolha = antes && antes.escolha >= 0 ? antes.escolha
-                : melhor >= 0 ? melhor
-                : (e.ux < -0.5 ? 1 : 0);
-        } else if (!antes) {
-            escolha = melhor;
-        } else if (antes.escolha >= 0 && lugares[antes.escolha]) {
-            const melhora = melhor >= 0 &&
-                lugares[melhor].preferencia < lugares[antes.escolha].preferencia;
-            antes.espera = melhora ? antes.espera + dt : 0;
-            escolha = melhora && antes.espera >= PACIENCIA_PARA_MELHORAR ? melhor : antes.escolha;
-        } else if (antes.escolha >= 0 && foraDoEcra[antes.escolha]) {
-            // Começou a sair do ecrã: apaga-se, e a vez passa a outra.
-            ann._saiuDe = antes.escolha;
-            escolha = -1;
-        } else if (antes.escolha >= 0) {
-            // Deixou de caber onde estava: sai já.
-            escolha = melhor;
-        } else {
-            // Recolhida: só volta quando o lugar estiver livre um bocadinho.
-            antes.espera = melhor >= 0 ? antes.espera + dt : 0;
-            escolha = melhor >= 0 && antes.espera >= PACIENCIA_DA_MINIATURA ? melhor : -1;
-        }
-
-        let lugar = escolha >= 0 ? lugares[escolha] : null;
-        if (!lugar && comRato) {
-            lugar = lugarDaMiniatura(e, medida, Math.floor(escolha / 2), escolha % 2, cresce);
-        }
-        if (lugar) {
-            caixasOcupadas.push(lugar.caixa);
-            riscosOcupados.push(lugar.risco);
-            if (!deEspreitar) postas++;
-        }
-        this.porMiniatura(ann, lugar, escolha, antes, medida, dt);
-        // A meio de um deslize, ocupa também o sítio por onde vai a passar.
-        if (lugar && ann._lugar && ann._lugar.noEcra) {
-            caixasOcupadas.push(ann._lugar.noEcra.caixa);
-            riscosOcupados.push(ann._lugar.noEcra.risco);
-        }
-    });
-
-    // Por fim os nomes por baixo dos quadrados — dos já vistos, e dos que
-    // estão sem miniatura à vista —, com o espaço que sobra: um nome não
-    // tira o lugar a nenhuma miniatura nem a nenhum marcador. Se lhes
-    // ficar em cima, esconde-se a esbater, e só volta quando tiver o seu
-    // espaço livre durante um bocadinho. O do marcador com o rato em cima
-    // fica onde está, sem contas: está invisível por baixo da miniatura.
+    // Depois os nomes por baixo dos quadrados: um nome não tira o lugar a
+    // nenhum marcador. Se ficar em cima de outro marcador, de outro nome ou
+    // das peças do site, esconde-se a esbater, e só volta quando tiver o seu
+    // espaço livre durante um bocadinho.
     const nomesPostos = [];
     aVista.forEach((ann, quem) => {
-        let mostra = this.querNome(ann);
-        if (mostra && ann !== sobRato) {
-            const c = this.caixaDoMarcador(ann, true);
-            const tapa = quadrados.some((q, i) => i !== quem && caixasTocam(c, q)) ||
-                pecas.some((p) => caixasTocam(c, p)) ||
-                caixasOcupadas.some((o) => caixasTocam(c, o)) ||
-                riscosOcupados.some((r) => riscoTocaCaixa(r, c)) ||
-                nomesPostos.some((o) => caixasTocam(c, o));
-            if (tapa) {
-                ann._nomeSemLugar = true;
-                ann._esperaDoNome = 0;
-            } else if (ann._nomeSemLugar) {
-                ann._esperaDoNome = (ann._esperaDoNome || 0) + dt;
-                ann._nomeSemLugar = ann._esperaDoNome < PACIENCIA_DA_MINIATURA;
-            }
-            mostra = !ann._nomeSemLugar;
-            if (mostra) nomesPostos.push(c);
-        } else if (!mostra) {
-            ann._nomeSemLugar = false;
+        const c = this.caixaDoMarcador(ann, true);
+        const tapa = quadrados.some((q, i) => i !== quem && caixasTocam(c, q)) ||
+            pecas.some((p) => caixasTocam(c, p)) ||
+            nomesPostos.some((o) => caixasTocam(c, o));
+        if (tapa) {
+            ann._nomeSemLugar = true;
+            ann._esperaDoNome = 0;
+        } else if (ann._nomeSemLugar) {
+            ann._esperaDoNome = (ann._esperaDoNome || 0) + dt;
+            ann._nomeSemLugar = ann._esperaDoNome < PACIENCIA_DO_MARCADOR;
         }
+        const mostra = !ann._nomeSemLugar;
+        if (mostra) nomesPostos.push(c);
         this.porNome(ann, mostra, agora);
     });
-};
-
-/**
- * Põe a miniatura de um marcador no lugar escolhido, a deslizar até lá se
- * já estava à vista noutro, ou recolhe-a.
- *
- * @param {object} ann - A anotação.
- * @param {object|null} lugar - O lugar, ou nada para a recolher.
- * @param {number} escolha - O número do lugar (-1 recolhida).
- * @param {object|null} antes - O que estava antes.
- * @param {{largura: number, altura: number, traco: number}} medida - As
- *     medidas da miniatura.
- * @param {number} dt - Segundos desde a última imagem.
- */
-AnnotationController.prototype.porMiniatura = function(ann, lugar, escolha, antes, medida, dt) {
-    const el = ann.element;
-    const e = ann._ecra;
-    const estado = antes || { espera: 0, poste: 0, lado: 0 };
-    if (antes && antes.escolha !== escolha) estado.espera = 0;
-
-    if (lugar) {
-        if (!antes || antes.escolha < 0) {
-            // Estava escondida: aparece já no sítio, sem vir de lado nenhum.
-            estado.poste = lugar.poste;
-            estado.lado = lugar.lado;
-        } else {
-            const k = 1 - Math.exp(-dt / DESLIZE_DA_MINIATURA);
-            estado.poste += (lugar.poste - estado.poste) * k;
-            estado.lado += (lugar.lado - estado.lado) * k;
-        }
-    }
-    estado.escolha = escolha;
-    ann._lugar = estado;
-
-    const recolhida = !lugar;
-    if (estado.recolhida !== recolhida) {
-        el.classList.toggle('miniatura-recolhida', recolhida);
-        estado.recolhida = recolhida;
-    }
-    // Recolhida, fica onde estava enquanto se esbate.
-    if (recolhida) return;
-
-    const px = e.ux * estado.poste;
-    const py = e.uy * estado.poste;
-    const canto = cantoDaMiniatura(estado.lado, e.uy, medida);
-    const angulo = Math.atan2(e.uy, e.ux) * 180 / Math.PI;
-
-    if (!estado.traco) {
-        estado.traco = el.querySelector('.miniatura-traco');
-        estado.cartao = el.querySelector('.miniatura');
-    }
-    // O poste chega ao meio do risco do contorno e segue mais um risco
-    // por baixo da miniatura, escondido, para não se ver a ponta dele.
-    estado.traco.style.transform =
-        `rotate(${angulo.toFixed(2)}deg) scaleX(${((estado.poste + medida.traco) / 100).toFixed(4)})`;
-    estado.px = px;
-    estado.py = py;
-    estado.canto = canto;
-    this.assentarCartao(ann);
-
-    // Onde está de facto no ecrã, que a meio de um deslize não é o lugar
-    // escolhido: as outras miniaturas e os nomes também se desviam daqui
-    // (ver arrumarMiniaturas).
-    const s = e.escala;
-    const folga = FOLGA_DA_MINIATURA * s;
-    estado.noEcra = {
-        caixa: {
-            x0: e.x + (px - canto.x) * s - folga,
-            y0: e.y + (py - canto.y) * s - folga,
-            x1: e.x + (px - canto.x + medida.largura) * s + folga,
-            y1: e.y + (py - canto.y + medida.altura) * s + folga
-        },
-        risco: { x0: e.x, y0: e.y, x1: e.x + px * s, y1: e.y + py * s }
-    };
-    // Com o rato em cima, cresce a partir de onde o poste chega.
-    estado.cartao.style.transformOrigin = `${canto.x.toFixed(2)}px ${canto.y.toFixed(2)}px`;
-};
-
-/**
- * Põe o poste e a miniatura no sítio dentro da caixa do marcador.
- *
- * O poste sai do meio do quadrado; com o nome por baixo, a caixa do
- * marcador tem a largura do nome, e o quadrado está ao meio dela. Feito à
- * parte para se poder repor quando o nome entra ou sai da caixa com a
- * miniatura à vista (ver porNome).
- *
- * @param {object} ann - A anotação.
- */
-AnnotationController.prototype.assentarCartao = function(ann) {
-    const estado = ann._lugar;
-    if (!estado || !estado.cartao || !estado.canto) return;
-    const meioX = ann._comNome ? this.medidaComNome(ann).largura / 2 : MARKER_DOT_HALF;
-    if (estado.meioX !== meioX) {
-        estado.traco.style.left = meioX + 'px';
-        estado.meioX = meioX;
-    }
-    estado.cartao.style.translate =
-        `${(meioX + estado.px - estado.canto.x).toFixed(2)}px ${(MARKER_DOT_HALF + estado.py - estado.canto.y).toFixed(2)}px`;
 };

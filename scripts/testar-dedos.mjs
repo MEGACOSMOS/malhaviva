@@ -4,9 +4,8 @@
  * com perfil limpo, à vista, a fazer de telemóvel: rodar com os dois dedos,
  * com um deles parado, depressa, devagar, a começar por subir sem querer,
  * depois de uma pinça; o balanço, quando se larga em andamento; a pinça e o
- * arrastar que não rodam; inclinar; e os
- * dedos em cima dos marcadores e das miniaturas — que mexem no bairro, sem
- * deixar de abrir com um toque.
+ * arrastar que não rodam; inclinar; e os dedos em cima dos marcadores —
+ * que mexem no bairro, sem deixar de abrir com um toque.
  *
  * Uso, com o site a correr (`bun run dev`):
  *   node scripts/testar-dedos.mjs                      # as provas
@@ -347,10 +346,10 @@ prova('dois dedos a tocar: afastam', p1.y > p0.y + 1 && Math.abs(p1.rumo - p0.ru
 
 // ── 4. Em cima dos marcadores
 // Um marcador bem dentro do ecrã, e um ponto dele onde se carregue de facto.
-const marcador = async (miniatura) => JSON.parse(await avaliar(`(() => {
+const marcador = async () => JSON.parse(await avaliar(`(() => {
     for (const m of document.querySelectorAll('.annotation-marker[data-tipo="testemunho"]')) {
-        const alvo = m.querySelector(${JSON.stringify(miniatura ? '.miniatura' : '.marker-dot')});
-        if (!alvo || getComputedStyle(alvo).opacity < 0.9 || (${miniatura} && m.classList.contains('miniatura-recolhida'))) continue;
+        const alvo = m.querySelector('.marker-dot');
+        if (!alvo || getComputedStyle(alvo).opacity < 0.9) continue;
         const r = alvo.getBoundingClientRect();
         const x = r.x + r.width / 2, y = r.y + r.height / 2;
         if (x < 40 || x > innerWidth - 40 || y < 190 || y > innerHeight - 250 || r.width < 12) continue;
@@ -359,71 +358,69 @@ const marcador = async (miniatura) => JSON.parse(await avaliar(`(() => {
     }
     return 'null';
 })()`));
-for (const miniatura of [false, true]) {
-    const peca = miniatura ? 'numa miniatura' : 'num marcador';
+{
     await abertura();
-    let m = await marcador(miniatura);
-    if (!m) { prova(`há onde carregar ${peca}`, false); continue; }
-    p0 = await pose();
-    // O dedo do marcador fica parado, e o outro roda à volta dele.
-    await gesto((k) => {
-        const a = (90 + 30 * suave(k)) * G;
-        return [[m.x, m.y], [m.x + 170 * Math.cos(a), m.y + 170 * Math.sin(a)]];
-    }, 500);
-    p1 = await pose();
-    prova(`um dedo ${peca}, o outro a rodar (30º): roda`, p1.rumo - p0.rumo > 22, `rodou ${(p1.rumo - p0.rumo).toFixed(1)}º (${m.nome})`);
-    prova('… e não abre nada', await avaliar('window.__t.aberta()') === '', await avaliar('window.__t.aberta()'));
+    let m = await marcador();
+    if (!m) { prova('há onde carregar num marcador', false); } else {
+        p0 = await pose();
+        // O dedo do marcador fica parado, e o outro roda à volta dele.
+        await gesto((k) => {
+            const a = (90 + 30 * suave(k)) * G;
+            return [[m.x, m.y], [m.x + 170 * Math.cos(a), m.y + 170 * Math.sin(a)]];
+        }, 500);
+        p1 = await pose();
+        prova('um dedo num marcador, o outro a rodar (30º): roda', p1.rumo - p0.rumo > 22, `rodou ${(p1.rumo - p0.rumo).toFixed(1)}º (${m.nome})`);
+        prova('… e não abre nada', await avaliar('window.__t.aberta()') === '', await avaliar('window.__t.aberta()'));
 
-    await abertura();
-    m = await marcador(miniatura);
-    p0 = await pose();
-    await gesto((k) => {
-        const a = (60 - 30 * suave(k)) * G;
-        return [[m.x, m.y], [m.x + 150 * Math.cos(a), m.y + 150 * Math.sin(a)]].reverse();
-    }, 500);
-    p1 = await pose();
-    prova(`o segundo dedo a pousar ${peca} (−30º): roda`, p1.rumo - p0.rumo < -22, `rodou ${(p1.rumo - p0.rumo).toFixed(1)}º`);
+        await abertura();
+        m = await marcador();
+        p0 = await pose();
+        await gesto((k) => {
+            const a = (60 - 30 * suave(k)) * G;
+            return [[m.x, m.y], [m.x + 150 * Math.cos(a), m.y + 150 * Math.sin(a)]].reverse();
+        }, 500);
+        p1 = await pose();
+        prova('o segundo dedo a pousar num marcador (−30º): roda', p1.rumo - p0.rumo < -22, `rodou ${(p1.rumo - p0.rumo).toFixed(1)}º`);
 
-    await abertura();
-    m = await marcador(miniatura);
-    p0 = await pose();
-    await toque('touchStart', [[m.x, m.y]]);
-    for (let i = 1; i <= 20; i++) { await toque('touchMove', [[m.x + 3 * i, m.y + 5 * i]]); await dormir(16); }
-    await dormir(250);
-    await toque('touchEnd', []);
-    await dormir(500);
-    p1 = await pose();
-    prova(`arrastar a partir de ${miniatura ? 'uma miniatura' : 'um marcador'}: anda`, Math.hypot(p1.x - p0.x, p1.z - p0.z) > 5, `andou ${Math.hypot(p1.x - p0.x, p1.z - p0.z).toFixed(1)} m`);
-    prova('… e não abre nada', await avaliar('window.__t.aberta()') === '', await avaliar('window.__t.aberta()'));
+        await abertura();
+        m = await marcador();
+        p0 = await pose();
+        await toque('touchStart', [[m.x, m.y]]);
+        for (let i = 1; i <= 20; i++) { await toque('touchMove', [[m.x + 3 * i, m.y + 5 * i]]); await dormir(16); }
+        await dormir(250);
+        await toque('touchEnd', []);
+        await dormir(500);
+        p1 = await pose();
+        prova('arrastar a partir de um marcador: anda', Math.hypot(p1.x - p0.x, p1.z - p0.z) > 5, `andou ${Math.hypot(p1.x - p0.x, p1.z - p0.z).toFixed(1)} m`);
+        prova('… e não abre nada', await avaliar('window.__t.aberta()') === '', await avaliar('window.__t.aberta()'));
 
-    // Carregar sem largar num marcador não marca o sítio por baixo dele.
-    await abertura();
-    m = await marcador(miniatura);
-    await avaliar('window.__t.marcados = 0');
-    await toque('touchStart', [[m.x, m.y]]);
-    await dormir(800);
-    await toque('touchMove', [[m.x + 40, m.y + 40]]);
-    await toque('touchEnd', []);
-    await dormir(400);
-    prova(`um dedo parado ${peca}: não marca o sítio`, await avaliar('window.__t.marcados') === 0);
+        // Carregar sem largar num marcador não marca o sítio por baixo dele.
+        await abertura();
+        m = await marcador();
+        await avaliar('window.__t.marcados = 0');
+        await toque('touchStart', [[m.x, m.y]]);
+        await dormir(800);
+        await toque('touchMove', [[m.x + 40, m.y + 40]]);
+        await toque('touchEnd', []);
+        await dormir(400);
+        prova('um dedo parado num marcador: não marca o sítio', await avaliar('window.__t.marcados') === 0);
 
-    // Um toque, com o dedo a tremer um nada, abre-o como sempre.
-    await abertura();
-    m = await marcador(miniatura);
-    p0 = await pose();
-    await toque('touchStart', [[m.x, m.y]]);
-    await dormir(40);
-    await toque('touchMove', [[m.x + 3, m.y + 2]]);
-    await dormir(40);
-    await toque('touchEnd', []);
-    await dormir(1500);
-    p1 = await pose();
-    const aberta = await avaliar('window.__t.aberta()');
-    prova(`um toque ${peca}: abre`, aberta.includes('video-modal') && Math.hypot(p1.x - p0.x, p1.z - p0.z) < 0.01, aberta || 'nada aberto');
-    // Fecha-se, para a prova seguinte. (E esquece-se que foi visto: um
-    // testemunho visto já não mostra a miniatura.)
-    await avaliar(`localStorage.removeItem('viewedAnnotations'); history.back(); 1`);
-    await dormir(1500);
+        // Um toque, com o dedo a tremer um nada, abre-o como sempre.
+        await abertura();
+        m = await marcador();
+        p0 = await pose();
+        await toque('touchStart', [[m.x, m.y]]);
+        await dormir(40);
+        await toque('touchMove', [[m.x + 3, m.y + 2]]);
+        await dormir(40);
+        await toque('touchEnd', []);
+        await dormir(1500);
+        p1 = await pose();
+        const aberta = await avaliar('window.__t.aberta()');
+        prova('um toque num marcador: abre', aberta.includes('video-modal') && Math.hypot(p1.x - p0.x, p1.z - p0.z) < 0.01, aberta || 'nada aberto');
+        await avaliar(`localStorage.removeItem('viewedAnnotations'); history.back(); 1`);
+        await dormir(1500);
+    }
 }
 
 // ── 5. No bairro, o de sempre

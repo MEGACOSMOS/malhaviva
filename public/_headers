@@ -72,10 +72,6 @@
 /timelapse/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
-# As imagens das miniaturas dos marcadores (ver scripts/gerar-miniaturas.mjs).
-/miniaturas/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
 # A navegação no bairro (ver navegacao-3d.mjs): a rede com as casas, e o
 # chão do bairro, refeitos juntos (ver scripts/navegacao/reconhecer.py).
 # Confirmam-se sempre antes de usar, para nunca se misturar um com o outro

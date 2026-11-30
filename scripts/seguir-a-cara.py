@@ -275,10 +275,8 @@ def tratar(caminho, olhar_inicial):
     yaw = np.interp(quando, t, yaw)
     pitch = np.interp(quando, t, pitch)
     # O primeiro ponto é o olhar inicial da rota, tal e qual: é com ele
-    # que a rota abre e é ele que está na miniatura do marcador, e assim
-    # a rota começa exactamente na imagem que se viu no mapa. Daí em
-    # diante manda o que se mediu. (Sem isto, a suavização puxa o
-    # princípio para onde ela já vai um segundo depois.)
+    # que a rota abre. Daí em diante manda o que se mediu. (Sem isto, a
+    # suavização puxa o princípio para onde ela já vai um segundo depois.)
     yaw[0], pitch[0] = olhar_inicial
     return quando, yaw, pitch
 
@@ -409,8 +407,7 @@ def main():
     for nome, n, vistas, fim, yaw0, pitch0 in resumo:
         print("%-24s  %3.0f%% (%d/%d)  %s   yaw %.1f  pitch %.1f"
               % (nome, 100.0 * vistas / n, vistas, n, minutos(fim), yaw0, pitch0))
-    print("\nCada rota comeca no OLHAR_INICIAL de public/videos.mjs. Se mexeres nesses\n"
-          "numeros, refaz tambem as miniaturas: bun scripts/gerar-miniaturas.mjs")
+    print("\nCada rota comeca no OLHAR_INICIAL de public/videos.mjs.")
 
 
 if __name__ == "__main__":

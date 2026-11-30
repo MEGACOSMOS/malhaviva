@@ -11,9 +11,7 @@
  * graus (WGS84) —, menos as das linhas marcadas "acertado à mão": essas
  * foram postas sobre a fotografia de satélite, com as coordenadas do rato
  * do modo de desenvolvedor. Um bairro que já foi deitado abaixo leva
- * "demolido", e no mapa o nome leva "(demolido)" à frente. Um bairro por
- * linha, para scripts/fazer-vista-dos-bairros.py as ler daqui sem haver
- * outra lista a dizer coisas diferentes.
+ * "demolido", e no mapa o nome leva "(demolido)" à frente.
  */
 
 // O artigo de onde saem os bairros. A data e o título vêm do próprio

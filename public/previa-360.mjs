@@ -49,9 +49,7 @@ export function desenharPrevia360(tela, imagem, olhar, abertura, largura, altura
 
 /**
  * A conta da janela, ponto a ponto, sem tela nenhuma: das cores da
- * fotografia a dar a volta toda para as cores da vista. É a mesma no site
- * e no programa que prepara as miniaturas dos marcadores
- * (scripts/gerar-miniaturas.mjs), para as duas darem o mesmo.
+ * fotografia a dar a volta toda para as cores da vista.
  *
  * @param {Uint8Array|Uint8ClampedArray} origem - A fotografia, quatro valores por ponto (RGBA).
  * @param {number} fw - Largura da fotografia, em pontos.

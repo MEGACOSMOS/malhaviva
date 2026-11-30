@@ -42,7 +42,7 @@ instalar, em português, inglês, espanhol e kriolu.
 
 | | | |
 |:-:|:-:|:-:|
-| ![O Olho de Águia: o bairro visto de cima, com o Tejo ao fundo](public/miniaturas/olho-de-aguia.webp) | ![Uma das rotas 360º, com Esvarena de Sousa](public/miniaturas/Esvarena%20-%20360%20-%20A.webp) | ![Retroceder: a primeira fotografia de satélite do terreno, de 2009](public/miniaturas/retroceder.webp) |
+| ![O Olho de Águia: o bairro visto de cima, com o Tejo ao fundo](docs/olho-de-aguia.webp) | ![Uma das rotas 360º, com Esvarena de Sousa](docs/rota-360.webp) | ![Retroceder: a primeira fotografia de satélite do terreno, de 2009](docs/retroceder.webp) |
 | Olho de Águia | Rotas 360º, com Esvarena | Retroceder |
 
 ---
@@ -193,9 +193,8 @@ A parte técnica, e onde cada peça vive neste repositório:
   e o leitor ([`public/video360.html`](public/video360.html)) vai atrás dela,
   com a vista de quem vê por cima.
 - **Os pontos no mapa.** Cada testemunho, rota e fotografia é um marcador em
-  [`public/annotations.mjs`](public/annotations.mjs), com miniatura
-  ([`scripts/gerar-miniaturas.mjs`](scripts/gerar-miniaturas.mjs)) e com as
-  regras de acessibilidade de [`AGENTS.md`](AGENTS.md).
+  [`public/annotations.mjs`](public/annotations.mjs), com as regras de
+  acessibilidade de [`AGENTS.md`](AGENTS.md).
 
 ### 6. Mostrar, corrigir, voltar a mostrar
 
@@ -235,7 +234,7 @@ bun run deploy   # publica na Cloudflare (precisa de conta e do wrangler ligado)
 |---|---|
 | [`public/`](public) | O site inteiro: o mapa, os leitores de vídeo, as fotografias, as legendas, as traduções |
 | [`src/index.ts`](src/index.ts) | O pequeno servidor na Cloudflare |
-| [`scripts/`](scripts) | As ferramentas que prepararam o material: miniaturas, legendas, o caminho da cara nas rotas, o céu |
+| [`scripts/`](scripts) | As ferramentas que prepararam o material: legendas, o caminho da cara nas rotas, o céu |
 | [`AGENTS.md`](AGENTS.md) | Regras que qualquer alteração tem de cumprir, a começar pela acessibilidade |
 
 **Tecnologia:** [PlayCanvas](https://playcanvas.com) (3D Gaussian Splatting),

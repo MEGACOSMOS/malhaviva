@@ -48,7 +48,7 @@ export function eUmPreCarregamento(pedido: Request): boolean {
  *
  * O bairro pode ser servido neste endereço tal como está porque ele fica
  * na raiz do site: o que a página vai buscar por caminhos que contam a
- * partir do sítio onde ela está (o motor, o bairro, as miniaturas)
+ * partir do sítio onde ela está (o motor, o bairro)
  * encontra-se na mesma. Por isso uma barra no fim (/d31/) leva a /d31 —
  * com ela, a página passava a procurar tudo dentro de /d31/.
  *
