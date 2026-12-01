@@ -88,7 +88,16 @@ python scripts/malha/3_atlas.py 2.5         # atlas de texturas + cena + Draco
 python scripts/malha/4_arvores.py v4        # árvores em manchas: public/malha/v4/arvores
 python scripts/malha/5_empacotar.py v4      # malha sem copas: public/malha/v4/*.glb + malha.json
 python scripts/malha/6_aparar_contorno.py git:HEAD:v6 v8  # boolean de contorno fluido (mantém KTX2)
+python scripts/malha/7_alargar_arvores.py v8 v9 2         # mais splat à volta das árvores (só as árvores mudam)
 ```
+
+O passo 7 só precisa do que está no site (as peças e as árvores da versão de
+origem, e o splat do bairro): não precisa do MipMap nem dos intermédios. Em
+2026-12-01 os ficheiros do MipMap e os intermédios já não estavam no disco,
+por isso os passos 1 a 6 não se podem refazer sem os voltar a exportar.
+As árvores da v8 saíram do site; para refazer o passo 7 com outra distância,
+traga-as de volta do git (`git checkout 272ac7d -- public/malha/v8/arvores`)
+e dê-lhe uma versão nova (correr sobre a v9 alargaria o já alargado).
 
 Os intermédios (pesados) ficam em `E:/Malha Viva - trabalho/malha`
 (`MALHA_TRABALHO` muda-o; `MIPMAP_RESULTADO` muda onde está o MipMap).
@@ -127,6 +136,10 @@ próprio site (passo 4), desenhadas por cima da malha. O resto continua malha.
   mas são dez vezes mais manchas: de mais para um telemóvel. Ensaio de
   2026-11-21 no centro do bairro: nível 1 = 36 mil manchas, 0,5 MB; nível 0
   = 325 mil, 4,2 MB.
+- **À volta** (passo 7, v9): até 2 m da zona das árvores entram também
+  todas as manchas do bairro (não só as verdes) — o chão, os quintais e os
+  beirais deixam de ser a malha esticada debaixo da copa baixada. 455 mil
+  manchas, 5,8 MB (eram 247 mil, 3,2 MB).
 - Ficam de fora: arbustos baixos e as encostas de mato (abaixo de 1,5 m), e
   alguma árvore pequena que escape.
 
