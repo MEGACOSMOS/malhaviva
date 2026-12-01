@@ -89,7 +89,18 @@ python scripts/malha/4_arvores.py v4        # árvores em manchas: public/malha/
 python scripts/malha/5_empacotar.py v4      # malha sem copas: public/malha/v4/*.glb + malha.json
 python scripts/malha/6_aparar_contorno.py git:HEAD:v6 v8  # boolean de contorno fluido (mantém KTX2)
 python scripts/malha/7_alargar_arvores.py v8 v9 2         # mais splat à volta das árvores (só as árvores mudam)
+python scripts/malha/8_fechar_degraus.py v8 v10 501e53b   # fecha os degraus debaixo das copas (só as peças mudam)
 ```
+
+O passo 8 corrige as frinchas pretas debaixo de algumas árvores. Não eram
+buracos vistos de cima: eram degraus. O mesmo ponto da malha está guardado
+várias vezes (uma por bocado de fotografia e por peça), e ao baixar as copas
+umas cópias desceram e outras não; entre elas ficou um degrau sem parede, e
+de lado via-se através dele. Agora as cópias de um ponto ficam todas à
+altura da mais baixa — mas só as que na malha original (a v2, no commit
+501e53b, antes de se baixarem as copas) eram um ponto só, para não colar o
+cimo de uma parede ao pé dela. Em 2026-12-01: 23 698 pontos juntados (o
+maior degrau tinha 7 m), 1 876 deixados como estavam.
 
 O passo 7 só precisa do que está no site (as peças e as árvores da versão de
 origem, e o splat do bairro): não precisa do MipMap nem dos intermédios. Em
