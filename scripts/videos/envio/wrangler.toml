@@ -1,0 +1,14 @@
+# Um trabalhador só para carregar vídeos grandes para a nuvem, a correr no
+# computador (wrangler dev) mas com o balde verdadeiro ligado (remote = true).
+# Não é publicado. Arranca-o scripts/videos/carregar.mjs.
+#
+# A data de compatibilidade não pode passar da que o wrangler instalado
+# conhece (o 4.118 só conhece até 2026-08-06): senão o trabalhador não arranca.
+name = "carregar-videos-malhaviva"
+main = "envio.mjs"
+compatibility_date = "2026-08-01"
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "malhaviva-videos"
+remote = true

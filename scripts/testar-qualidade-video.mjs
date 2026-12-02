@@ -23,6 +23,8 @@
  *   bun scripts/testar-qualidade-video.mjs --versao=0d1f8ad # o mesmo, com o código de um commit
  *   bun scripts/testar-qualidade-video.mjs --so=oscilante,queda --minutos=2
  *   bun scripts/testar-qualidade-video.mjs --so=memoria     # a segunda visita começa logo bem
+ *   bun scripts/testar-qualidade-video.mjs --testemunho=Dulce --rota=C  # outros vídeos
+ *   --video=entrevista (ou rota) só um dos dois; por omissão a Luna e a rota A
  *   --json=ficheiro.json guarda tudo o que foi medido
  *
  * Com `--versao`, todas as páginas e ficheiros do site são servidos tal como
@@ -53,6 +55,8 @@ const minutos = parseFloat(opcao('minutos', '3'));
 const so = opcao('so', null);
 const ficheiroJson = opcao('json', null);
 const soUm = opcao('video', null); // 'entrevista' ou 'rota'
+const testemunho = opcao('testemunho', 'Luna');
+const rota = 'Esvarena - 360 - ' + opcao('rota', 'A').toUpperCase();
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
 if (/malhaviva\.pt/.test(origem)) {
@@ -123,13 +127,13 @@ const CENARIOS = [
 
 const VIDEOS = {
     entrevista: {
-        nome: 'Luna',
-        pagina: '/__teste-qualidade?nome=Luna',
+        nome: testemunho,
+        pagina: '/__teste-qualidade?nome=' + encodeURIComponent(testemunho),
         seletor: '#filme'
     },
     rota: {
-        nome: 'Esvarena - 360 - A',
-        pagina: '/video360?nome=' + encodeURIComponent('Esvarena - 360 - A'),
+        nome: rota,
+        pagina: '/video360?nome=' + encodeURIComponent(rota),
         seletor: '#video360'
     }
 };
@@ -655,7 +659,7 @@ await Promise.all(tipos.map((t, i) => trabalhador(t, i)));
 
 console.log('\nResumo');
 for (const tipo of tipos) {
-    console.log(`\n  ${tipo === 'entrevista' ? 'Testemunho (Luna)' : 'Rota 360º (A)'}`);
+    console.log(`\n  ${tipo === 'entrevista' ? `Testemunho (${testemunho})` : `Rota 360º (${rota.slice(-1)})`}`);
     console.log('  caso            trocas  /min  paragens  parado(s)  buracos(s)  1.ª   média   MB');
     for (const [chave, { analise: a }] of Object.entries(resultados[tipo] || {})) {
         if (a.erro) { console.log(`  ${chave.padEnd(15)} ${a.erro}`); continue; }

@@ -182,6 +182,29 @@ as trocas só podem subir onde a qualidade média também subiu.
 
 ---
 
+## Pôr um vídeo novo, ou refazer um? Nunca por cima do que está na nuvem
+
+Os vídeos estão na nuvem (Cloudflare R2), cada um no original e em quatro
+versões. O passo a passo — fazer as versões, conferir, carregar, ligar ao
+site — está em `.claude/skills/videos-do-site/SKILL.md`, e as ferramentas em
+`scripts/videos/`. Três coisas não se discutem:
+
+- **Um ficheiro que o site já serviu nunca se substitui na nuvem.** A nuvem
+  não avisa os navegadores de que ele mudou, e quem já o tivesse visto podia
+  juntar bocados guardados do antigo aos do novo — o filme estragava-se a
+  meio. Um vídeo refeito vai para uma pasta nova (`PASTA_DAS_VERSOES` em
+  `public/videos.mjs`); os antigos ficam, para se poder voltar atrás.
+- **Uma imagem-chave a cada 2 segundos e o índice no princípio do ficheiro**,
+  em todas as versões — é o que deixa a qualidade automática trocar de
+  versão num instante. `scripts/videos/codificar.py` faz isto.
+- **Uma versão refeita não pode ficar pior do que a de antes**: mede-se
+  contra o original, com VMAF (`scripts/videos/qualidade.py`), e o tempo tem
+  de ficar igual (`scripts/videos/comparar.py`) — senão as legendas, o
+  caminho da cara das rotas e as fotografias do primeiro instante deixam de
+  bater certo.
+
+---
+
 ## Mexer em como o bairro arranca, ou em `src/index.ts`? Prova o pré-carregamento
 
 Quem escreve "malhaviva.pt" na barra do Chrome faz o Chrome adivinhar para
