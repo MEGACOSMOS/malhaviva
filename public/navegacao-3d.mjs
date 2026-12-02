@@ -1706,7 +1706,10 @@ export async function prepararNavegacao3D(app, opcoes) {
         deixarDeSeguir();
         limpar();
         const c = controlos();
-        if (vista && c && typeof c.viajar === 'function') c.viajar(vista.posicao, vista.inclinacao, vista.rumo, DURACAO_DA_VIAGEM);
+        // Devagar perto do chão, mais depressa lá em cima, e sem a pressa a meio:
+        // a volta é das viagens grandes, e a correr o bairro via-se torto até a
+        // ordem das manchas a apanhar (ver `suave` em camera-controls.mjs).
+        if (vista && c && typeof c.viajar === 'function') c.viajar(vista.posicao, vista.inclinacao, vista.rumo, DURACAO_DA_VIAGEM, false, true);
     };
 
     return {

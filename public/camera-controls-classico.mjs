@@ -41,6 +41,7 @@ import {
     Vec3,
     Vec4
 } from 'playcanvas';
+import { prepararViagemSuave, pontoDaViagemSuave } from './viagem-suave.mjs?v=1';
 
 /** @import { CameraComponent, InputController } from 'playcanvas' */
 
@@ -2423,8 +2424,13 @@ class CameraControls extends Script {
      * @param {boolean} [aVelocidadeCerta] - Sem começar nem acabar devagar:
      * para viagens que se seguem umas às outras sem parar, como as da
      * câmara a seguir quem anda.
+     * @param {boolean} [suave] - Ao ritmo da altura: perto do chão devagar,
+     * lá em cima mais depressa, e sem a pressa a meio (ver
+     * viagem-suave.mjs); demora então mais do que `duracao`, se for
+     * preciso. Para viagens grandes, como a volta do percurso de uma casa.
+     * @returns {number} Quanto vai demorar, em segundos.
      */
-    viajar(posicao, inclinacao, rumo, duracao = 1.6, aVelocidadeCerta = false) {
+    viajar(posicao, inclinacao, rumo, duracao = 1.6, aVelocidadeCerta = false, suave = false) {
         this._boundsArmed = false;
         this._entryLimit = null;
         this._lastInsideValid = false;
@@ -2437,18 +2443,28 @@ class CameraControls extends Script {
         while (rumo1 - angulos.y > 180) rumo1 -= 360;
         while (rumo1 - angulos.y < -180) rumo1 += 360;
         this._setMode('fly');
+        const inclinacao1 = math.clamp(inclinacao, -89, 89);
+        let tempo = Math.max(0.1, duracao);
+        let alturas = null;
+        if (suave && !aVelocidadeCerta) {
+            const giro = Math.max(Math.abs(inclinacao1 - inclinacao0), Math.abs(rumo1 - angulos.y));
+            ({ duracao: tempo, alturas } = prepararViagemSuave(this._pose.position, posicao, giro, ALTURA_DO_CHAO, tempo));
+        }
         this._viagem = {
             de: this._pose.position.clone(),
             para: posicao.clone(),
             sitio: null,
             inclinacao0,
-            inclinacao1: math.clamp(inclinacao, -89, 89),
+            inclinacao1,
             rumo0: angulos.y,
             rumo1,
             t: 0,
-            duracao: Math.max(0.1, duracao),
-            aVelocidadeCerta
+            duracao: tempo,
+            aVelocidadeCerta,
+            suave: suave && !aVelocidadeCerta,
+            alturas
         };
+        return tempo;
     }
 
     /**
@@ -3022,8 +3038,14 @@ class CameraControls extends Script {
         if (this._viagem && this._mode === 'fly') {
             const viagem = this._viagem;
             viagem.t = Math.min(1, viagem.t + dt / viagem.duracao);
-            const k = viagem.aVelocidadeCerta ? viagem.t : entradaESaida(viagem.t);
-            this._pose.position.lerp(viagem.de, viagem.para, k);
+            // A suave anda ao ritmo da altura (ver viagem-suave.mjs).
+            let k, f;
+            if (viagem.suave) {
+                ({ k, f } = pontoDaViagemSuave(viagem.t, viagem.alturas));
+            } else {
+                k = f = viagem.aVelocidadeCerta ? viagem.t : entradaESaida(viagem.t);
+            }
+            this._pose.position.lerp(viagem.de, viagem.para, f);
             this._pose.angles.set(
                 math.lerp(viagem.inclinacao0, viagem.inclinacao1, k),
                 math.lerp(viagem.rumo0, viagem.rumo1, k),

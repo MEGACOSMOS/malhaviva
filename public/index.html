@@ -6298,7 +6298,7 @@
 
         <!-- Assets -->
         <pc-asset id="splat-scene" src="splat_v2/lod-meta.json" type="gsplat"></pc-asset>
-        <pc-asset id="camera-controls-script" src="./camera-controls.mjs?v=63" type="script"></pc-asset>
+        <pc-asset id="camera-controls-script" src="./camera-controls.mjs?v=64" type="script"></pc-asset>
         <pc-asset id="camera-coords-script" src="./coords.mjs?v=7" type="script"></pc-asset>
         <pc-asset id="annotations-script" src="./annotations.mjs?v=131" type="script"></pc-asset>
         <pc-asset id="measure-script" src="./measure.mjs?v=1" type="script"></pc-asset>
@@ -6353,7 +6353,7 @@
             // (A escolha é feita no princípio da página: ver `cameraClassica`.)
             if (window.cameraClassica) {
                 var guiaoDaCamara = document.getElementById('camera-controls-script');
-                if (guiaoDaCamara) guiaoDaCamara.setAttribute('src', './camera-controls-classico.mjs?v=6');
+                if (guiaoDaCamara) guiaoDaCamara.setAttribute('src', './camera-controls-classico.mjs?v=7');
             }
             if (window.vistaMovel) {
                 var camaraInicial = document.querySelector('pc-entity[name="camera"]');
@@ -8454,7 +8454,7 @@
         let pedidoDo3D = null;
         const prepararO3D = () => {
             if (!pedidoDo3D) {
-                pedidoDo3D = Promise.all([lerRede(), whenReady('pc-app'), import('./navegacao-3d.mjs?v=12')])
+                pedidoDo3D = Promise.all([lerRede(), whenReady('pc-app'), import('./navegacao-3d.mjs?v=13')])
                     .then(([r, { app }, m]) => m.prepararNavegacao3D(app, {
                         rede: r,
                         camara: app.root.findByName('camera'),
