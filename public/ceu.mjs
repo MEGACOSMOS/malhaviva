@@ -41,12 +41,15 @@ const IMAGEM = '/ceu-olho-de-aguia.jpg';
 
 // Tamanho de cada face do cubo, conforme o nível de qualidade. São seis
 // faces, por isso o custo em memória é seis vezes o quadrado destes
-// números — daí a diferença entre níveis.
+// números (1024: 24 MB). 1024 é o máximo que a fotografia dá (tem 4096 de
+// largura, e cada face é um quarto da volta). O Baixo tem o domo tão nítido
+// como o Alto: lá o bairro é malha, que gasta pouco, e o domo é quase tudo o
+// que se vê à volta. Só o modo de poupança pede menos (`opcoes.faces`).
 const TAMANHO_DAS_FACES = {
     max: 1024,
     high: 1024,
     med: 512,
-    low: 256
+    low: 1024
 };
 
 // Onde ficam guardadas as afinações, para sobreviverem a um recarregar.
@@ -154,7 +157,7 @@ export function ligarCeu(app, opcoes) {
             });
             plana.setSource(fonte);
 
-            const faces = TAMANHO_DAS_FACES[window.actualQuality] || TAMANHO_DAS_FACES.med;
+            const faces = (opcoes && opcoes.faces) || TAMANHO_DAS_FACES[window.actualQuality] || TAMANHO_DAS_FACES.med;
             const novo = EnvLighting.generateSkyboxCubemap(plana, faces);
             plana.destroy();
             if (cubo) cubo.destroy();
