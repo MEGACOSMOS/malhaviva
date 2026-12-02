@@ -26,6 +26,9 @@
  *   bun scripts/testar-qualidade-video.mjs --testemunho=Dulce --rota=C  # outros vídeos
  *   --video=entrevista (ou rota) só um dos dois; por omissão a Luna e a rota A
  *   --json=ficheiro.json guarda tudo o que foi medido
+ *   bun scripts/testar-qualidade-video.mjs --reler=antes.json,depois.json
+ *     volta a fazer as contas a provas guardadas, sem abrir o Chrome (para
+ *     quando a maneira de contar muda: o antes e o depois contados igual)
  *
  * Com `--versao`, todas as páginas e ficheiros do site são servidos tal como
  * estavam nesse commit (lidos do git), para comparar o antes e o depois na
@@ -37,7 +40,7 @@
  * Se o Chrome não for encontrado, diz-se onde está com CHROME=caminho.
  */
 import { spawn, execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -57,6 +60,7 @@ const ficheiroJson = opcao('json', null);
 const soUm = opcao('video', null); // 'entrevista' ou 'rota'
 const testemunho = opcao('testemunho', 'Luna');
 const rota = 'Esvarena - 360 - ' + opcao('rota', 'A').toUpperCase();
+const reler = opcao('reler', null);
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
 if (/malhaviva\.pt/.test(origem)) {
@@ -346,21 +350,38 @@ function acharChrome() {
     return candidatos.find((c) => c && existsSync(c));
 }
 
-const chrome = acharChrome();
-if (!chrome) { console.error('Chrome não encontrado. Diz onde está com CHROME=caminho.'); process.exit(2); }
-try { await fetch(origem + '/favicon.svg', { signal: AbortSignal.timeout(4000) }); }
-catch { console.error(`O site não responde em ${origem}. Arranca-o primeiro (bun run dev).`); process.exit(2); }
+const chrome = reler ? null : acharChrome();
+if (!reler && !chrome) { console.error('Chrome não encontrado. Diz onde está com CHROME=caminho.'); process.exit(2); }
+if (!reler) {
+    try { await fetch(origem + '/favicon.svg', { signal: AbortSignal.timeout(4000) }); }
+    catch { console.error(`O site não responde em ${origem}. Arranca-o primeiro (bun run dev).`); process.exit(2); }
+}
 
+// Fecha os Chrome e apaga os perfis deles. Um perfil só se deixa apagar
+// depois de o Chrome sair de vez, por isso espera-se por ele. (Dantes o
+// apagar ficava num setTimeout que a saída do programa não deixava correr,
+// e cada prova deixava 40 a 190 MB no TEMP: em 2026-12-02 ajudou a encher
+// o disco.)
 const abertos = [];
-function arrumarTudo() {
-    for (const a of abertos) {
+async function arrumarTudo() {
+    const fechar = abertos.splice(0);
+    for (const a of fechar) {
         try { a.processo.kill(); } catch { /* já saiu */ }
         try { a.cano.fechar(); } catch { /* já fechado */ }
-        setTimeout(() => { try { rmSync(a.perfil, { recursive: true, force: true }); } catch { /* ainda aberto */ } }, 1500);
+    }
+    await Promise.all(fechar.map((a) => new Promise((r) => {
+        if (a.processo.exitCode !== null) r();
+        else { a.processo.once('exit', r); setTimeout(r, 4000); }
+    })));
+    for (const a of fechar) {
+        for (let i = 0; i < 20; i++) {
+            try { rmSync(a.perfil, { recursive: true, force: true }); break; } catch { await dormir(300); }
+        }
     }
 }
-process.on('exit', arrumarTudo);
-process.on('SIGINT', () => process.exit(130));
+// À saída já não dá para esperar: fecha-se pelo menos o Chrome.
+process.on('exit', () => { for (const a of abertos) { try { a.processo.kill(); } catch { /* já saiu */ } } });
+process.on('SIGINT', () => { arrumarTudo().finally(() => process.exit(130)); });
 
 async function abrirChrome(posicao) {
     const porta = 9300 + Math.floor(Math.random() * 600);
@@ -545,12 +566,34 @@ function analisar(r, tipo) {
     const t0 = Math.max(primeiroPlaying.t, primeiraAmostraAAndar[0]);
     const tFim = amostras.length ? amostras[amostras.length - 1][0] : t0;
 
+    const trocas = trocasDeEndereco.slice(1).filter((e) => e.t >= t0 - 0.01);
+    const trocasAntes = trocasDeEndereco.slice(1).filter((e) => e.t < t0 - 0.01);
+
+    // Uma amostra tirada a meio de uma troca de ficheiro (entre o 'src' e o
+    // momento em que o filme volta a ter imagem) não diz o que se vê: o
+    // relógio do filme está a zero, ou já no ponto de chegada. Contá-la
+    // fazia de uma troca de 40 ms um "buraco" de 0,14 a 0,18 s, conforme uma
+    // amostra calhasse ou não lá dentro (2026-12-02: foi o que pôs o
+    // Edmilson novo "pior" que o de hoje). Mede-se por cima dela, da
+    // amostra de antes à de depois; uma paragem a sério conta na mesma
+    // inteira, porque aí o relógio não anda nem antes nem depois.
+    const janelasDeTroca = trocas.map((e) => {
+        const depois = meus.slice(meus.indexOf(e) + 1)
+            .find((f) => f.t >= e.t && ['seeked', 'loadeddata', 'playing'].includes(f.tipo));
+        return [e.t, depois ? depois.t : Infinity];
+    });
+    const aMeioDeTroca = (a) => a[3] < 2 && janelasDeTroca.some(([de, ate]) => a[0] >= de && a[0] <= ate);
+
     // Os pedaços em que o relógio do filme não andou, com o filme a dar.
     const congelados = [];
     let atual = null;
-    for (let i = 1; i < amostras.length; i++) {
-        const [w0, m0] = amostras[i - 1];
-        const [w1, m1, , , , , , , acabou] = amostras[i];
+    let anterior = null;
+    for (const amostra of amostras) {
+        if (aMeioDeTroca(amostra)) continue;
+        if (!anterior) { anterior = amostra; continue; }
+        const [w0, m0] = anterior;
+        const [w1, m1, , , , , , , acabou] = amostra;
+        anterior = amostra;
         if (w1 <= t0 || acabou) continue;
         const dw = w1 - w0;
         let dm = m1 - m0;
@@ -565,10 +608,16 @@ function analisar(r, tipo) {
             atual = null;
         }
     }
+    // A prova acabou a meio de uma troca que não chegou ao fim: esse bocado
+    // também é parado.
+    const ultima = amostras[amostras.length - 1];
+    if (anterior && ultima !== anterior && ultima[0] > t0) {
+        if (!atual) atual = { de: anterior[0], ate: ultima[0], perdido: 0 };
+        atual.ate = ultima[0];
+        atual.perdido += ultima[0] - anterior[0];
+    }
     if (atual) congelados.push(atual);
 
-    const trocas = trocasDeEndereco.slice(1).filter((e) => e.t >= t0 - 0.01);
-    const trocasAntes = trocasDeEndereco.slice(1).filter((e) => e.t < t0 - 0.01);
     const buracos = [];
     const paragens = [];
     for (const c of congelados) {
@@ -627,7 +676,40 @@ function analisar(r, tipo) {
     };
 }
 
+/** A tabela do fim, por vídeo e por caso. */
+function resumir(resultados, nomes) {
+    for (const tipo of Object.keys(resultados)) {
+        console.log(`\n  ${tipo === 'entrevista' ? `Testemunho (${nomes.testemunho || '?'})` : `Rota 360º (${(nomes.rota || '?').slice(-1)})`}`);
+        console.log('  caso            trocas  /min  paragens  parado(s)  buracos(s)  1.ª   média   MB');
+        for (const [chave, { analise: a }] of Object.entries(resultados[tipo] || {})) {
+            if (a.erro) { console.log(`  ${chave.padEnd(15)} ${a.erro}`); continue; }
+            console.log(`  ${chave.padEnd(15)} ${String(a.trocas.length).padStart(6)}  ${a.trocasPorMinuto.toFixed(2).padStart(4)}  ` +
+                `${String(a.paragens.length).padStart(8)}  ${a.segundosParado.toFixed(1).padStart(9)}  ${a.buracoTotal.toFixed(2).padStart(10)}  ` +
+                `${String(a.primeira).padStart(4)}  ${String(a.alturaMedia).padStart(5)}p  ${a.megas.toFixed(0).padStart(4)}`);
+            a.trocas.forEach((x) => console.log(`        ${String(x.t).padStart(6)} s  ${x.de} -> ${x.para}` +
+                `${x.buraco ? `, parado ${x.buraco} s` : ''}${x.razao ? `  (${x.razao})` : ''}`));
+        }
+    }
+}
+
 // --- O programa ----------------------------------------------------------------------
+
+if (reler) {
+    // Provas guardadas, contadas outra vez com as contas de agora.
+    for (const ficheiro of reler.split(',')) {
+        const guardado = JSON.parse(readFileSync(ficheiro, 'utf8'));
+        const resultados = {};
+        for (const [tipo, casos] of Object.entries(guardado.resultados)) {
+            resultados[tipo] = {};
+            for (const [chave, { bruto }] of Object.entries(casos)) {
+                resultados[tipo][chave] = { analise: analisar(bruto, tipo), bruto };
+            }
+        }
+        console.log(`\n${ficheiro} (site: ${guardado.versao})`);
+        resumir(resultados, guardado);
+    }
+    process.exit(0);
+}
 
 const escolhidos = CENARIOS.filter((c) => !so || so.split(',').includes(c.nome));
 const tipos = soUm ? [soUm] : ['entrevista', 'rota'];
@@ -658,22 +740,11 @@ async function trabalhador(tipo, indice) {
 await Promise.all(tipos.map((t, i) => trabalhador(t, i)));
 
 console.log('\nResumo');
-for (const tipo of tipos) {
-    console.log(`\n  ${tipo === 'entrevista' ? `Testemunho (${testemunho})` : `Rota 360º (${rota.slice(-1)})`}`);
-    console.log('  caso            trocas  /min  paragens  parado(s)  buracos(s)  1.ª   média   MB');
-    for (const [chave, { analise: a }] of Object.entries(resultados[tipo] || {})) {
-        if (a.erro) { console.log(`  ${chave.padEnd(15)} ${a.erro}`); continue; }
-        console.log(`  ${chave.padEnd(15)} ${String(a.trocas.length).padStart(6)}  ${a.trocasPorMinuto.toFixed(2).padStart(4)}  ` +
-            `${String(a.paragens.length).padStart(8)}  ${a.segundosParado.toFixed(1).padStart(9)}  ${a.buracoTotal.toFixed(2).padStart(10)}  ` +
-            `${String(a.primeira).padStart(4)}  ${String(a.alturaMedia).padStart(5)}p  ${a.megas.toFixed(0).padStart(4)}`);
-        a.trocas.forEach((x) => console.log(`        ${String(x.t).padStart(6)} s  ${x.de} -> ${x.para}` +
-            `${x.buraco ? `, parado ${x.buraco} s` : ''}${x.razao ? `  (${x.razao})` : ''}`));
-    }
-}
+resumir(Object.fromEntries(tipos.map((t) => [t, resultados[t] || {}])), { testemunho, rota });
 
 if (ficheiroJson) {
-    writeFileSync(ficheiroJson, JSON.stringify({ versao: versao || 'trabalho', minutos, resultados }, null, 1));
+    writeFileSync(ficheiroJson, JSON.stringify({ versao: versao || 'trabalho', minutos, testemunho, rota, resultados }, null, 1));
     console.log(`\nGuardado em ${ficheiroJson}`);
 }
-arrumarTudo();
-setTimeout(() => process.exit(0), 300);
+await arrumarTudo();
+process.exit(0);
