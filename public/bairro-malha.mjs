@@ -1292,6 +1292,53 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
 }
 
 /**
+ * Baixo, num telemóvel ou num tablet: as árvores ao longe não se desenham.
+ *
+ * As árvores são as únicas manchas do Baixo, e são elas que mais pesam a um
+ * telemóvel: cada copa são milhares de manchas transparentes umas por cima
+ * das outras. Ao longe uma copa é pequena no ecrã e a malha por baixo chega;
+ * por isso as árvores desvanecem-se entre `perto` e `longe` metros da câmara
+ * e, para lá disso, cada mancha é largada antes de ser pintada (o motor larga
+ * as que ficam sem cor nenhuma, ver `alphaClipForward`).
+ *
+ * @param {object} app - A aplicação 3D.
+ * @param {object} material - O material de todas as manchas da cena.
+ * @param {number} perto - Até aqui, em metros, as árvores vêem-se inteiras.
+ * @param {number} longe - Daqui para lá, em metros, não se desenham.
+ */
+function arvoresSoAtePerto(app, material, perto, longe) {
+    material.getShaderChunks(SHADERLANGUAGE_GLSL).set('gsplatModifyVS', `
+uniform vec4 uArvoresOlho;
+uniform vec2 uArvoresAte;
+void modifySplatCenter(inout vec3 center) {}
+void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {}
+void modifySplatColor(vec3 center, inout vec4 color) {
+    color.a *= 1.0 - smoothstep(uArvoresAte.x, uArvoresAte.y, distance(center, uArvoresOlho.xyz));
+}`);
+    material.getShaderChunks(SHADERLANGUAGE_WGSL).set('gsplatModifyVS', `
+uniform uArvoresOlho: vec4f;
+uniform uArvoresAte: vec2f;
+fn modifySplatCenter(center: ptr<function, vec3f>) {}
+fn modifySplatRotationScale(originalCenter: vec3f, modifiedCenter: vec3f, rotation: ptr<function, vec4f>, scale: ptr<function, vec3f>) {}
+fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
+    (*color).a = (*color).a * (1.0 - smoothstep(uniform.uArvoresAte.x, uniform.uArvoresAte.y, distance(center, uniform.uArvoresOlho.xyz)));
+}`);
+    material.setParameter('uArvoresAte', new Float32Array([perto, longe]));
+    material.update();
+
+    const olho = new Float32Array(4);
+    const camara = app.root.findByName('camera');
+    app.on('prerender', () => {
+        if (!camara) return;
+        const p = camara.getPosition();
+        olho[0] = p.x;
+        olho[1] = p.y;
+        olho[2] = p.z;
+        material.setParameter('uArvoresOlho', olho);
+    });
+}
+
+/**
  * Bairro misto: o que as manchas precisam de saber da câmara, a cada
  * imagem, para a faixa de passagem (ver `ensinarAGrelhaAsManchas`): onde
  * esteve e para onde olhou no último meio segundo, quanto pesa cada um desses
@@ -1436,6 +1483,10 @@ export function ligarBairroEmMalha(app, opcoes = {}) {
     // de novo quando passa a ser outra (o conteúdo dela muda a cada imagem
     // sem ser preciso entregá-la outra vez).
     const misto = !!opcoes.misto;
+    // Baixo num telemóvel: as árvores só até certa distância da câmara.
+    if (!misto && opcoes.arvoresAte && app.scene.gsplat) {
+        arvoresSoAtePerto(app, app.scene.gsplat.material, opcoes.arvoresAte[0], opcoes.arvoresAte[1]);
+    }
     const materiaisMistos = new Set();
     const materialDasManchas = misto && app.scene.gsplat && app.scene.gsplat.material;
     let grelhaDasManchas = null;
