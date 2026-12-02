@@ -106,7 +106,7 @@ for (const telemovel of [false, true]) {
     await dormir(3000);
     const faces = await avaliar(`(() => { const s = document.querySelector('pc-app').app.scene.skybox; return s ? s.width : null; })()`);
     const longas = JSON.parse(await avaliar('JSON.stringify(window.__longas.slice().sort((a, b) => b - a).slice(0, 5))'));
-    dizer(faces === 256, `${aparelho}: faces do domo ${faces}; tarefas mais longas do arranque ${longas.join(', ')} ms`);
+    dizer(faces === 1024, `${aparelho}: faces do domo ${faces}; tarefas mais longas do arranque ${longas.join(', ')} ms`);
     // Rente ao chão, a olhar para o rio: o domo ocupa meio ecrã.
     await por(-144.27, 25, 129.01, 300, 40, -200);
     await foto(`${aparelho}-domo`);

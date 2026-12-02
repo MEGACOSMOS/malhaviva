@@ -6436,7 +6436,7 @@
         import { criarEscolhaDeModo } from './escolha-de-qualidade.mjs?v=5';
         import { criarAfinadorDaDistancia } from './distancia-pela-fluidez.mjs?v=1';
         import { criarModoVR } from './vr.mjs?v=16';
-        import { ligarCeu } from './ceu.mjs?v=18';
+        import { ligarCeu } from './ceu.mjs?v=17';
         import { ligarEdificios } from './edificios.mjs?v=7';
         import { ligarBairroEmMalha } from './bairro-malha.mjs?v=26';
         import { ligarComando } from './comando.mjs?v=13';
@@ -6651,9 +6651,6 @@
         const qualidade = window.qualidade;
         const emPoupanca = !!window.modoDePoupanca;
         const paginaDeMalha = !!window.bairroEmMalha;
-        // O desfoque do domo no Baixo, em graus (o desvio-padrão, visto do
-        // centro do bairro). A zero o domo fica como no resto dos modos.
-        const DESFOQUE_DO_DOMO_NO_BAIXO = 0.5;
 
         // Até onde vai o pormenor fino em cada modo (para os lados menos, para
         // a frente o dobro, ver lod-foco.mjs), e quantas vezes mais longe vai o
@@ -7812,15 +7809,14 @@
             // --- Céu ---
             // A panorâmica do Olho de Águia passa a envolver o mapa, e o
             // menu de desenvolvedor deixa afiná-la sem mexer no código.
-            // Num telemóvel a fotografia do céu é trabalhada em metade da
-            // largura — as faces do cubo são pequenas e não se nota — e em
-            // modo de poupança num quarto: a fotografia inteira, em
-            // vírgula flutuante, era um pico de trinta e dois megas de
-            // memória gráfica que num aparelho pequeno fazia diferença.
+            // No Baixo o domo é tão nítido como no Alto (a fotografia
+            // inteira e faces de 1024): é um pico de uns trinta e dois megas
+            // de memória gráfica, só no arranque, e o bairro em malha gasta
+            // pouco. No modo de poupança (a placa gráfica já desistiu uma
+            // vez) a fotografia vai num quarto da largura e as faces em 256.
             const ceu = ligarCeu(app, {
-                larguraMaxima: window.modoDePoupanca ? 1024 : (paginaDeMalha ? 2048 : undefined),
-                // No Baixo o domo vai desfocado (ver ceu.mjs, `cuboDesfocado`).
-                desfoque: paginaDeMalha ? DESFOQUE_DO_DOMO_NO_BAIXO : 0
+                larguraMaxima: window.modoDePoupanca ? 1024 : undefined,
+                faces: window.modoDePoupanca ? 256 : undefined
             });
             window.ceu = ceu;
 
