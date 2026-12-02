@@ -6438,7 +6438,7 @@
         import { criarModoVR } from './vr.mjs?v=16';
         import { ligarCeu } from './ceu.mjs?v=16';
         import { ligarEdificios } from './edificios.mjs?v=7';
-        import { ligarBairroEmMalha } from './bairro-malha.mjs?v=25';
+        import { ligarBairroEmMalha } from './bairro-malha.mjs?v=26';
         import { ligarComando } from './comando.mjs?v=13';
         import { ligarOrdemAsFatias } from './ordem-as-fatias.mjs?v=1';
         import { ligarDesenhoQuandoPreciso } from './desenho-quando-preciso.mjs?v=1';
@@ -7707,13 +7707,14 @@
             // bytes de ambas; quando o ecrã de espera volta (ao fechar um
             // vídeo 360º) a malha já cá está, e conta-se só o que falta das
             // manchas.
-            // No Baixo, num telemóvel ou num tablet, as árvores (as únicas
-            // manchas que lá há) só se desenham até 200 metros da câmara,
-            // desvanecendo-se a partir dos 150: ao longe fica só a malha.
+            // No Baixo, em qualquer aparelho, as árvores (as únicas manchas
+            // que lá há) só são manchas até 200 metros da câmara,
+            // desvanecendo-se a partir dos 150: ao longe passam a ser as
+            // copas em malha.
             window.bairroMalha = ligarBairroEmMalha(app, {
                 anisotropia: window.modoDePoupanca ? 1 : 4,
                 misto: !!window.bairroMisto,
-                arvoresAte: (paginaDeMalha && !window.cameraClassica) ? [150, 200] : null
+                arvoresAte: paginaDeMalha ? [150, 200] : null
             });
             window.bairroMalha.primeira.then(() => {
                 if (window.arranque) window.arranque.marcar('bairro');

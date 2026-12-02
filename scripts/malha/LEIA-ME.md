@@ -90,6 +90,7 @@ python scripts/malha/5_empacotar.py v4      # malha sem copas: public/malha/v4/*
 python scripts/malha/6_aparar_contorno.py git:HEAD:v6 v8  # boolean de contorno fluido (mantém KTX2)
 python scripts/malha/7_alargar_arvores.py v8 v9 2         # mais splat à volta das árvores (só as árvores mudam)
 python scripts/malha/8_fechar_degraus.py v8 v10 501e53b   # fecha os degraus debaixo das copas (só as peças mudam)
+python scripts/malha/9_copas_ao_longe.py v10 v9/arvores v11 501e53b  # copas em malha para as árvores ao longe
 ```
 
 O passo 8 corrige as frinchas pretas debaixo de algumas árvores. Não eram
@@ -151,6 +152,15 @@ próprio site (passo 4), desenhadas por cima da malha. O resto continua malha.
   todas as manchas do bairro (não só as verdes) — o chão, os quintais e os
   beirais deixam de ser a malha esticada debaixo da copa baixada. 455 mil
   manchas, 5,8 MB (eram 247 mil, 3,2 MB).
+- **Ao longe** (passo 9, v11): no Baixo, em qualquer aparelho, as árvores
+  em manchas desvanecem-se entre 150 e 200 m da câmara e, no lugar delas,
+  aparecem as **copas em malha**: a pele que a malha original (v2) tinha
+  por cima das árvores — os triângulos com algum ponto que desceu mais de
+  30 cm, só na zona das árvores —, com a fotografia da peça a que
+  pertencem (as texturas não mudaram desde a v2, por isso as copas não
+  levam textura). 115 mil triângulos, 0,5 MB. Perto não se pintam, e o
+  leitor de sítios não as vê (`copasSoAoLonge` em `public/bairro-malha.mjs`).
+  Prova: `bun scripts/testar-copas.mjs --fotos=pasta`.
 - Ficam de fora: arbustos baixos e as encostas de mato (abaixo de 1,5 m), e
   alguma árvore pequena que escape.
 

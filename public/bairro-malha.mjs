@@ -1292,14 +1292,15 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
 }
 
 /**
- * Baixo, num telemóvel ou num tablet: as árvores ao longe não se desenham.
+ * Baixo: as árvores ao longe deixam de ser manchas e passam a ser malha.
  *
- * As árvores são as únicas manchas do Baixo, e são elas que mais pesam a um
- * telemóvel: cada copa são milhares de manchas transparentes umas por cima
- * das outras. Ao longe uma copa é pequena no ecrã e a malha por baixo chega;
- * por isso as árvores desvanecem-se entre `perto` e `longe` metros da câmara
- * e, para lá disso, cada mancha é largada antes de ser pintada (o motor larga
- * as que ficam sem cor nenhuma, ver `alphaClipForward`).
+ * As árvores são as únicas manchas do Baixo, e são elas que mais pesam:
+ * cada copa são milhares de manchas transparentes umas por cima das outras.
+ * Ao longe uma copa é pequena no ecrã e a pele da malha original chega (as
+ * copas em malha, ver `copasSoAoLonge`); por isso as manchas desvanecem-se
+ * entre `perto` e `longe` metros da câmara, enquanto as copas em malha
+ * aparecem, e, para lá disso, cada mancha é largada antes de ser pintada (o
+ * motor larga as que ficam sem cor nenhuma, ver `alphaClipForward`).
  *
  * @param {object} app - A aplicação 3D.
  * @param {object} material - O material de todas as manchas da cena.
@@ -1336,6 +1337,43 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
         olho[2] = p.z;
         material.setParameter('uArvoresOlho', olho);
     });
+}
+
+/**
+ * Baixo: as copas das árvores em malha só se pintam ao longe.
+ *
+ * São a pele que a malha original tinha por cima das árvores (passo 9, em
+ * scripts/malha), com a fotografia da peça a que pertencem. Perto da câmara
+ * não se pintam (lá estão as árvores em manchas, por cima da malha sem
+ * copas); entre `perto` e `longe` metros vão aparecendo ponto a ponto, ao
+ * mesmo ritmo a que as manchas se desvanecem (ver `arvoresSoAtePerto`); e
+ * para lá disso estão inteiras.
+ *
+ * @param {object} material - O material de uma copa (uma cópia do da peça).
+ * @param {number} perto - Até aqui, em metros, as copas em malha não se pintam.
+ * @param {number} longe - Daqui para lá pintam-se inteiras.
+ */
+function copasSoAoLonge(material, perto, longe) {
+    material.getShaderChunks(SHADERLANGUAGE_GLSL).set('litUserDeclarationPS', `
+uniform vec3 uCopasOlho;
+uniform vec2 uCopasAte;
+`);
+    material.getShaderChunks(SHADERLANGUAGE_GLSL).set('litUserMainStartPS', `
+    if (smoothstep(uCopasAte.x, uCopasAte.y, distance(vPositionW, uCopasOlho)) <= fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) {
+        discard;
+    }
+`);
+    material.getShaderChunks(SHADERLANGUAGE_WGSL).set('litUserDeclarationPS', `
+uniform uCopasOlho: vec3f;
+uniform uCopasAte: vec2f;
+`);
+    material.getShaderChunks(SHADERLANGUAGE_WGSL).set('litUserMainStartPS', `
+    if (smoothstep(uniform.uCopasAte.x, uniform.uCopasAte.y, distance(vPositionW, uniform.uCopasOlho)) <= fract(52.9829189 * fract(dot(floor(pcPosition.xy), vec2f(0.06711056, 0.00583715))))) {
+        discard;
+    }
+`);
+    material.shaderChunksVersion = '2.21';
+    material.setParameter('uCopasAte', new Float32Array([perto, longe]));
 }
 
 /**
@@ -1483,9 +1521,34 @@ export function ligarBairroEmMalha(app, opcoes = {}) {
     // de novo quando passa a ser outra (o conteúdo dela muda a cada imagem
     // sem ser preciso entregá-la outra vez).
     const misto = !!opcoes.misto;
-    // Baixo num telemóvel: as árvores só até certa distância da câmara.
-    if (!misto && opcoes.arvoresAte && app.scene.gsplat) {
-        arvoresSoAtePerto(app, app.scene.gsplat.material, opcoes.arvoresAte[0], opcoes.arvoresAte[1]);
+    // Baixo: as árvores em manchas só até certa distância da câmara, e daí
+    // para lá as copas em malha (ver `copasSoAoLonge`).
+    const arvoresAte = !misto && opcoes.arvoresAte && app.scene.gsplat ? opcoes.arvoresAte : null;
+    const copasCarregadas = [];
+    if (arvoresAte) {
+        arvoresSoAtePerto(app, app.scene.gsplat.material, arvoresAte[0], arvoresAte[1]);
+        const olhoDasCopas = app.graphicsDevice.scope.resolve('uCopasOlho');
+        const olho = new Float32Array(3);
+        const camara = app.root.findByName('camera');
+        app.on('prerender', () => {
+            if (!camara) return;
+            const p = camara.getPosition();
+            olho[0] = p.x;
+            olho[1] = p.y;
+            olho[2] = p.z;
+            olhoDasCopas.setValue(olho);
+        });
+        // O leitor de sítios (o que diz onde se carregou) lê a malha sem as
+        // copas: perto elas não se veem, e ele não sabe disso.
+        const prepararDeOrigem = Picker.prototype.prepare;
+        Picker.prototype.prepare = function (...args) {
+            copasCarregadas.forEach((e) => { e.enabled = false; });
+            try {
+                return prepararDeOrigem.apply(this, args);
+            } finally {
+                copasCarregadas.forEach((e) => { e.enabled = true; });
+            }
+        };
     }
     const materiaisMistos = new Set();
     const materialDasManchas = misto && app.scene.gsplat && app.scene.gsplat.material;
@@ -1571,11 +1634,16 @@ export function ligarBairroEmMalha(app, opcoes = {}) {
     }
 
     const pronto = lerIndice().then((indice) => {
-        const todas = indice.arvores ? indice.pecas.concat([indice.arvores]) : indice.pecas;
+        const copas = arvoresAte && indice.copas ? indice.copas : [];
+        let todas = indice.arvores ? indice.pecas.concat([indice.arvores]) : indice.pecas;
+        todas = todas.concat(copas);
         total = todas.reduce((s, p) => s + p.bytes, 0);
         todas.forEach((p) => chegou.set(p.ficheiro, 0));
         indiceLido = true;
-        const pedidos = indice.pecas.map((p) => trazer(p));
+        const pedidos = indice.pecas.map((p, k) => {
+            const copa = copas.find((c) => c.peca === k);
+            return trazer(p).then((entidade) => (copa && entidade ? trazerCopas(copa, entidade) : null));
+        });
         if (indice.arvores) pedidos.push(trazerArvores(indice.arvores));
         return Promise.all(pedidos);
     });
@@ -1631,7 +1699,7 @@ export function ligarBairroEmMalha(app, opcoes = {}) {
                     zonasDaMalha.aplicar();
                 }
                 avisarPrimeira();
-                resolve();
+                resolve(entidade);
             });
             asset.once('error', (erro) => {
                 app.assets.remove(asset);
@@ -1642,6 +1710,49 @@ export function ligarBairroEmMalha(app, opcoes = {}) {
                 }
                 console.warn('Peça do bairro em malha que não chegou:', peca.ficheiro, erro);
                 chegou.set(peca.ficheiro, peca.bytes);
+                resolve(null);
+            });
+            app.assets.add(asset);
+            app.assets.load(asset);
+        });
+    }
+
+    // As copas de uma peça, em malha, para as árvores ao longe: com uma cópia
+    // do material da peça (a mesma fotografia), que só se pinta longe da
+    // câmara (ver `copasSoAoLonge`).
+    function trazerCopas(copa, peca, tentativa = 0) {
+        return new Promise((resolve) => {
+            const asset = new Asset('bairro-malha-' + copa.ficheiro, 'container', { url: PASTA + copa.ficheiro });
+            asset.on('progress', (veio) => chegou.set(copa.ficheiro, Math.min(veio, copa.bytes)));
+            asset.once('load', () => {
+                chegou.set(copa.ficheiro, copa.bytes);
+                const render = peca.findComponents('render')[0];
+                const daPeca = render && render.meshInstances[0] && render.meshInstances[0].material;
+                if (!daPeca) {
+                    resolve();
+                    return;
+                }
+                const material = daPeca.clone();
+                copasSoAoLonge(material, arvoresAte[0], arvoresAte[1]);
+                material.update();
+                const entidade = asset.resource.instantiateRenderEntity({ castShadows: false, receiveShadows: false });
+                entidade.findComponents('render').forEach((r) => {
+                    r.layers = [camada.id];
+                    r.meshInstances.forEach((mi) => { mi.material = material; });
+                });
+                raiz.addChild(entidade);
+                copasCarregadas.push(entidade);
+                resolve();
+            });
+            asset.once('error', (erro) => {
+                app.assets.remove(asset);
+                chegou.set(copa.ficheiro, 0);
+                if (tentativa + 1 < TENTATIVAS) {
+                    pausa(tentativa).then(() => trazerCopas(copa, peca, tentativa + 1)).then(resolve);
+                    return;
+                }
+                console.warn('Copas do bairro em malha que não chegaram:', copa.ficheiro, erro);
+                chegou.set(copa.ficheiro, copa.bytes);
                 resolve();
             });
             app.assets.add(asset);
