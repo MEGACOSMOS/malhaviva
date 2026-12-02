@@ -3316,6 +3316,151 @@
             pointer-events: none;
             z-index: 10;
         }
+
+        /* O nome das Definições só vai na barra da página inteira. */
+        #definicoes-menu > .titulo-da-pagina {
+            display: none;
+        }
+        @media (max-width: 640px), (hover: none) and (pointer: coarse) and (max-height: 520px) {
+            #definicoes-menu > .titulo-da-pagina {
+                display: flex;
+            }
+        }
+
+        /* ─── Os menus, no telemóvel, em página inteira ───
+           Num telemóvel (de pé, ou deitado e baixo) os menus que se
+           expandem — Idioma, Definições, Partilhar e o de desenvolvedor —
+           não abrem numa caixa ao lado do ícone: abrem como uma página que
+           cobre o ecrã todo, com o fundo do site. Em cima, uma barra da
+           altura do cabeçalho, com o nome do menu à esquerda e a cruz que
+           o fecha à direita, onde fica a cruz das páginas dos Controlos e
+           dos Créditos; a barra fica no sítio quando o resto corre. As
+           escolhas ficam maiores, para o dedo. Voltar atrás (o botão do
+           telemóvel) fecha a página (ver "Os menus em página inteira", no
+           fim da página). A mesma pergunta está em `menusEmPagina`. */
+        @media (max-width: 640px), (hover: none) and (pointer: coarse) and (max-height: 520px) {
+            #definicoes-menu, #dev-menu, #idioma-menu, #partilhar-menu {
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                z-index: 600;
+                width: auto !important;
+                min-width: 0 !important;
+                max-width: none !important;
+                height: auto !important;
+                max-height: none !important;
+                padding: 0 24px calc(40px + env(safe-area-inset-bottom)) !important;
+                background: #05050a;
+                box-shadow: none;
+                overflow-y: auto !important;
+                overscroll-behavior: contain;
+                -webkit-overflow-scrolling: touch;
+                /* Só a esbater: com uma transformação a cruz, fixa ao ecrã,
+                   ficava presa à página enquanto ela entrasse. */
+                transform: none !important;
+                transition: opacity 0.2s ease, visibility 0.2s;
+            }
+            #definicoes-menu::after, #dev-menu::after, #idioma-menu::after, #partilhar-menu::after {
+                display: none;
+            }
+
+            /* A barra de cima: o nome do menu. */
+            #definicoes-menu > .settings-title:first-of-type,
+            #dev-menu > .settings-title:first-of-type,
+            #idioma-menu > .settings-title:first-of-type,
+            #partilhar-menu > .settings-title:first-of-type {
+                position: sticky;
+                top: 0;
+                z-index: 5;
+                display: flex;
+                align-items: center;
+                box-sizing: border-box;
+                min-height: calc(64px + env(safe-area-inset-top));
+                margin: 0 -24px 28px !important;
+                padding: env(safe-area-inset-top) 72px 0 24px;
+                background: #05050a;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+                font-size: 1rem;
+                color: var(--color-text);
+            }
+
+            /* A cruz, no canto, à altura da do cabeçalho. */
+            #definicoes-menu > .menu-fechar,
+            #dev-menu > .menu-fechar,
+            #idioma-menu > .menu-fechar,
+            #partilhar-menu > .menu-fechar {
+                position: fixed;
+                top: calc(12px + env(safe-area-inset-top));
+                right: 16px;
+                z-index: 6;
+                width: 40px;
+                height: 40px;
+                color: #ffffff;
+            }
+            #definicoes-menu > .menu-fechar svg,
+            #dev-menu > .menu-fechar svg,
+            #idioma-menu > .menu-fechar svg,
+            #partilhar-menu > .menu-fechar svg {
+                width: 20px;
+                height: 20px;
+            }
+
+            /* Os títulos das partes que vêm a seguir, mais afastados. */
+            #definicoes-menu > .settings-title ~ .settings-title,
+            #dev-menu > .settings-title ~ .settings-title {
+                margin-top: 36px !important;
+            }
+            #definicoes-menu > .titulo-da-pagina + .settings-title {
+                margin-top: 0 !important;
+            }
+
+            /* As escolhas, do tamanho do dedo. */
+            #definicoes-menu .settings-options,
+            #dev-menu .settings-options,
+            #idioma-menu .settings-options {
+                gap: 6px;
+            }
+            #definicoes-menu .settings-radio,
+            #dev-menu .settings-radio,
+            #idioma-menu .settings-radio {
+                gap: 14px;
+                min-height: 44px;
+                font-size: 1rem;
+            }
+            #definicoes-menu .settings-radio input,
+            #dev-menu .settings-radio input,
+            #idioma-menu .settings-radio input {
+                width: 20px;
+                height: 20px;
+                flex-shrink: 0;
+            }
+            #definicoes-menu .settings-nota {
+                font-size: 0.85rem;
+            }
+
+            /* As redes do Partilhar, uma linha cada, de lado a lado. */
+            #partilhar-menu .partilha-opcao {
+                width: calc(100% + 48px);
+                margin: 0 -24px;
+                padding: 13px 24px;
+                font-size: 1rem;
+            }
+
+            /* O cabeçalho passa por cima de tudo enquanto um menu dele está
+               aberto (o aviso do arranque, o painel do percurso…); e, na
+               gaveta, a coluna dos ícones passa por cima do resto do
+               cabeçalho (o ecrã inteiro, o hambúrguer). */
+            #header:has(#definicoes-menu.open, #idioma-menu.open, #dev-menu.open) {
+                z-index: 600;
+            }
+        }
+        @media (max-width: 640px) {
+            #acoes-do-cabecalho:has(.open) {
+                z-index: 1;
+            }
+        }
     </style>
 </head>
 <body>
@@ -4364,6 +4509,9 @@
                         <line x1="19" y1="5" x2="5" y2="19"></line>
                     </svg>
                 </button>
+                <!-- O nome do menu, na barra de cima, só quando ele abre em
+                     página inteira (no telemóvel). -->
+                <div class="settings-title titulo-da-pagina" data-i18n="cab.definicoes">Definições</div>
                 <!-- O modo assinalado é o que está em uso. De origem foi o site
                      que o escolheu; carregar num deles passa a mandar. -->
                 <div class="settings-title" data-i18n="def.qualidade">Qualidade Gráfica</div>
@@ -6020,6 +6168,77 @@
     })();
     </script>
 
+    <script>
+    /**
+     * Os menus em página inteira.
+     *
+     * No telemóvel o Idioma, as Definições, o Partilhar (e o menu de
+     * desenvolvedor) abrem como uma página que cobre o ecrã (ver o fim dos
+     * estilos). Parece uma página, e por isso o botão de voltar atrás do
+     * telemóvel tem de a fechar, e não sair do site: ao abrir um, o
+     * histórico ganha um passo, que se tira quando ele fecha (pela cruz,
+     * ao escolher uma língua…). Voltar atrás com ele aberto fecha-o, e
+     * mais nada — o percurso ou o local marcado que estiver por baixo não
+     * dão por isso (este ouvinte vem antes dos deles e não os deixa ouvir).
+     */
+    (function () {
+        const pergunta = window.matchMedia('(max-width: 640px), (hover: none) and (pointer: coarse) and (max-height: 520px)');
+        window.menusEmPagina = pergunta;
+        const PASSO = 'malhaviva-menu';
+        const menus = ['definicoes-menu', 'idioma-menu', 'dev-menu', 'partilhar-menu']
+            .map((id) => document.getElementById(id)).filter(Boolean);
+        if (!menus.length || !window.history || !history.pushState) return;
+        const algumAberto = () => menus.find((m) => m.classList.contains('open'));
+        const passoNosso = () => !!(history.state && history.state[PASSO]);
+        // Recarregou-se a página com um menu aberto: o passo dele ficou,
+        // mas o menu já não está. Deixa de ser dele.
+        if (passoNosso()) history.replaceState(null, '', location.href);
+        let noHistorico = false;
+        // Os voltar atrás pedidos daqui, que não são para mais ninguém.
+        let porEngolir = 0;
+        const seguir = () => {
+            const aberto = algumAberto();
+            if (aberto && !noHistorico && pergunta.matches) {
+                history.pushState({ [PASSO]: true }, '', location.href);
+                noHistorico = true;
+            } else if (!aberto && noHistorico) {
+                noHistorico = false;
+                if (passoNosso()) {
+                    porEngolir++;
+                    history.back();
+                }
+            }
+        };
+        menus.forEach((m) => new MutationObserver(seguir).observe(m, { attributes: true, attributeFilter: ['class'] }));
+        window.addEventListener('popstate', (e) => {
+            if (porEngolir > 0) {
+                porEngolir--;
+                e.stopImmediatePropagation();
+                return;
+            }
+            if (noHistorico && !passoNosso()) {
+                // Voltou-se atrás com a página aberta: fecha, pela cruz dela.
+                noHistorico = false;
+                const aberto = algumAberto();
+                if (aberto) {
+                    const cruz = aberto.querySelector('.menu-fechar');
+                    if (cruz) cruz.click();
+                    else aberto.classList.remove('open');
+                }
+                e.stopImmediatePropagation();
+                return;
+            }
+            if (!noHistorico && passoNosso()) {
+                // Avançou-se para o passo de um menu que já fechou: não há
+                // nada para mostrar nele, volta-se para onde se estava.
+                e.stopImmediatePropagation();
+                porEngolir++;
+                history.back();
+            }
+        }, true);
+    })();
+    </script>
+
     <!-- Coordinates Info -->
     <div id="coordinates-info">
         <div class="coord-item"><span class="coord-label" title="Rato X">X</span> <span id="coord-x">0.00</span></div>
@@ -7113,6 +7332,8 @@
                 menu.style.maxHeight = '';
                 menu.style.overflowY = '';
                 if (!menu.classList.contains('open')) return;
+                // Em página inteira (no telemóvel) cabe sempre.
+                if (window.menusEmPagina && window.menusEmPagina.matches) return;
                 const casa = menu.offsetParent;
                 if (!casa) return;
                 const alturaDoEcra = window.visualViewport ? window.visualViewport.height : window.innerHeight;
@@ -7142,6 +7363,7 @@
                 }
             };
             const encaixarTodos = () => menusDaGaveta.forEach(encaixar);
+            if (window.menusEmPagina && window.menusEmPagina.addEventListener) window.menusEmPagina.addEventListener('change', encaixarTodos);
             menusDaGaveta.forEach((menu) => new MutationObserver(() => encaixar(menu))
                 .observe(menu, { attributes: true, attributeFilter: ['class'] }));
             window.addEventListener('resize', encaixarTodos);
