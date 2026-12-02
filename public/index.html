@@ -3317,6 +3317,24 @@
             z-index: 10;
         }
 
+        /* No telemóvel os menus abrem em página inteira, e não para um
+           lado: os ícones deles ficam sem o bico de seta, do tamanho dos
+           outros. */
+        @media (max-width: 640px), (hover: none) and (pointer: coarse) and (max-height: 520px) {
+            #header .seta-menu {
+                display: none;
+            }
+            #definicoes-btn, #dev-btn, #idioma-btn,
+            #acoes-do-cabecalho #definicoes-btn,
+            #acoes-do-cabecalho #dev-btn,
+            #acoes-do-cabecalho #idioma-btn {
+                width: 40px;
+                height: 40px;
+                padding: 0;
+                gap: 0;
+            }
+        }
+
         /* O nome das Definições só vai na barra da página inteira. */
         #definicoes-menu > .titulo-da-pagina {
             display: none;
