@@ -142,8 +142,6 @@ export function criarAfinadorDaDistancia(o) {
         get distancia() { return distancia; },
         get noMinimo() { return distancia <= minimo * 1.001; },
         get lento() { return lento; },
-        /** As imagens por segundo da última medição (0 se ainda não houve). */
-        get fps() { return ultimoFps; },
         get diagnostico() {
             return { distancia: Math.round(distancia), minimo, fps: Math.round(ultimoFps), lento, cheio: !!cheioDesde, diario: diario.slice() };
         }
