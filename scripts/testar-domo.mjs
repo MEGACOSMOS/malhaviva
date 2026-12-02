@@ -2,7 +2,9 @@
  * Prova do domo (o céu à volta do bairro) no Baixo, num Chrome à parte com a
  * placa gráfica a sério, como computador e como telemóvel (este com o
  * processador 4 vezes mais lento): diz o tamanho das faces do cubo, quanto
- * tempo levou a fazê-lo, e fotografa o horizonte.
+ * tempo levou a fazê-lo, se vem da fotografia assada (scripts/assar-domo.mjs)
+ * e se o céu tem fotografia, e fotografa o horizonte. Confere também o domo
+ * com os ajustes mexidos (da original) e no modo de poupança (pequeno).
  *
  *     bun scripts/testar-domo.mjs [http://localhost:8000] [--fotos=pasta]
  */
@@ -31,10 +33,18 @@ const processo = spawn(chrome, [
     '--no-first-run', '--no-default-browser-check', '--window-size=1300,900',
     'about:blank'
 ], { stdio: 'ignore' });
-process.on('exit', () => {
+// O perfil do Chrome à parte (dezenas a centenas de MB com o bairro) é
+// apagado antes de sair: o Chrome tem de fechar primeiro, e no Windows os
+// ficheiros dele ficam presos uns instantes.
+async function sair(codigo) {
     try { processo.kill(); } catch { /* já saiu */ }
-    setTimeout(() => { try { rmSync(perfil, { recursive: true, force: true }); } catch { /* ainda aberto */ } }, 1500);
-});
+    await new Promise((r) => { if (processo.exitCode !== null) r(); else { processo.once('exit', r); setTimeout(r, 4000); } });
+    for (let i = 0; i < 20; i++) {
+        try { rmSync(perfil, { recursive: true, force: true }); break; } catch { await new Promise((r) => setTimeout(r, 300)); }
+    }
+    process.exit(codigo);
+}
+process.on('uncaughtException', (e) => { console.error(e); sair(1); });
 
 let alvos;
 for (let i = 0; i < 60 && !alvos; i++) {
@@ -97,6 +107,17 @@ async function foto(nome) {
     writeFileSync(join(fotos, nome + '.jpg'), Buffer.from(r.result.data, 'base64'));
 }
 
+// O brilho médio do quarto de cima do ecrã (o céu), tirado de uma fotografia
+// do ecrã a sério (a imagem desenhada já não se lê depois de ir para o ecrã).
+async function brilhoDoCeu() {
+    await avaliar('window.desenho && window.desenho.acordar(); document.querySelector("pc-app").app.renderNextFrame = true; 1');
+    await dormir(1500);
+    const tamanho = JSON.parse(await avaliar('JSON.stringify([innerWidth, innerHeight])'));
+    const r = await enviar('Page.captureScreenshot', { format: 'jpeg', quality: 80, clip: { x: 0, y: tamanho[1] * 0.12, width: tamanho[0], height: tamanho[1] * 0.2, scale: 0.25 } });
+    return avaliar(`(async () => { const b = await (await fetch('data:image/jpeg;base64,${r.result.data}')).blob(); const m = await createImageBitmap(b); const c = new OffscreenCanvas(m.width, m.height); const x = c.getContext('2d'); x.drawImage(m, 0, 0); const p = x.getImageData(0, 0, m.width, m.height).data; let s = 0; for (let i = 0; i < p.length; i += 4) s += (p[i] + p[i + 1] + p[i + 2]) / 3; return Math.round(s / (p.length / 4)); })()`);
+}
+const pedidasDoCeu = async () => JSON.parse(await avaliar(`JSON.stringify(performance.getEntriesByType('resource').map((e) => new URL(e.name).pathname).filter((p) => p.startsWith('/ceu')))`));
+
 let tudoOk = true;
 const dizer = (ok, texto) => { if (!ok) tudoOk = false; console.log((ok ? 'ok   ' : 'MAL  ') + texto); };
 await enviar('Page.addScriptToEvaluateOnNewDocument', { source: espiao });
@@ -107,10 +128,38 @@ for (const telemovel of [false, true]) {
     const faces = await avaliar(`(() => { const s = document.querySelector('pc-app').app.scene.skybox; return s ? s.width : null; })()`);
     const longas = JSON.parse(await avaliar('JSON.stringify(window.__longas.slice().sort((a, b) => b - a).slice(0, 5))'));
     dizer(faces === 1024, `${aparelho}: faces do domo ${faces}; tarefas mais longas do arranque ${longas.join(', ')} ms`);
+    const pedidas = await pedidasDoCeu();
+    dizer(pedidas.includes('/ceu-domo.jpg') && !pedidas.includes('/ceu-olho-de-aguia.jpg'),
+        `${aparelho}: o domo vem da fotografia assada (${pedidas.join(', ')})`);
     // Rente ao chão, a olhar para o rio: o domo ocupa meio ecrã.
     await por(-144.27, 25, 129.01, 300, 40, -200);
     await foto(`${aparelho}-domo`);
+    // O céu tem de ter fotografia (e não ficar preto): o brilho médio do alto
+    // do ecrã, lido da própria imagem desenhada, no fim de uma imagem.
+    const brilho = await brilhoDoCeu();
+    dizer(brilho > 40, `${aparelho}: o céu tem fotografia (brilho médio lá em cima ${brilho} em 255)`);
 }
 await enviar('Emulation.setCPUThrottlingRate', { rate: 1 });
+
+// Com os ajustes mexidos no menu de desenvolvedor, o domo volta a ser feito da
+// fotografia original, tratada aqui; e volta à assada quando se repõem.
+await avaliar('window.ceu.afinarFotografia("saturacao", 0.6); 1');
+await dormir(4000);
+const pedidasAjustes = await pedidasDoCeu();
+const brilhoAjustes = await brilhoDoCeu();
+dizer(pedidasAjustes.includes('/ceu-olho-de-aguia.jpg') && brilhoAjustes > 40,
+    `com os ajustes mexidos o domo é feito da original (${pedidasAjustes.join(', ')}; brilho ${brilhoAjustes})`);
+await avaliar('window.ceu.reiniciarFotografia(); localStorage.removeItem("ceu-olho-de-aguia-v15"); 1');
+await dormir(3000);
+
+// Modo de poupança: a fotografia assada, em pequeno.
+await avaliar(`sessionStorage.setItem('poupanca', '1'); 1`);
+await enviar('Page.reload');
+await dormir(1500);
+await esperar(aberto, 240);
+await dormir(3000);
+const facesPoupanca = await avaliar(`(() => { const s = document.querySelector('pc-app').app.scene.skybox; return s ? s.width : null; })()`);
+dizer(facesPoupanca === 256 && await brilhoDoCeu() > 40, `modo de poupança: faces do domo ${facesPoupanca}, com fotografia`);
+await avaliar(`sessionStorage.removeItem('poupanca'); 1`);
 dizer(erros.length === 0, 'sem erros nem avisos na consola' + (erros.length ? ':\n     ' + erros.slice(0, 8).join('\n     ') : ''));
-process.exit(tudoOk ? 0 : 1);
+await sair(tudoOk ? 0 : 1);

@@ -33,10 +33,18 @@ const processo = spawn(chrome, [
     '--no-first-run', '--no-default-browser-check', '--window-size=1300,900',
     'about:blank'
 ], { stdio: 'ignore' });
-process.on('exit', () => {
+// O perfil do Chrome à parte (dezenas a centenas de MB com o bairro) é
+// apagado antes de sair: o Chrome tem de fechar primeiro, e no Windows os
+// ficheiros dele ficam presos uns instantes.
+async function sair(codigo) {
     try { processo.kill(); } catch { /* já saiu */ }
-    setTimeout(() => { try { rmSync(perfil, { recursive: true, force: true }); } catch { /* ainda aberto */ } }, 1500);
-});
+    await new Promise((r) => { if (processo.exitCode !== null) r(); else { processo.once('exit', r); setTimeout(r, 4000); } });
+    for (let i = 0; i < 20; i++) {
+        try { rmSync(perfil, { recursive: true, force: true }); break; } catch { await new Promise((r) => setTimeout(r, 300)); }
+    }
+    process.exit(codigo);
+}
+process.on('uncaughtException', (e) => { console.error(e); sair(1); });
 
 let alvos;
 for (let i = 0; i < 60 && !alvos; i++) {
@@ -124,4 +132,4 @@ for (const telemovel of [false, true]) {
 }
 dizer(erros.length === 0, 'sem erros nem avisos na consola' + (erros.length ? ':\n     ' + erros.slice(0, 8).join('\n     ') : ''));
 console.log(tudoOk ? '\nTudo certo.' : '\nHá coisas por acertar.');
-process.exit(tudoOk ? 0 : 1);
+await sair(tudoOk ? 0 : 1);

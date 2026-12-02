@@ -1,4 +1,6 @@
-import { EnvLighting, PIXELFORMAT_RGBA8, Quat, Texture, Vec3 } from 'playcanvas';
+import {
+    ADDRESS_CLAMP_TO_EDGE, PIXELFORMAT_RGBA8, Quat, TEXTURETYPE_RGBP, Texture, Vec3, reprojectTexture
+} from 'playcanvas';
 import { AJUSTES_PADRAO, LARGURA_FINAL, LARGURA_RAPIDA, tratarFotografia } from './ceu-fotografia.mjs?v=6';
 
 /**
@@ -38,6 +40,23 @@ import { AJUSTES_PADRAO, LARGURA_FINAL, LARGURA_RAPIDA, tratarFotografia } from 
 // servir para experimentar por cima — mas o que ele mostrar já é acerto
 // sobre acerto.
 const IMAGEM = '/ceu-olho-de-aguia.jpg';
+
+// A mesma fotografia já com o tratamento de fábrica (AJUSTES_PADRAO, e o
+// chão apagado) feito de uma vez, no guião scripts/assar-domo.mjs, com a
+// própria função do site. Com os ajustes de fábrica é esta que vai para o
+// domo, tal como vem: no telemóvel o tratamento ponto a ponto dos oito
+// milhões de pontos levava quase um segundo a cada visita, e o ficheiro é
+// um quarto do outro (o chão apagado não pesa nada). Só quando alguém mexe
+// nos ajustes, no menu de desenvolvedor, se volta à original.
+const IMAGEM_ASSADA = '/ceu-domo.jpg';
+
+// Quantas leituras da fotografia faz cada ponto do cubo ao ser feito. O
+// motor faz 1024 (uma grelha de 32 × 32 dentro de cada ponto), mas a
+// fotografia tem a mesma finura das faces de 1024 e a placa gráfica já tira
+// a média do que cai num ponto (os mipmaps): com uma leitura só o domo sai
+// igual (54,7 dB de diferença, medido em 2026-12-02) e a placa trabalha mil
+// vezes menos — num telemóvel eram segundos de placa presa no arranque.
+const LEITURAS_POR_PONTO = 1;
 
 // Tamanho de cada face do cubo, conforme o nível de qualidade. São seis
 // faces, por isso o custo em memória é seis vezes o quadrado destes
@@ -86,8 +105,9 @@ export function ligarCeu(app, opcoes) {
     const definicoes = Object.assign({}, PADRAO, lerGuardado());
     definicoes.ajustes = Object.assign({}, AJUSTES_PADRAO, definicoes.ajustes || {});
     let cubo = null;
-    let fotografia = null;
-    let aTrazer = null;
+    // As fotografias já trazidas (só a original fica guardada, para o editor;
+    // a assada larga-se mal o cubo está feito, que são 32 MB de memória).
+    const trazidas = new Map();
     let temporizador = null;
 
     /**
@@ -113,23 +133,80 @@ export function ligarCeu(app, opcoes) {
     }
 
     /**
-     * Traz a fotografia do servidor, uma vez só.
+     * Diz se os ajustes da fotografia são os de fábrica: os que a fotografia
+     * assada já traz.
      *
-     * @returns {Promise<HTMLImageElement|null>} A fotografia, ou nada.
+     * @returns {boolean} Verdadeiro se forem.
      */
-    function trazerFotografia() {
-        if (fotografia) return Promise.resolve(fotografia);
-        if (aTrazer) return aTrazer;
-        aTrazer = new Promise((resolve) => {
+    function ajustesDeFabrica() {
+        return Object.keys(AJUSTES_PADRAO).every((k) => Math.abs(definicoes.ajustes[k] - AJUSTES_PADRAO[k]) < 1e-6);
+    }
+
+    /**
+     * Traz uma fotografia do servidor, uma vez só enquanto for precisa.
+     *
+     * Vem como `ImageBitmap` quando o navegador sabe fazê-lo: descomprime-se
+     * fora do fio principal (a página não pára enquanto isso) e passa
+     * directamente para a placa gráfica. Senão, como imagem de sempre.
+     *
+     * @param {string} url - A fotografia.
+     * @returns {Promise<ImageBitmap|HTMLImageElement|null>} A fotografia, ou nada.
+     */
+    function trazerFotografia(url) {
+        if (trazidas.has(url)) return trazidas.get(url);
+        const comoImagem = () => new Promise((resolve) => {
             const imagem = new Image();
-            imagem.onload = () => { fotografia = imagem; resolve(imagem); };
-            imagem.onerror = () => {
-                console.warn('Céu: não foi possível trazer a fotografia.');
-                resolve(null);
+            imagem.onload = () => {
+                const pronta = imagem.decode ? imagem.decode().catch(() => {}) : Promise.resolve();
+                pronta.then(() => resolve(imagem));
             };
-            imagem.src = IMAGEM;
+            imagem.onerror = () => resolve(null);
+            imagem.src = url;
         });
-        return aTrazer;
+        const pedido = (typeof createImageBitmap === 'function'
+            ? fetch(url)
+                .then((r) => {
+                    if (!r.ok) throw new Error(url + ' ' + r.status);
+                    return r.blob();
+                })
+                .then((b) => createImageBitmap(b))
+                .catch(() => comoImagem())
+            : comoImagem()
+        ).then((imagem) => {
+            if (!imagem) {
+                console.warn('Céu: não foi possível trazer a fotografia.');
+                trazidas.delete(url);
+            }
+            return imagem;
+        });
+        trazidas.set(url, pedido);
+        return pedido;
+    }
+
+    /**
+     * Larga uma fotografia já trazida.
+     *
+     * @param {string} url - A fotografia.
+     */
+    function largarFotografia(url) {
+        const pedido = trazidas.get(url);
+        trazidas.delete(url);
+        if (pedido) pedido.then((imagem) => { if (imagem && imagem.close) imagem.close(); });
+    }
+
+    /**
+     * Copia uma fotografia para uma tela, noutra largura, sem lhe mexer.
+     *
+     * @param {ImageBitmap|HTMLImageElement} imagem - A fotografia.
+     * @param {number} largura - A largura da tela.
+     * @returns {HTMLCanvasElement} A tela.
+     */
+    function emTela(imagem, largura) {
+        const tela = document.createElement('canvas');
+        tela.width = largura;
+        tela.height = Math.round(largura / 2);
+        tela.getContext('2d').drawImage(imagem, 0, 0, tela.width, tela.height);
+        return tela;
     }
 
     /**
@@ -139,10 +216,18 @@ export function ligarCeu(app, opcoes) {
      * @returns {Promise<object|null>} O cubo do céu, ou nada se falhar.
      */
     async function construirCubo(largura) {
-        const imagem = await trazerFotografia();
+        const larguraPedida = largura || LARGURA_FINAL;
+        const assada = ajustesDeFabrica();
+        const url = assada ? IMAGEM_ASSADA : IMAGEM;
+        const imagem = await trazerFotografia(url);
         if (!imagem) return null;
         try {
-            const fonte = tratarFotografia(imagem, definicoes.ajustes, largura || LARGURA_FINAL);
+            // A assada vai tal como vem (na largura grande, sem tela nenhuma)
+            // ou só copiada para outra largura; a original é tratada aqui.
+            let fonte;
+            if (!assada) fonte = tratarFotografia(imagem, definicoes.ajustes, larguraPedida);
+            else if (imagem.width === larguraPedida && typeof ImageBitmap !== 'undefined' && imagem instanceof ImageBitmap) fonte = imagem;
+            else fonte = emTela(imagem, larguraPedida);
             // A textura tem de ser feita exactamente como o motor a fazia
             // quando carregava a fotografia sozinho. Parece detalhe, mas
             // não é: mexer na projecção ou nos mipmaps muda a maneira como
@@ -158,8 +243,26 @@ export function ligarCeu(app, opcoes) {
             plana.setSource(fonte);
 
             const faces = (opcoes && opcoes.faces) || TAMANHO_DAS_FACES[window.actualQuality] || TAMANHO_DAS_FACES.med;
-            const novo = EnvLighting.generateSkyboxCubemap(plana, faces);
+            // O mesmo cubo que o motor faz (`EnvLighting.generateSkyboxCubemap`),
+            // com menos leituras por ponto (ver `LEITURAS_POR_PONTO`).
+            const novo = new Texture(app.graphicsDevice, {
+                name: 'lighting-' + faces,
+                cubemap: true,
+                width: faces,
+                height: faces,
+                format: PIXELFORMAT_RGBA8,
+                type: TEXTURETYPE_RGBP,
+                addressU: ADDRESS_CLAMP_TO_EDGE,
+                addressV: ADDRESS_CLAMP_TO_EDGE,
+                mipmaps: false
+            });
+            reprojectTexture(plana, novo, { numSamples: LEITURAS_POR_PONTO });
             plana.destroy();
+            // A tela e a fotografia assada já não fazem falta: a memória
+            // delas volta ao aparelho já (sem isto, no iPhone, uma tela
+            // grande fica a contar até o navegador se lembrar dela).
+            if (fonte !== imagem && fonte.getContext) { fonte.width = 0; fonte.height = 0; }
+            if (assada) largarFotografia(url);
             if (cubo) cubo.destroy();
             cubo = novo;
             return cubo;
