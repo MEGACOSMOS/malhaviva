@@ -4419,13 +4419,24 @@
                 </div>
             </div>
 
-        <!-- A ordem dos ícones segue a visita: primeiro preparar-se
-             (a língua em que se lê tudo o resto, como se anda, a
-             qualidade e o que se vê), depois quem fez o projecto e o
-             código dele. No fim, fora da gaveta, as maneiras de ver: os
-             óculos e o ecrã inteiro. No telemóvel a coluna da gaveta tem
-             a mesma ordem, de cima para baixo, com os óculos logo a seguir
-             às definições (ver arrumarOsOculos). -->
+        <!-- Quatro setas a apontar para fora, ligadas por uma cruz ao
+             meio, como o cursor de mover do Windows: é o ícone dos
+             controlos. As pontas são cheias, para se verem bem mesmo em
+             pequeno. -->
+        <a href="/controlos.html" id="help-btn" class="adaptavel" title="Controlos" data-i18n-title="cab.controlos">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <g fill="currentColor" stroke="none">
+                        <polygon points="12 1, 16 5.5, 8 5.5"></polygon>
+                        <polygon points="12 23, 16 18.5, 8 18.5"></polygon>
+                        <polygon points="1 12, 5.5 8, 5.5 16"></polygon>
+                        <polygon points="23 12, 18.5 8, 18.5 16"></polygon>
+                    </g>
+                </svg>
+                <span class="rotulo-icone" aria-hidden="true" data-i18n="cab.controlos">Controlos</span>
+            </a>
+            
         <div class="settings">
             <button id="idioma-btn" class="adaptavel" title="Idioma" data-i18n-title="cab.idioma">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none">
@@ -4463,23 +4474,42 @@
             </div>
         </div>
 
-        <!-- Quatro setas a apontar para fora, ligadas por uma cruz ao
-             meio, como o cursor de mover do Windows: é o ícone dos
-             controlos. As pontas são cheias, para se verem bem mesmo em
-             pequeno. -->
-        <a href="/controlos.html" id="help-btn" class="adaptavel" title="Controlos" data-i18n-title="cab.controlos">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
-                    <line x1="12" y1="5" x2="12" y2="19"></line>
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                    <g fill="currentColor" stroke="none">
-                        <polygon points="12 1, 16 5.5, 8 5.5"></polygon>
-                        <polygon points="12 23, 16 18.5, 8 18.5"></polygon>
-                        <polygon points="1 12, 5.5 8, 5.5 16"></polygon>
-                        <polygon points="23 12, 18.5 8, 18.5 16"></polygon>
-                    </g>
-                </svg>
-                <span class="rotulo-icone" aria-hidden="true" data-i18n="cab.controlos">Controlos</span>
-            </a>
+        <!-- Os créditos: uma claquete aberta, com o braço na inclinação
+             das diagonais do site. As riscas são cheias, no braço e no
+             topo da claquete, para se lerem mesmo em pequeno.
+             Fica à esquerda das definições; quando há óculos de VR, passa
+             para a direita do ícone deles (ver arrumarOsOculos). -->
+        <a href="/creditos.html" id="creditos-btn" class="adaptavel" aria-label="Créditos" title="Créditos" data-i18n-aria="cab.creditos" data-i18n-title="cab.creditos">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                <polygon points="3 10.5, 20.39 5.86, 19.28 1.7, 1.89 6.35"></polygon>
+                <rect x="3" y="10.5" width="18" height="10.5"></rect>
+                <line x1="3" y1="14.5" x2="21" y2="14.5"></line>
+                <g fill="currentColor" stroke="none">
+                    <polygon points="7.35 9.34, 10.25 8.57, 7.59 4.82, 4.69 5.6"></polygon>
+                    <polygon points="13.14 7.79, 16.04 7.02, 13.39 3.28, 10.49 4.05"></polygon>
+                    <polygon points="18.94 6.24, 20.39 5.86, 17.74 2.11, 16.29 2.5"></polygon>
+                    <polygon points="7 10.5, 10 10.5, 8.5 14.5, 5.5 14.5"></polygon>
+                    <polygon points="13 10.5, 16 10.5, 14.5 14.5, 11.5 14.5"></polygon>
+                    <polygon points="19 10.5, 21 10.5, 21 13.17, 20.5 14.5, 17.5 14.5"></polygon>
+                </g>
+            </svg>
+            <span class="rotulo-icone" aria-hidden="true" data-i18n="cab.creditos">Créditos</span>
+        </a>
+
+        <!-- O código do site no GitHub: o gato-polvo, entre os
+             créditos e as definições, só em contorno e no mesmo traço dos outros
+             ícones. O desenho está a 94 % e centrado, para ocupar a
+             mesma altura (1 a 23) que os Controlos e o Partilhar: à
+             escala 1 ficava o mais alto de todos, descentrado, e com
+             a ponta das orelhas cortada. O traço compensa a escala e
+             fica nos mesmos 2. Abre noutro separador para não largar
+             o bairro. -->
+        <a href="https://github.com/MEGACOSMOS/malhaviva" id="github-btn" class="adaptavel" target="_blank" rel="noopener" aria-label="Código no GitHub" title="Código no GitHub" data-i18n-aria="cab.github" data-i18n-title="cab.github">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                <path transform="translate(12 12) scale(0.94) translate(-11.65 -11.45)" stroke-width="2.128" d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+            </svg>
+            <span class="rotulo-icone" aria-hidden="true">GitHub</span>
+        </a>
 
         <div class="settings">
             <button id="definicoes-btn" class="adaptavel" title="Definições" data-i18n-title="cab.definicoes">
@@ -4545,43 +4575,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- Os créditos: uma claquete aberta, com o braço na inclinação
-             das diagonais do site. As riscas são cheias, no braço e no
-             topo da claquete, para se lerem mesmo em pequeno.
-             Fica a seguir às definições (no telemóvel, a seguir aos
-             óculos, quando os há). -->
-        <a href="/creditos.html" id="creditos-btn" class="adaptavel" aria-label="Créditos" title="Créditos" data-i18n-aria="cab.creditos" data-i18n-title="cab.creditos">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
-                <polygon points="3 10.5, 20.39 5.86, 19.28 1.7, 1.89 6.35"></polygon>
-                <rect x="3" y="10.5" width="18" height="10.5"></rect>
-                <line x1="3" y1="14.5" x2="21" y2="14.5"></line>
-                <g fill="currentColor" stroke="none">
-                    <polygon points="7.35 9.34, 10.25 8.57, 7.59 4.82, 4.69 5.6"></polygon>
-                    <polygon points="13.14 7.79, 16.04 7.02, 13.39 3.28, 10.49 4.05"></polygon>
-                    <polygon points="18.94 6.24, 20.39 5.86, 17.74 2.11, 16.29 2.5"></polygon>
-                    <polygon points="7 10.5, 10 10.5, 8.5 14.5, 5.5 14.5"></polygon>
-                    <polygon points="13 10.5, 16 10.5, 14.5 14.5, 11.5 14.5"></polygon>
-                    <polygon points="19 10.5, 21 10.5, 21 13.17, 20.5 14.5, 17.5 14.5"></polygon>
-                </g>
-            </svg>
-            <span class="rotulo-icone" aria-hidden="true" data-i18n="cab.creditos">Créditos</span>
-        </a>
-
-        <!-- O código do site no GitHub: o gato-polvo, logo a seguir aos
-             créditos e o último da gaveta, só em contorno e no mesmo traço
-             dos outros ícones. O desenho está a 94 % e centrado, para ocupar a
-             mesma altura (1 a 23) que os Controlos e o Partilhar: à
-             escala 1 ficava o mais alto de todos, descentrado, e com
-             a ponta das orelhas cortada. O traço compensa a escala e
-             fica nos mesmos 2. Abre noutro separador para não largar
-             o bairro. -->
-        <a href="https://github.com/MEGACOSMOS/malhaviva" id="github-btn" class="adaptavel" target="_blank" rel="noopener" aria-label="Código no GitHub" title="Código no GitHub" data-i18n-aria="cab.github" data-i18n-title="cab.github">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
-                <path transform="translate(12 12) scale(0.94) translate(-11.65 -11.45)" stroke-width="2.128" d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
-            </svg>
-            <span class="rotulo-icone" aria-hidden="true">GitHub</span>
-        </a>
 
         </div>
 
@@ -7238,8 +7231,7 @@
         const headerEl = document.getElementById('header');
         const gaveta = document.getElementById('acoes-do-cabecalho');
 
-        // No telemóvel o ícone dos óculos vive na gaveta, logo a seguir às
-        // definições (antes dos créditos e do GitHub, que fecham a coluna);
+        // No telemóvel o ícone dos óculos vive na gaveta, ao pé dos outros;
         // no computador fica no cabeçalho, ao lado do ecrã inteiro.
         (function arrumarOsOculos() {
             const oculos = document.getElementById('vr-btn');
@@ -7248,15 +7240,29 @@
             const casaDasDefinicoes = definicoesBtn && definicoesBtn.closest('.settings');
             if (!oculos || !ladoDireito || !casaDasDefinicoes) return;
             const gavetaExiste = window.matchMedia('(max-width: 640px)');
+            const creditos = document.getElementById('creditos-btn');
             const arrumar = () => {
                 if (gavetaExiste.matches) {
-                    if (casaDasDefinicoes.nextElementSibling !== oculos) casaDasDefinicoes.after(oculos);
+                    if (oculos.parentNode !== gaveta) gaveta.insertBefore(oculos, casaDasDefinicoes);
                 } else if (oculos.parentNode === gaveta) {
                     ladoDireito.insertBefore(oculos, ecraInteiro);
                 }
+                // Os créditos: logo à direita dos óculos, quando os há; se
+                // não, à esquerda das definições.
+                if (creditos) {
+                    if (oculos.style.display !== 'none') oculos.after(creditos);
+                    else gaveta.insertBefore(creditos, casaDasDefinicoes);
+                }
+                // O GitHub vai sempre logo a seguir aos créditos, entre eles
+                // e as definições.
+                const github = document.getElementById('github-btn');
+                if (creditos && github) creditos.after(github);
             };
             arrumar();
             if (gavetaExiste.addEventListener) gavetaExiste.addEventListener('change', arrumar);
+            // O botão dos óculos só aparece mais tarde, quando se sabe que
+            // há óculos: nessa altura os créditos mudam de sítio.
+            new MutationObserver(arrumar).observe(oculos, { attributes: true, attributeFilter: ['style'] });
         })();
 
         // Os nomes por baixo dos ícones do cabeçalho não se podem tocar.
