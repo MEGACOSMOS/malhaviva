@@ -6,7 +6,9 @@
  * e se o céu tem fotografia, e fotografa o horizonte. Confere também o domo
  * com os ajustes mexidos (da original) e no modo de poupança (pequeno).
  *
- *     bun scripts/testar-domo.mjs [http://localhost:8000] [--fotos=pasta]
+ *     bun scripts/testar-domo.mjs [http://localhost:8000] [--fotos=pasta] [--modo=low|med|high]
+ *
+ * Por omissão no Baixo; `--modo` escolhe outro nível de qualidade.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,6 +18,8 @@ import { join } from 'node:path';
 const args = process.argv.slice(2);
 const origem = (args.find((a) => a.startsWith('http')) || 'http://localhost:8000').replace(/\/$/, '');
 const fotos = (args.find((a) => a.startsWith('--fotos=')) || '').slice(8);
+const modo = (args.find((a) => a.startsWith('--modo=')) || '--modo=low').slice(7);
+const FACES = { low: 1024, med: 512, high: 1024 };
 if (fotos) mkdirSync(fotos, { recursive: true });
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const chrome = [
@@ -80,7 +84,7 @@ async function esperar(expressao, segundos) {
 }
 const aberto = `(() => { const o = document.getElementById('loading-overlay'); return !!o && o.classList.contains('hidden') && !!document.querySelector('pc-app')?.app; })()`;
 // As tarefas longas do arranque (o domo é trabalhado de uma vez, no processador).
-const espiao = `window.__longas = []; try { new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__longas.push(Math.round(e.duration)))).observe({ type: 'longtask', buffered: true }); } catch (e) {}`;
+const espiao = `try { performance.setResourceTimingBufferSize(100000); } catch (e) {} window.__longas = []; try { new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__longas.push(Math.round(e.duration)))).observe({ type: 'longtask', buffered: true }); } catch (e) {}`;
 async function abrir(telemovel) {
     await enviar('Emulation.setDeviceMetricsOverride', telemovel
         ? { width: 412, height: 860, deviceScaleFactor: 2, mobile: true }
@@ -93,7 +97,7 @@ async function abrir(telemovel) {
     await enviar('Emulation.setCPUThrottlingRate', { rate: telemovel ? 4 : 1 });
     await enviar('Page.navigate', { url: origem + '/creditos' });
     await dormir(1200);
-    await avaliar(`localStorage.setItem('instrucoes', 'vistas'); localStorage.setItem('quality', 'low'); 1`);
+    await avaliar(`localStorage.setItem('instrucoes', 'vistas'); localStorage.setItem('quality', '${modo}'); 1`);
     await enviar('Page.navigate', { url: origem + '/' });
     await dormir(1500);
     return esperar(aberto, 240);
@@ -123,11 +127,12 @@ const dizer = (ok, texto) => { if (!ok) tudoOk = false; console.log((ok ? 'ok   
 await enviar('Page.addScriptToEvaluateOnNewDocument', { source: espiao });
 for (const telemovel of [false, true]) {
     const aparelho = telemovel ? 'telemovel' : 'computador';
-    dizer(await abrir(telemovel), `${aparelho}: Baixo aberto`);
+    dizer(await abrir(telemovel), `${aparelho}: site aberto`);
     await dormir(3000);
     const faces = await avaliar(`(() => { const s = document.querySelector('pc-app').app.scene.skybox; return s ? s.width : null; })()`);
     const longas = JSON.parse(await avaliar('JSON.stringify(window.__longas.slice().sort((a, b) => b - a).slice(0, 5))'));
-    dizer(faces === 1024, `${aparelho}: faces do domo ${faces}; tarefas mais longas do arranque ${longas.join(', ')} ms`);
+    dizer(await avaliar('window.actualQuality') === modo, `${aparelho}: está no modo ${modo}`);
+    dizer(faces === FACES[modo], `${aparelho}: faces do domo ${faces}; tarefas mais longas do arranque ${longas.join(', ')} ms`);
     const pedidas = await pedidasDoCeu();
     dizer(pedidas.includes('/ceu-domo.jpg') && !pedidas.includes('/ceu-olho-de-aguia.jpg'),
         `${aparelho}: o domo vem da fotografia assada (${pedidas.join(', ')})`);
@@ -143,12 +148,15 @@ await enviar('Emulation.setCPUThrottlingRate', { rate: 1 });
 
 // Com os ajustes mexidos no menu de desenvolvedor, o domo volta a ser feito da
 // fotografia original, tratada aqui; e volta à assada quando se repõem.
-await avaliar('window.ceu.afinarFotografia("saturacao", 0.6); 1');
-await dormir(4000);
+await avaliar('window.__cuboAntes = document.querySelector("pc-app").app.scene.skybox; window.ceu.afinarFotografia("saturacao", 0.6); 1');
+// No Alto o bairro está a descarregar ao mesmo tempo: pode demorar.
+await esperar(`performance.getEntriesByType('resource').some((e) => e.name.includes('/ceu-olho-de-aguia.jpg'))`, 30);
+await dormir(2000);
 const pedidasAjustes = await pedidasDoCeu();
+const refeito = await avaliar('(() => { const s = document.querySelector("pc-app").app.scene.skybox; return !!s && s !== window.__cuboAntes; })()');
 const brilhoAjustes = await brilhoDoCeu();
-dizer(pedidasAjustes.includes('/ceu-olho-de-aguia.jpg') && brilhoAjustes > 40,
-    `com os ajustes mexidos o domo é feito da original (${pedidasAjustes.join(', ')}; brilho ${brilhoAjustes})`);
+dizer(pedidasAjustes.includes('/ceu-olho-de-aguia.jpg') && refeito && brilhoAjustes > 40,
+    `com os ajustes mexidos o domo é refeito${refeito ? '' : ' (NÃO)'} da original (${pedidasAjustes.join(', ')}; brilho ${brilhoAjustes})`);
 await avaliar('window.ceu.reiniciarFotografia(); localStorage.removeItem("ceu-olho-de-aguia-v15"); 1');
 await dormir(3000);
 
