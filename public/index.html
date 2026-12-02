@@ -91,10 +91,22 @@
                 return;
             }
             if (anterior.fase === 'bairro' && idade < 5 * 60 * 1000 && vistoAntes >= PACIENCIA_BAIRRO) {
-                // Escolhida à mão, continua a ser à mão: só desce um modo.
+                // Escolhida à mão, continua a ser à mão: desce um modo, mas só
+                // por uns dias — a escolha fica guardada, e volta depois disso
+                // (ver `qualidade-baixada`, em `qualidade`, mais abaixo; as
+                // contas são as mesmas). Antes a escolha era reescrita para
+                // sempre, e um computador potente que encravasse uma vez
+                // ficava no Médio para o resto da vida.
+                var MODOS = ['low', 'med', 'high'];
                 var escolhida = ler('quality');
-                if (escolhida === 'high' || escolhida === 'max') escrever('quality', 'med');
-                else if (escolhida === 'med') escrever('quality', 'low');
+                var k = MODOS.indexOf(escolhida === 'max' ? 'high' : escolhida);
+                var baixada = null;
+                try { baixada = JSON.parse(ler('qualidade-baixada') || 'null'); } catch (e) { baixada = null; }
+                if (baixada && MODOS.indexOf(baixada.modo) >= 0 && typeof baixada.quando === 'number' &&
+                    agora - baixada.quando < 3 * 24 * 60 * 60 * 1000) {
+                    k = Math.min(k, MODOS.indexOf(baixada.modo));
+                }
+                if (k > 0) escrever('qualidade-baixada', JSON.stringify({ modo: MODOS[k - 1], quando: agora }));
             }
         }
         if (acabadoDeReparar && window.history.replaceState) {
@@ -3655,13 +3667,15 @@
      * excepção é a placa gráfica desistir: aí desce-se um modo, que é melhor
      * do que um ecrã preto — ver `placaGrafica`.)
      *
-     * Guardam-se duas coisas no navegador:
+     * Guardam-se três coisas no navegador:
      *  - `quality`: o modo escolhido por quem visita; sem ele, é o site que
      *    escolhe. (Havia também `auto` e `max`, de quando existiam os modos
      *    Automático e Máximo: o primeiro lê-se como escolha automática, o
      *    segundo como Alto.)
      *  - `qualidade-medida`: o modo em que o site pôs este aparelho, e as
      *    vezes em que teve de descer de cada um.
+     *  - `qualidade-baixada`: o modo a que o site baixou, por uns dias, o
+     *    escolhido por quem visita, quando a placa gráfica desistiu nele.
      *
      * Vive aqui, no princípio da página, porque o modo tem de estar decidido
      * antes de o motor nascer, e porque a placa gráfica pode desistir antes
@@ -3704,18 +3718,51 @@
             });
         };
 
+        // O modo a que o site baixou a escolha de quem visita, por a placa
+        // gráfica ter desistido ou o bairro não ter chegado (ver
+        // `placaGrafica` e o guarda do arranque, no princípio da página), se
+        // ainda estiver dentro dos dias em que vale. `null` se não houver.
+        var baixada = function () {
+            var b = null;
+            try { b = JSON.parse(ler('qualidade-baixada') || 'null'); } catch (e) { b = null; }
+            if (!b || MODOS.indexOf(b.modo) < 0 || typeof b.quando !== 'number') return null;
+            var idade = Date.now() - b.quando;
+            return idade >= 0 && idade < MEMORIA_DAS_QUEDAS ? b.modo : null;
+        };
+
         var qualidade = {
             MODOS: MODOS,
 
-            /** O modo escolhido por quem visita; `null` se escolhe o site. */
+            /**
+             * O modo escolhido por quem visita; `null` se escolhe o site. Se o
+             * site o teve de baixar há pouco (ver `baixar`), é o baixado.
+             */
             escolhida: function () {
                 var q = ler('quality');
                 if (q === 'max') q = 'high';
-                return MODOS.indexOf(q) >= 0 ? q : null;
+                if (MODOS.indexOf(q) < 0) return null;
+                var b = baixada();
+                return b && MODOS.indexOf(b) < MODOS.indexOf(q) ? b : q;
             },
 
-            /** Guarda a escolha de quem visita. */
-            escolher: function (modo) { guardar('quality', modo); },
+            /** Guarda a escolha de quem visita (e esquece o que o site baixou). */
+            escolher: function (modo) {
+                guardar('quality', modo);
+                guardar('qualidade-baixada', null);
+            },
+
+            /**
+             * Baixa a escolha de quem visita para um modo mais leve, por uns
+             * dias (MEMORIA_DAS_QUEDAS), quando o aparelho não aguentou. A
+             * escolha fica guardada, e ao fim desses dias volta-se a ela.
+             * Antes era reescrita para sempre: um computador potente cuja
+             * placa gráfica tivesse um soluço — um controlador novo, o
+             * computador a acordar, um ecrã ligado de repente — ficava no
+             * Médio para o resto da vida, sem ninguém o ter pedido.
+             */
+            baixar: function (modo) {
+                guardar('qualidade-baixada', JSON.stringify({ modo: modo, quando: Date.now() }));
+            },
 
             /**
              * Os aparelhos que ficam sempre no Baixo quando é o site a
@@ -3796,8 +3843,9 @@
      *
      * Desce-se um degrau de cada vez, a recarregar a página:
      *  1. do Alto para o Médio, e do Médio para o Baixo. Se o modo tinha
-     *     sido escolhido à mão, continua a ser à mão, um abaixo; se não, o
-     *     site fica a saber que aquele não cabe neste aparelho;
+     *     sido escolhido à mão, fica um abaixo durante uns dias, e depois
+     *     volta ao escolhido (ver `qualidade.baixar`); se não, o site fica a
+     *     saber que aquele não cabe neste aparelho;
      *  2. já no Baixo, o modo de poupança, a pedir muito menos ao aparelho;
      *  3. se já se estava em poupança e mesmo assim não deu, diz-se com
      *     todas as letras, com um botão para tentar de novo — e a porta do
@@ -3906,7 +3954,7 @@
             // seguinte.
             if (!q.persiste()) return false;
             if (q.escolhida()) {
-                q.escolher(novo);
+                q.baixar(novo);
             } else {
                 if (k > 0) q.registarQueda(modo, 2);
                 q.guardarMedido(novo);
@@ -6434,7 +6482,7 @@
         import { medirACargaDoBairro } from './carga-do-bairro.mjs?v=4';
         import { criarAfinadorDeFluidez, construirEscada } from './fluidez.mjs?v=2';
         import { criarEscolhaDeModo } from './escolha-de-qualidade.mjs?v=5';
-        import { criarAfinadorDaDistancia } from './distancia-pela-fluidez.mjs?v=1';
+        import { criarAfinadorDaDistancia } from './distancia-pela-fluidez.mjs?v=2';
         import { criarModoVR } from './vr.mjs?v=16';
         import { ligarCeu } from './ceu.mjs?v=16';
         import { ligarEdificios } from './edificios.mjs?v=7';
@@ -6940,6 +6988,33 @@
         let escolhaDoModo = null;
         let afinadorDaDensidade = null;
 
+        // A prova do princípio da visita.
+        //
+        // A escolha automática só aprende com imagens desenhadas, e com a
+        // câmara parada o bairro deixa de se desenhar (ver
+        // desenho-quando-preciso.mjs). Quem abria o site num computador
+        // potente e ficava a olhar, ou andava aos bocadinhos, ficava no Médio
+        // a visita toda: medido numa RTX 3080, quase três minutos parado sem
+        // uma única medição. Por isso, enquanto ainda houver um modo acima
+        // para onde subir, o bairro desenha-se mesmo parado durante os
+        // primeiros PROVA milissegundos da visita à vista — o bastante para a
+        // escolha chegar ao Alto num aparelho que aguente. Num aparelho que
+        // não tem folga para isso (menos de PROVA_FOLGA imagens por segundo),
+        // a prova acaba logo: não há nada a provar.
+        const PROVA = 45000;
+        const PROVA_FOLGA = 40;
+        let provaGasta = 0;
+        function aProvar() {
+            if (!automatica || !escolhaDoModo || modo === 'high' || provaGasta >= PROVA) return false;
+            if (qualidade.soBaixo() || qualidade.postoDeParte('high')) return false;
+            const a = afinadorDaDistancia;
+            if (a && (a.lento || (a.fps > 0 && a.fps < PROVA_FOLGA))) {
+                provaGasta = PROVA;
+                return false;
+            }
+            return true;
+        }
+
         /**
          * Mede o tempo de cada imagem, e faz duas coisas com ele:
          *
@@ -7044,8 +7119,12 @@
 
             // Deixa o bairro assentar antes de começar a medir.
             const ARRANQUE = 2000;
+            let antes = 0;
             const contar = (agora) => {
                 requestAnimationFrame(contar);
+                // O tempo à vista gasto da prova do princípio (ver `aProvar`).
+                if (antes && !document.hidden) provaGasta += Math.min(agora - antes, 100);
+                antes = agora;
                 if (automatica) escolhaDoModo.quadro(agora);
                 if (modo === 'low') densidade.quadro(agora);
                 else if (afinadorDaDistancia && !aMudar) afinadorDaDistancia.quadro(agora);
@@ -8216,6 +8295,8 @@
                     const corpo = document.body.classList;
                     if (corpo.contains('a-navegar') || corpo.contains('com-local')) return true;
                     if (window.lodFoco && window.lodFoco.reavaliarEm) return true;
+                    // A escolha automática ainda a provar se cabe um modo acima.
+                    if (aProvar()) return true;
                     const malha = window.bairroMalha && window.bairroMalha.medir ? window.bairroMalha.medir() : 1;
                     if (malha !== null && malha < 1) return true;
                     return !bairroAssente(app);
