@@ -37,6 +37,7 @@ para `scripts/yunet.onnx`.
 """
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -88,8 +89,14 @@ def lista_dos_videos():
 
 
 def endereco(base, nome):
-    from urllib.parse import quote
-    return base + quote("%s_%s.mp4" % (nome, RESOLUCAO))
+    """O endereço da versão leve de uma rota, tal como o site o calcula
+    (`enderecoDe` em public/videos.mjs): as versões podem estar numa pasta
+    própria da nuvem, e assim não há duas contas a dizer coisas diferentes."""
+    codigo = ('import { enderecoDe } from "./public/videos.mjs";'
+              'console.log(enderecoDe(process.env.NOME, process.env.RESOLUCAO));')
+    r = subprocess.run(["bun", "-e", codigo], cwd=RAIZ, capture_output=True, text=True, check=True,
+                       env=dict(os.environ, NOME=nome, RESOLUCAO=RESOLUCAO))
+    return r.stdout.strip()
 
 
 # ---- A janela para dentro da fotografia a dar a volta toda ---------------

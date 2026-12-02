@@ -9,6 +9,21 @@
 
 const BASE = 'https://pub-0a409b596f304409941ca1f88f3b593b.r2.dev/';
 
+// As versões de quase todos os vídeos foram refeitas em Novembro de 2026,
+// com uma imagem-chave a cada 2 segundos e o índice no princípio do
+// ficheiro, para a troca de qualidade se fazer num instante (ver
+// `qualidade-video.mjs`). Estão numa pasta própria da nuvem, ao lado das
+// antigas, e não no lugar delas: a nuvem não avisa os navegadores de que um
+// ficheiro mudou, e quem tivesse guardado bocados de uma versão antiga podia
+// juntá-los aos da nova e ficar com o filme estragado a meio. Com outro
+// endereço, isso não pode acontecer. A Luna e a Helena já tinham sido
+// feitas assim e ficaram onde estavam; os originais também.
+const PASTA_DAS_VERSOES = 'versoes-2026-11/';
+const NA_PASTA_DAS_VERSOES = [
+    'Dulce', 'Sofia', 'Frei', 'Edson', 'Edmilson', 'Carlos',
+    'Esvarena - 360 - A', 'Esvarena - 360 - B', 'Esvarena - 360 - C'
+];
+
 // As versões feitas a partir do original, da mais nítida para a mais leve.
 // É por esta ordem que aparecem no menu, logo a seguir ao original.
 export const RESOLUCOES = ['1440p', '1080p', '720p', '480p'];
@@ -73,15 +88,18 @@ export function alturaDe(nome, resolucao) {
 }
 
 // Quantos megabits por segundo é preciso conseguir descarregar para cada
-// versão correr sem parar — os das versões mais pesadas de cada tipo, que
-// são as feitas mais recentemente (a Luna, a Helena, a rota A). As rotas
-// pesam bastante mais porque a imagem cobre tudo à volta.
+// versão correr sem parar — os da Luna, da Helena e da rota A, que eram as
+// versões mais pesadas quando esta tabela se fez. As rotas pesam bastante
+// mais porque a imagem cobre tudo à volta.
 //
 // Isto é só a primeira ideia, para a escolha do primeiro instante: logo a
 // seguir, o player pergunta à nuvem o tamanho de cada ficheiro e passa a
 // contar com o peso verdadeiro de cada um (ver `qualidade-video.mjs`). E
-// os ficheiros não pesam todos o mesmo: o 1440p da Dulce pesa 3,3 Mbps, o do
-// Edson 11,3.
+// os ficheiros não pesam todos o mesmo: o 1440p da Dulce pesa 4,2 Mbps, o do
+// Edson 14,9. Os testemunhos refeitos em Novembro de 2026 pesam mais do que
+// os de antes (uma imagem-chave a cada 2 segundos custa muito numa
+// entrevista quase parada, e manteve-se a nitidez de antes): o 1080p da
+// Sofia, o mais pesado, passou de 1,6 para 2,6 Mbps.
 const DEBITOS = {
     entrevista: { '480p': 0.4, '720p': 0.85, '1080p': 1.95, '1440p': 8.2, original: 48 },
     rota360: { '480p': 0.85, '720p': 2.3, '1080p': 6.6, '1440p': 18.9, original: 46 }
@@ -104,13 +122,10 @@ export function debitoDe(nome, resolucao) {
 // no menu nem são escolhidas sozinhas — assim ninguém apanha uma
 // qualidade que depois não abre ou que acaba a meio.
 //
-// As versões 1440p e 720p da rota C saíram da conversão cortadas aos
-// 2:08 (a rota tem 4:54): o player mostrava essa duração mais curta
-// quando começava por uma delas, e o filme acabava aí. Ficam de fora até
-// serem convertidas de novo a partir do original e carregadas.
-const POR_CARREGAR = {
-    'Esvarena - 360 - C': ['1440p', '720p']
-};
+// (As versões 1440p e 720p da rota C, que tinham saído da conversão
+// cortadas aos 2:08, estiveram aqui até serem refeitas inteiras a partir do
+// original, em Novembro de 2026.)
+const POR_CARREGAR = {};
 
 /**
  * As resoluções que existem mesmo de um vídeo.
@@ -133,7 +148,8 @@ export function resolucoesDe(nome) {
 export function enderecoDe(nome, resolucao) {
     const original = resolucao === rotuloOriginal(nome);
     const ficheiro = original ? `${nome}.mp4` : `${nome}_${resolucao}.mp4`;
-    return BASE + encodeURIComponent(ficheiro);
+    const pasta = !original && NA_PASTA_DAS_VERSOES.includes(nome) ? PASTA_DAS_VERSOES : '';
+    return BASE + pasta + encodeURIComponent(ficheiro);
 }
 
 // Para onde cada rota olha ao começar — a volta (yaw) e a inclinação
