@@ -1,4 +1,6 @@
-import { EnvLighting, PIXELFORMAT_RGBA8, Quat, Texture, Vec3 } from 'playcanvas';
+import {
+    ADDRESS_CLAMP_TO_EDGE, EnvLighting, PIXELFORMAT_RGBA8, Quat, TEXTURETYPE_RGBP, Texture, Vec3, reprojectTexture
+} from 'playcanvas';
 import { AJUSTES_PADRAO, LARGURA_FINAL, LARGURA_RAPIDA, tratarFotografia } from './ceu-fotografia.mjs?v=6';
 
 /**
@@ -76,6 +78,9 @@ const PADRAO = {
  * @returns {object} Comandos do céu.
  */
 export function ligarCeu(app, opcoes) {
+    // Desfoque do domo, em graus (o desvio-padrão do desfoque, visto do
+    // centro): 0 deixa-o nítido. A página pede-o no Baixo.
+    const DESFOQUE = Math.max(0, (opcoes && opcoes.desfoque) || 0);
     // A largura a que a fotografia é trabalhada antes de virar cubo. Por
     // omissão é a grande; num aparelho pequeno a página pede menos, que as
     // faces do cubo lá são pequenas e a diferença não se vê.
@@ -155,7 +160,7 @@ export function ligarCeu(app, opcoes) {
             plana.setSource(fonte);
 
             const faces = TAMANHO_DAS_FACES[window.actualQuality] || TAMANHO_DAS_FACES.med;
-            const novo = EnvLighting.generateSkyboxCubemap(plana, faces);
+            const novo = DESFOQUE > 0 ? cuboDesfocado(plana, faces, DESFOQUE) : EnvLighting.generateSkyboxCubemap(plana, faces);
             plana.destroy();
             if (cubo) cubo.destroy();
             cubo = novo;
@@ -164,6 +169,41 @@ export function ligarCeu(app, opcoes) {
             console.warn('Céu: não foi possível preparar a fotografia.', e);
             return null;
         }
+    }
+
+    /**
+     * O cubo do céu, desfocado. Faz o mesmo que o do motor
+     * (`generateSkyboxCubemap`), mas cada ponto de cada face é a média de
+     * muitos pontos da fotografia à volta da direcção dele, pesados por um
+     * lóbulo que cai como um desfoque gaussiano. É feito pela placa gráfica,
+     * de uma vez, e na esfera: não há costura onde a fotografia fecha a volta
+     * nem nos polos.
+     *
+     * @param {object} plana - A fotografia, já como textura.
+     * @param {number} faces - O lado de cada face, em pontos.
+     * @param {number} graus - O desvio-padrão do desfoque, em graus.
+     * @returns {object} O cubo.
+     */
+    function cuboDesfocado(plana, faces, graus) {
+        const cuboNovo = new Texture(app.graphicsDevice, {
+            name: 'ceu-desfocado-' + faces,
+            cubemap: true,
+            width: faces,
+            height: faces,
+            format: PIXELFORMAT_RGBA8,
+            type: TEXTURETYPE_RGBP,
+            addressU: ADDRESS_CLAMP_TO_EDGE,
+            addressV: ADDRESS_CLAMP_TO_EDGE,
+            mipmaps: false
+        });
+        // Um lóbulo cos^n cai como exp(-n·θ²/2): o desvio-padrão é 1/√n.
+        const radianos = graus * Math.PI / 180;
+        reprojectTexture(plana, cuboNovo, {
+            distribution: 'phong',
+            specularPower: 1 / (radianos * radianos),
+            numSamples: 512
+        });
+        return cuboNovo;
     }
 
     /**
