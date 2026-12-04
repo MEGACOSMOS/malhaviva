@@ -435,6 +435,28 @@
             }
         }
 
+        /* Com o ecrã deitado, o nome do bairro vai para o lado do logótipo,
+           depois de um fio a prumo, como antes; ao alto fica por baixo. */
+        @media (orientation: landscape) {
+            .brand {
+                flex-direction: row;
+                align-items: center;
+                gap: 12px;
+            }
+            .brand-barra {
+                display: block;
+                align-self: stretch;
+                width: 1px;
+                background: rgba(255, 255, 255, 0.55);
+                flex-shrink: 0;
+            }
+        }
+        @media (orientation: landscape) and (max-width: 640px) {
+            .brand {
+                gap: 9px;
+            }
+        }
+
         /* ─── Coordinates Info ─── */
         #coordinates-info {
             position: fixed;
