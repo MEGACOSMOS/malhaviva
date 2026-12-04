@@ -83,6 +83,10 @@ const FOLGA_DA_ZONA = 1.5 * CELULA;
 // nenhum: o programa dela apaga-a acima de 0,99 (ver `ensinarAGrelha`).
 const AZUL_QUE_TAPA = 253;
 
+// Quantos pedaços, no máximo, se vêem por imagem para saber se estão parados e
+// por dentro (ver `verPorDentro`).
+const POR_DENTRO_POR_IMAGEM = 40;
+
 /**
  * Bairro misto: quais zonas da malha se desenham.
  *
@@ -788,7 +792,6 @@ function vigiarAsManchas(app, aoMudar, aoAcharMapa, zonasDaMalha = null) {
     // chegam, mas nunca mais do que o menos à vista dos que lá estão de facto
     // (caixa justa).
     function refazerQuadrado(q) {
-        if (!quadradoMudou[q]) { quadradoMudou[q] = 1; quadradosMudados.push(q); }
         const { inicio, pedacos, dados, dadosMenor } = grelha;
         let m0 = 0, m1 = 0, mT = 0, menor = 1, n0 = 1, n1 = 1, algum = false;
         for (let k = inicio[q]; k < inicio[q + 1]; k++) {
@@ -817,24 +820,51 @@ function vigiarAsManchas(app, aoMudar, aoAcharMapa, zonasDaMalha = null) {
         dadosMenor[q * 2 + 1] = Math.round(255 * n1);
     }
 
-    // Os quadrados refeitos nesta imagem, e os pedaços que é preciso ver de
-    // novo se estão parados e por dentro (ver `verPorDentro`).
+    // Os quadrados a refazer nesta imagem, e os pedaços que é preciso ver de
+    // novo se estão parados e por dentro (ver `verPorDentro`): os tocados
+    // nesta imagem, e a fila dos que esperam pela vez deles.
     let quadradoMudou = new Uint8Array(0);
+    let quadradoVizinho = new Uint8Array(0);
     const quadradosMudados = [];
     let porVer = new Uint8Array(0);
+    let naFila = new Uint8Array(0);
+    let filaPorDentro = [];
 
     /**
-     * Para cada pedaço tocado pelo que mudou nesta imagem, se está parado e
-     * por dentro em cada nível: o nível inteiro, e todos os quadrados da caixa
-     * dele (e um à volta, que a grelha lê-se esbatida) inteiros nesse nível e
-     * sem nada do outro. Fica escrito no 3.º e 4.º número do pedaço.
+     * Refaz, uma vez cada, os quadrados que mudaram nesta imagem. Antes cada
+     * pedaço refazia os quadrados dele logo que mudava, e um quadrado onde
+     * passam dez pedaços era refeito dez vezes: ao virar a cara de repente,
+     * com o bairro das costas todo a aparecer ao mesmo tempo, era a conta que
+     * mais pesava em cada imagem.
+     */
+    function refazerOsMudados() {
+        for (const q of quadradosMudados) refazerQuadrado(q);
+    }
+
+    /**
+     * Se cada pedaço está parado e por dentro em cada nível: o nível inteiro, e
+     * todos os quadrados da caixa dele (e um à volta, que a grelha lê-se
+     * esbatida) inteiros nesse nível e sem nada do outro. Fica escrito no 3.º
+     * e 4.º número do pedaço.
+     *
+     * A marca só poupa trabalho à placa (sem ela as manchas fazem a conta da
+     * grelha, e a conta dá o mesmo), por isso tirá-la nunca está errado e
+     * pô-la pode esperar. Um pedaço tocado pelo que mudou nesta imagem perde-a
+     * logo, e vai para uma fila; da fila vêem-se no máximo
+     * `POR_DENTRO_POR_IMAGEM` por imagem, só os que não foram tocados nesta
+     * imagem (os outros ainda estão a mudar). Antes viam-se todos na mesma
+     * imagem, e ao virar a cara eram centenas, cada um com a caixa toda.
      *
      * @returns {boolean} Se alguma marca mudou.
      */
     function verPorDentro() {
-        if (!quadradosMudados.length || !grelha) return false;
+        if (!grelha || (!quadradosMudados.length && !filaPorDentro.length)) return false;
         const { colunas, linhas, inicio, pedacos, alargada, dados, dadosMenor } = grelha;
-        const lista = [];
+        let mudouAlguma = false;
+        // Os quadrados mudados e um à volta de cada, cada um uma vez só (os
+        // quadrados mudados vêm aos montes, lado a lado), e os pedaços deles.
+        const tocados = [];
+        const vizinhos = [];
         for (const q of quadradosMudados) {
             quadradoMudou[q] = 0;
             const c = q % colunas, j = (q - c) / colunas;
@@ -843,17 +873,35 @@ function vigiarAsManchas(app, aoMudar, aoAcharMapa, zonasDaMalha = null) {
                     const jj = j + dj, cc = c + dc;
                     if (jj < 0 || cc < 0 || jj >= linhas || cc >= colunas) continue;
                     const qq = jj * colunas + cc;
-                    for (let k = inicio[qq]; k < inicio[qq + 1]; k++) {
-                        const i = pedacos[k] >> 1;
-                        if (!porVer[i]) { porVer[i] = 1; lista.push(i); }
-                    }
+                    if (!quadradoVizinho[qq]) { quadradoVizinho[qq] = 1; vizinhos.push(qq); }
                 }
             }
         }
         quadradosMudados.length = 0;
-        let mudouAlguma = false;
-        for (const i of lista) {
-            porVer[i] = 0;
+        for (const qq of vizinhos) {
+            quadradoVizinho[qq] = 0;
+            for (let k = inicio[qq]; k < inicio[qq + 1]; k++) {
+                const i = pedacos[k] >> 1;
+                if (!porVer[i]) { porVer[i] = 1; tocados.push(i); }
+            }
+        }
+        for (const i of tocados) {
+            for (let nivel = 0; nivel < 2; nivel++) {
+                const o = (i + 1) * 4 + 2 + nivel;
+                if (pedacosVistos[o] !== 0) { pedacosVistos[o] = 0; mudouAlguma = true; }
+            }
+            if (!naFila[i]) { naFila[i] = 1; filaPorDentro.push(i); }
+        }
+
+        let vistos = 0;
+        const resto = [];
+        for (const i of filaPorDentro) {
+            if (porVer[i] || vistos >= POR_DENTRO_POR_IMAGEM) { resto.push(i); continue; }
+            naFila[i] = 0;
+            // Um pedaço que não está inteiro em nenhum nível despacha-se logo,
+            // e não conta para o limite.
+            if (v0[i] < 1 && v1[i] < 1) continue;
+            vistos++;
             const c0 = Math.max(0, alargada[i * 4] - 1), c1 = Math.min(colunas - 1, alargada[i * 4 + 1] + 1);
             const j0 = Math.max(0, alargada[i * 4 + 2] - 1), j1 = Math.min(linhas - 1, alargada[i * 4 + 3] + 1);
             for (let nivel = 0; nivel < 2; nivel++) {
@@ -869,13 +917,19 @@ function vigiarAsManchas(app, aoMudar, aoAcharMapa, zonasDaMalha = null) {
                 if (pedacosVistos[o] !== valor) { pedacosVistos[o] = valor; mudouAlguma = true; }
             }
         }
+        filaPorDentro = resto;
+        for (const i of tocados) porVer[i] = 0;
         return mudouAlguma;
     }
 
+    // Marca os quadrados de um pedaço para serem refeitos nesta imagem.
     function refazerQuadrados(i) {
         const { colunas, alargada } = grelha;
         for (let j = alargada[i * 4 + 2]; j <= alargada[i * 4 + 3]; j++) {
-            for (let c = alargada[i * 4]; c <= alargada[i * 4 + 1]; c++) refazerQuadrado(j * colunas + c);
+            for (let c = alargada[i * 4]; c <= alargada[i * 4 + 1]; c++) {
+                const q = j * colunas + c;
+                if (!quadradoMudou[q]) { quadradoMudou[q] = 1; quadradosMudados.push(q); }
+            }
         }
     }
 
@@ -922,9 +976,12 @@ function vigiarAsManchas(app, aoMudar, aoAcharMapa, zonasDaMalha = null) {
                 grelha.texturaPedacos = criarPedacos(n);
                 pedacosVistos = new Uint8Array(64 * grelha.texturaPedacos.height * 4);
                 porVer = new Uint8Array(n);
+                naFila = new Uint8Array(n);
+                filaPorDentro = [];
                 quadradosMudados.length = 0;
                 if (quadradoMudou.length !== grelha.colunas * grelha.linhas) quadradoMudou = new Uint8Array(grelha.colunas * grelha.linhas);
                 else quadradoMudou.fill(0);
+                quadradoVizinho = new Uint8Array(grelha.colunas * grelha.linhas);
                 dizerONivelNaCopia(mundo, mapa.octree);
                 enviarGrelha();
                 atual = { textura: grelha.textura, texturaMenor: grelha.texturaMenor, pedacos: grelha.texturaPedacos, parametros: grelha.parametros };
@@ -1057,6 +1114,7 @@ function vigiarAsManchas(app, aoMudar, aoAcharMapa, zonasDaMalha = null) {
                 mudou = true;
             }
         }
+        refazerOsMudados();
         if (verPorDentro()) mudou = true;
         if (mudou) enviarGrelha();
         // As zonas da malha que se desenham nesta imagem: a grelha acabou de

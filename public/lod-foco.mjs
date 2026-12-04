@@ -108,6 +108,16 @@ const INTERVALO_ENTRE_ROTACOES = 500;
 // vazios momentâneos onde o detalhe novo ainda não carregou.
 const NIVEIS_DE_RECURSO = 2;
 
+// No bairro misto, quantas imagens um bocado do bairro que deixou de se
+// desenhar fica na memória antes de ser largado. De origem eram 100 — pouco
+// mais de um segundo —, e como atrás da câmara não se desenha nada (ver
+// `nadaAtras`), bastava olhar um bocado para um lado para o bairro das costas
+// ser largado; virar a cara de repente obrigava a carregá-lo outra vez, e
+// num aparelho fraco as imagens a seguir à viragem demoravam o dobro. Com
+// 1800 (meio minuto a 60 imagens por segundo, um minuto a 30) o que se viu há
+// pouco continua cá; o que fica para trás quando se anda é largado na mesma.
+const IMAGENS_NA_MEMORIA = 1800;
+
 // Até onde a régua das distâncias pode ser apertada para caber no tecto
 // de pontos. É um travão de segurança: sem ele, um engano nas contas
 // podia encolher o detalhe até não sobrar nada.
@@ -855,6 +865,8 @@ export function ligarLodNoCentroDaVista(app, opcoes = {}) {
         // chega é a malha: os níveis grosseiros nem se pedem.
         if (definicoes.aneisDeManchas > 0) {
             app.scene.gsplat.lodUnderfillLimit = 0;
+            const guarda = app.scene.gsplat.cooldownTicks || 0;
+            app.scene.gsplat.cooldownTicks = Math.max(guarda, IMAGENS_NA_MEMORIA);
         } else {
             const recurso = app.scene.gsplat.lodUnderfillLimit || 0;
             app.scene.gsplat.lodUnderfillLimit = Math.max(recurso, NIVEIS_DE_RECURSO);
