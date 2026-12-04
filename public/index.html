@@ -6659,9 +6659,13 @@
         // É com estas que cada modo começa; a partir daí a distância afina-se
         // pela fluidez (ver distancia-pela-fluidez.mjs), sem descer abaixo do
         // mínimo de cada modo e sem máximo.
+        // No Médio, o mínimo era 80 e o do meio ia a três vezes, como no Alto:
+        // num aparelho fraco, que vive no mínimo, eram manchas a mais. Agora o
+        // mínimo é 50 e o do meio vai ao dobro (a malha começa aos 100 m, e não
+        // aos 240).
         const DISTANCIA_DO_DETALHE = { high: 300, med: 100 };
-        const DISTANCIA_MINIMA = { high: 200, med: 80 };
-        const VEZES_DO_MEIO = 3;
+        const DISTANCIA_MINIMA = { high: 200, med: 50 };
+        const VEZES_DO_MEIO = { high: 3, med: 2 };
         // A distância afinada pela fluidez (criada em `medirAFluidez`).
         let afinadorDaDistancia = null;
         const distanciaDoModo = (m) => (afinadorDaDistancia ? afinadorDaDistancia.distancia : DISTANCIA_DO_DETALHE[m]);
@@ -6781,7 +6785,7 @@
             }
             const splatEl = document.querySelector('pc-entity[name="gsplat-scene"]');
             if (splatEl && splatEl.entity && splatEl.entity.gsplat) {
-                splatEl.entity.gsplat.lodMultiplier = VEZES_DO_MEIO;
+                splatEl.entity.gsplat.lodMultiplier = VEZES_DO_MEIO[novo];
             }
             // Outro modo, outro mínimo: a distância recomeça na dele.
             if (afinadorDaDistancia && afinadorDaDistancia.modo !== novo) {

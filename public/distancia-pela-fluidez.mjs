@@ -2,7 +2,7 @@
  * Até onde vai o pormenor fino, afinado pela fluidez, dentro do Alto e do Médio.
  *
  * O objetivo são 30 imagens por segundo. Abaixo disso a distância encolhe, até
- * ao mínimo do modo (80 m no Médio, 200 m no Alto); com folga a sério — 40 ou
+ * ao mínimo do modo (50 m no Médio, 200 m no Alto); com folga a sério — 40 ou
  * mais imagens por segundo, sem nenhuma lenta, duas medições seguidas — alarga,
  * sem máximo, e mais depressa quando a folga é muita. Entre 30 e 40 fica onde
  * está: é a margem que impede o vaivém.

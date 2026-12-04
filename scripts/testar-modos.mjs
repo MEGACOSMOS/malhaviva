@@ -4,7 +4,7 @@
  *
  * Confere que cada modo abre como deve (a distância do pormenor afina-se pela
  * fluidez, por isso só se confere que não fica abaixo do mínimo de cada modo:
- * 200 m no Alto, 80 m no Médio; no resto o Alto é igual ao Médio); que entre o
+ * 200 m no Alto, 50 m no Médio; no resto o Alto é igual ao Médio); que entre o
  * Médio e o Alto, nos dois sentidos, há o ecrã de espera da abertura, e que
  * quando ele sai o que se vê está pronto;
  * que a escolha automática sobe com folga e desce com um peso artificial, sem
@@ -189,7 +189,7 @@ await dormir(2000);
 antes = cargas;
 e = await estado();
 const finosNoMedio = e.finos;
-verificar('aberto no Médio, escolhido à mão', e.modo === 'med' && !e.automatica && e.distancia >= 80, e);
+verificar('aberto no Médio, escolhido à mão', e.modo === 'med' && !e.automatica && e.distancia >= 50, e);
 await por(-30, 25, 70, 10, 0, 10);
 await dormir(3000);
 await clicar('#definicoes-btn');
@@ -211,7 +211,7 @@ verificar('do Alto para o Médio, o mesmo ecrã de espera', await avaliar(ecraDa
 await foto('ecra-do-medio');
 verificar('... que sai com o bairro assente', await esperar(ecraFora, 30), await estado());
 e = await estado();
-verificar('... no Médio, com o detalhe encolhido', e.modo === 'med' && e.distancia >= 80 && e.marcado === 'med' && e.porAcertar === 0 && e.aChegar === 0 && cargas === antes, e);
+verificar('... no Médio, com o detalhe encolhido', e.modo === 'med' && e.distancia >= 50 && e.marcado === 'med' && e.porAcertar === 0 && e.aChegar === 0 && cargas === antes, e);
 await clicar('#definicoes-btn');
 await clicar('#radio-high');
 await dormir(300);
@@ -241,7 +241,7 @@ verificar('carregar no modo que o site já tem posto também é escolher', !e.au
 await por(-30, 25, 70, 10, 0, 10);
 await dormir(25000);
 e = await estado();
-verificar('depois de escolher à mão, com folga não sobe', e.modo === 'med' && e.distancia >= 80, e);
+verificar('depois de escolher à mão, com folga não sobe', e.modo === 'med' && e.distancia >= 50, e);
 await foto('medio');
 await pesar(120);
 await dormir(20000);
