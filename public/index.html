@@ -2167,106 +2167,6 @@
             max-width: 260px;
         }
 
-        /* ─── No computador, cada botão é uma caixa com o nome ───
-           O ícone à esquerda e o nome à direita, dentro de uma caixa com a
-           roupa da barra de pesquisa das casas: o mesmo fio (2 de grosso,
-           branco a 70 %), a mesma altura (38), a mesma letra (branca, do
-           mesmo tamanho e com o mesmo espaço entre as letras), e por dentro
-           o bairro à vista. Com o rato em cima, ou com o menu aberto, a
-           caixa enche-se do escuro do site, como antes o quadrado. Só no
-           computador — com rato e um ecrã mais largo que o de um telemóvel;
-           num telemóvel ou num tablet fica tudo como estava. Num computador
-           estreito, sem lugar para os nomes ao lado do nome do bairro, as
-           caixas ficam só com o ícone (ver arrumarPesquisa). */
-        .so-na-caixa {
-            display: none;
-        }
-        @media (min-width: 641px) and (hover: hover) and (pointer: fine) {
-            #header #pesquisa-abrir,
-            #header #help-btn,
-            #header #idioma-btn,
-            #header #creditos-btn,
-            #header #github-btn,
-            #header #definicoes-btn,
-            #header #dev-btn,
-            #header #vr-btn,
-            #header #fullscreen-main-btn,
-            body #partilhar-btn {
-                width: auto;
-                height: 38px;
-                box-sizing: border-box;
-                padding: 0 12px 0 10px;
-                gap: 8px;
-                border: 2px solid rgba(255, 255, 255, 0.7);
-                color: #ffffff;
-            }
-            /* O fio escuro do quadrado de antes sai: a caixa já tem o seu. */
-            #header button.adaptavel::after,
-            #header a.adaptavel::after,
-            body #partilhar-btn::after {
-                display: none;
-            }
-            #header .rotulo-icone,
-            body #partilhar-btn .rotulo-icone {
-                display: block;
-                position: static;
-                transform: none;
-                margin: 0;
-                order: 1;
-                font-family: var(--font-main);
-                font-size: 0.85rem;
-                line-height: 1;
-                letter-spacing: 0.02em;
-                white-space: nowrap;
-                color: #ffffff;
-            }
-            /* O bico dos menus vai depois do nome. */
-            #header .seta-menu {
-                order: 2;
-                margin-left: -2px;
-            }
-            #header #lado-direito,
-            #header #acoes-do-cabecalho {
-                gap: 8px !important;
-            }
-            /* Os menus abrem logo por baixo da caixa, como a lista das casas
-               por baixo da barra. */
-            #header #definicoes-menu,
-            #header #dev-menu,
-            #header #idioma-menu {
-                top: calc(100% + 6px);
-            }
-            #header .settings:has(.open)::before {
-                height: 8px;
-            }
-            /* Sem lugar para os nomes: só o ícone, na mesma caixa. */
-            #header.botoes-so-icone .rotulo-icone,
-            #header.lupa-so-icone #pesquisa-abrir .rotulo-icone {
-                display: none;
-            }
-            #header.lupa-so-icone #pesquisa-abrir,
-            #header.botoes-so-icone #pesquisa-abrir,
-            #header.botoes-so-icone #help-btn,
-            #header.botoes-so-icone #creditos-btn,
-            #header.botoes-so-icone #github-btn,
-            #header.botoes-so-icone #vr-btn,
-            #header.botoes-so-icone #fullscreen-main-btn {
-                /* Quadradas: 38 por 38, como a altura da barra. */
-                padding: 0 7px;
-            }
-            #header.botoes-so-icone #idioma-btn,
-            #header.botoes-so-icone #definicoes-btn,
-            #header.botoes-so-icone #dev-btn {
-                padding: 0 8px 0 9px;
-                gap: 5px;
-            }
-            /* O Partilhar, no canto de baixo, por cima da escala; o menu
-               dele abre por cima da caixa. */
-            body #partilhar-menu {
-                bottom: 96px;
-            }
-        }
-
         /* ---- Fechar o menu ----
            A cruz vai sem caixa, só os dois traços, que acendem com o rato
            em cima. O apagado é uma cor opaca, e não transparência: os
@@ -4373,7 +4273,6 @@
                         <polyline points="8 6 2 12 8 18"></polyline>
                     </svg>
                     <svg class="seta-menu" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="5 9 12 16 19 9"></polyline></svg>
-                    <span class="rotulo-icone so-na-caixa" aria-hidden="true">Dev</span>
                 </button>
                 <div id="dev-menu" class="hidden">
                     <button type="button" class="menu-fechar" aria-label="Fechar" title="Fechar">
@@ -6128,7 +6027,6 @@
             <line x1="9" y1="10.5" x2="15" y2="6.5"></line>
             <line x1="9" y1="13.5" x2="15" y2="17.5"></line>
         </svg>
-        <span class="rotulo-icone so-na-caixa" aria-hidden="true" data-i18n="par.botao">Partilhar</span>
     </button>
     <div id="partilhar-menu" role="dialog" aria-label="Partilhar" data-i18n-aria="par.titulo">
         <button type="button" class="menu-fechar" aria-label="Fechar" title="Fechar" data-i18n-aria="par.fechar" data-i18n-title="par.fechar">
@@ -7406,9 +7304,6 @@
                     n.classList.remove('em-duas-linhas');
                     n.parentElement.style.marginLeft = '';
                 });
-                // No computador os nomes vão dentro das caixas, ao lado do
-                // ícone, e não se tocam (ver os estilos).
-                if (window.matchMedia('(min-width: 641px) and (hover: hover) and (pointer: fine)').matches) return;
                 // Vizinhos são os da mesma fila, da esquerda para a direita:
                 // no telemóvel, os da gaveta (escondida, mas no sítio) ficam
                 // pelo meio na ordem da página, entre a lupa e o ecrã inteiro.
@@ -9847,69 +9742,27 @@
         // ---- Ao meio, ou a lupa ----
         //
         // A barra fica ao meio do cabeçalho se aí não tocar no nome do
-        // bairro nem nos botões. Mede-se sempre com ela ao meio (a lupa
-        // muda o lugar dos botões), e só se volta a pô-la ao meio com folga
+        // bairro nem nos ícones. Mede-se sempre com ela ao meio (a lupa
+        // muda o lugar dos ícones), e só se volta a pô-la ao meio com folga
         // (FOLGA_PARA_VOLTAR): sem isso, à beira da medida, saltava de uma
         // forma para a outra.
-        //
-        // No computador os botões são caixas com o nome (ver os estilos),
-        // e ocupam mais: sem lugar ao meio, a barra encosta-se à esquerda
-        // dos botões, o mais perto do meio que puder; só sem lugar nenhum
-        // passa a lupa. Se nem assim os nomes couberem ao lado do nome do
-        // bairro, a lupa fica só com o ícone; e, se ainda faltar lugar,
-        // todas as caixas ficam só com o ícone.
         const AFASTAMENTO = 24;
         const FOLGA_PARA_VOLTAR = 40;
         const marca = cabecalho.querySelector('.brand');
         const ladoDireito = document.getElementById('lado-direito');
-        const emCaixas = window.matchMedia('(min-width: 641px) and (hover: hover) and (pointer: fine)');
-        // Onde acaba o nome do bairro: o que está lá dentro não encolhe, e
-        // pode passar para lá da caixa dele se a fila apertar.
-        const fimDaMarca = () => Math.max(marca.getBoundingClientRect().right,
-            ...[...marca.children].map((c) => c.getBoundingClientRect().right));
-        // Põe a barra ao meio, ou encostada aos botões; diz se coube.
-        const porABarra = (estava) => {
-            cabecalho.classList.remove('pesquisa-na-lupa');
-            campoEl.style.left = '';
-            const largura = campoEl.offsetWidth;
-            const meio = cabecalho.clientWidth / 2;
-            const fim = fimDaMarca();
-            const inicioDosBotoes = ladoDireito.getBoundingClientRect().left;
-            const exigido = AFASTAMENTO + (estava ? FOLGA_PARA_VOLTAR : 0);
-            const folga = Math.min(meio - largura / 2 - fim, inicioDosBotoes - (meio + largura / 2));
-            if (folga >= exigido) return true;
-            if (!emCaixas.matches) return false;
-            const esquerda = inicioDosBotoes - AFASTAMENTO - largura;
-            if (esquerda - fim < exigido) return false;
-            campoEl.style.left = Math.round(esquerda + largura / 2) + 'px';
-            return true;
-        };
         const arrumarPesquisa = () => {
             const estava = emLupa();
-            // 0: todos com nome; 1: a lupa só com o ícone; 2: todos só com
-            // o ícone.
-            const estavaNivel = cabecalho.classList.contains('botoes-so-icone') ? 2
-                : cabecalho.classList.contains('lupa-so-icone') ? 1 : 0;
-            cabecalho.classList.remove('botoes-so-icone', 'lupa-so-icone');
-            campoEl.style.left = '';
-            const lupa = noTelemovel.matches || !porABarra(estava);
-            if (lupa) {
-                campoEl.style.left = '';
-                cabecalho.classList.add('pesquisa-na-lupa');
+            let lupa = noTelemovel.matches;
+            if (!lupa) {
+                cabecalho.classList.remove('pesquisa-na-lupa');
+                const metade = campoEl.offsetWidth / 2;
+                const meio = cabecalho.clientWidth / 2;
+                const folga = Math.min(meio - metade - marca.getBoundingClientRect().right,
+                    ladoDireito.getBoundingClientRect().left - (meio + metade));
+                lupa = folga < AFASTAMENTO + (estava ? FOLGA_PARA_VOLTAR : 0);
             }
-            let fica = lupa;
-            if (emCaixas.matches) {
-                const apertado = (nivel) => ladoDireito.getBoundingClientRect().left - fimDaMarca() <
-                    AFASTAMENTO + (estavaNivel > nivel ? FOLGA_PARA_VOLTAR : 0);
-                if (lupa && apertado(0)) cabecalho.classList.add('lupa-so-icone');
-                if (apertado(1)) {
-                    cabecalho.classList.add('botoes-so-icone');
-                    // Só com os ícones sobra lugar: a barra pode voltar.
-                    if (lupa && porABarra(estava)) fica = false;
-                    else cabecalho.classList.add('pesquisa-na-lupa');
-                }
-            }
-            if (fica === estava) return;
+            cabecalho.classList.toggle('pesquisa-na-lupa', lupa);
+            if (lupa === estava) return;
             // A barra sai de onde estava: aberta ou com a lista, fecha-se.
             caixa.classList.remove('aberta');
             abrirEl.setAttribute('aria-expanded', 'false');
@@ -9927,7 +9780,6 @@
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(pedirArrumacao);
         window.addEventListener('resize', pedirArrumacao);
         window.addEventListener('idiomamudou', pedirArrumacao);
-        if (emCaixas.addEventListener) emCaixas.addEventListener('change', pedirArrumacao);
         // O botão dos óculos aparece mais tarde, quando se sabe que há óculos.
         const oculos = document.getElementById('vr-btn');
         if (oculos) new MutationObserver(pedirArrumacao).observe(oculos, { attributes: true, attributeFilter: ['style'] });
