@@ -1349,16 +1349,28 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
     material.update();
 }
 
+/** Ver `arvoresSoAtePerto`: que parte do caminho leva cada mancha a ir-se embora. */
+const RAMPA_DAS_MANCHAS = 0.125;
+
 /**
  * Baixo: as árvores ao longe deixam de ser manchas e passam a ser malha.
  *
  * As árvores são as únicas manchas do Baixo, e são elas que mais pesam:
  * cada copa são milhares de manchas transparentes umas por cima das outras.
  * Ao longe uma copa é pequena no ecrã e a pele da malha original chega (as
- * copas em malha, ver `copasSoAoLonge`); por isso as manchas desvanecem-se
+ * copas em malha, ver `copasSoAoLonge`); por isso as manchas vão-se embora
  * entre `perto` e `longe` metros da câmara, enquanto as copas em malha
  * aparecem, e, para lá disso, cada mancha é largada antes de ser pintada (o
  * motor larga as que ficam sem cor nenhuma, ver `alphaClipForward`).
+ *
+ * Vão-se embora uma a uma, e não todas a ficar transparentes ao mesmo
+ * tempo: cada mancha tem a sua vez, tirada à sorte da sua posição (sempre a
+ * mesma), e desvanece-se só num bocadinho do caminho (`RAMPA_DAS_MANCHAS`).
+ * A meio do caminho fica metade das manchas, inteiras, por cima de metade
+ * das copas em malha — o mesmo ponto a ponto das copas. Uma mancha meio
+ * transparente custa a pintar o mesmo que uma inteira, e uma que já foi não
+ * custa nada: vista do alto, com as árvores quase todas a meio da troca,
+ * a imagem ficou cerca de um décimo mais leve (scripts/medir-copas.mjs).
  *
  * @param {object} app - A aplicação 3D.
  * @param {object} material - O material de todas as manchas da cena.
@@ -1372,7 +1384,14 @@ uniform vec2 uArvoresAte;
 void modifySplatCenter(inout vec3 center) {}
 void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {}
 void modifySplatColor(vec3 center, inout vec4 color) {
-    color.a *= 1.0 - smoothstep(uArvoresAte.x, uArvoresAte.y, distance(center, uArvoresOlho.xyz));
+    float inteira = 1.0 - smoothstep(uArvoresAte.x, uArvoresAte.y, distance(center, uArvoresOlho.xyz));
+    uvec3 b = floatBitsToUint(center);
+    uint h = (b.x * 0x9E3779B1u) ^ (b.y * 0x85EBCA77u) ^ (b.z * 0xC2B2AE3Du);
+    h ^= h >> 15u;
+    h *= 0x2C1B3C6Du;
+    h ^= h >> 12u;
+    float vez = float(h >> 8u) * (1.0 / 16777216.0);
+    color.a *= clamp((inteira * (1.0 + ${RAMPA_DAS_MANCHAS}) - vez) * ${(1 / RAMPA_DAS_MANCHAS).toFixed(1)}, 0.0, 1.0);
 }`);
     material.getShaderChunks(SHADERLANGUAGE_WGSL).set('gsplatModifyVS', `
 uniform uArvoresOlho: vec4f;
@@ -1380,7 +1399,14 @@ uniform uArvoresAte: vec2f;
 fn modifySplatCenter(center: ptr<function, vec3f>) {}
 fn modifySplatRotationScale(originalCenter: vec3f, modifiedCenter: vec3f, rotation: ptr<function, vec4f>, scale: ptr<function, vec3f>) {}
 fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
-    (*color).a = (*color).a * (1.0 - smoothstep(uniform.uArvoresAte.x, uniform.uArvoresAte.y, distance(center, uniform.uArvoresOlho.xyz)));
+    let inteira = 1.0 - smoothstep(uniform.uArvoresAte.x, uniform.uArvoresAte.y, distance(center, uniform.uArvoresOlho.xyz));
+    let b = bitcast<vec3u>(center);
+    var h: u32 = (b.x * 0x9E3779B1u) ^ (b.y * 0x85EBCA77u) ^ (b.z * 0xC2B2AE3Du);
+    h = h ^ (h >> 15u);
+    h = h * 0x2C1B3C6Du;
+    h = h ^ (h >> 12u);
+    let vez = f32(h >> 8u) * (1.0 / 16777216.0);
+    (*color).a = (*color).a * clamp((inteira * (1.0 + ${RAMPA_DAS_MANCHAS}) - vez) * ${(1 / RAMPA_DAS_MANCHAS).toFixed(1)}, 0.0, 1.0);
 }`);
     material.setParameter('uArvoresAte', new Float32Array([perto, longe]));
     material.update();
@@ -1396,6 +1422,9 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
         material.setParameter('uArvoresOlho', olho);
     });
 }
+
+/** Ver `copasSoAoLonge`: metros de folga, mais do que o maior lado de um triângulo das copas. */
+const FOLGA_DAS_COPAS = 10;
 
 /**
  * Baixo: as copas das árvores em malha só se pintam ao longe.
@@ -1414,7 +1443,7 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
 function copasSoAoLonge(material, perto, longe) {
     material.getShaderChunks(SHADERLANGUAGE_GLSL).set('litUserDeclarationPS', `
 uniform vec3 uCopasOlho;
-uniform vec2 uCopasAte;
+uniform vec3 uCopasAte;
 `);
     material.getShaderChunks(SHADERLANGUAGE_GLSL).set('litUserMainStartPS', `
     if (smoothstep(uCopasAte.x, uCopasAte.y, distance(vPositionW, uCopasOlho)) <= fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) {
@@ -1423,15 +1452,39 @@ uniform vec2 uCopasAte;
 `);
     material.getShaderChunks(SHADERLANGUAGE_WGSL).set('litUserDeclarationPS', `
 uniform uCopasOlho: vec3f;
-uniform uCopasAte: vec2f;
+uniform uCopasAte: vec3f;
 `);
     material.getShaderChunks(SHADERLANGUAGE_WGSL).set('litUserMainStartPS', `
     if (smoothstep(uniform.uCopasAte.x, uniform.uCopasAte.y, distance(vPositionW, uniform.uCopasOlho)) <= fract(52.9829189 * fract(dot(floor(pcPosition.xy), vec2f(0.06711056, 0.00583715))))) {
         discard;
     }
 `);
+    // As copas perto da câmara nem chegam a ser pintadas: cada canto de
+    // triângulo a menos de `perto - FOLGA_DAS_COPAS` metros vai para fora do
+    // ecrã. Um triângulo com um canto assim tem os outros a menos de
+    // `perto` (os lados das copas não passam dos 6,3 m), e seria todo
+    // apagado ponto a ponto; deste modo a placa não chega a percorrê-lo. Perto,
+    // as copas em malha cobrem boa parte do ecrã, e eram pintadas para nada.
+    material.getShaderChunks(SHADERLANGUAGE_GLSL).set('litUserDeclarationVS', `
+uniform vec3 uCopasOlho;
+uniform vec3 uCopasAte;
+`);
+    material.getShaderChunks(SHADERLANGUAGE_GLSL).set('litUserMainEndVS', `
+    if (distance(vPositionW, uCopasOlho) < uCopasAte.z) {
+        gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+    }
+`);
+    material.getShaderChunks(SHADERLANGUAGE_WGSL).set('litUserDeclarationVS', `
+uniform uCopasOlho: vec3f;
+uniform uCopasAte: vec3f;
+`);
+    material.getShaderChunks(SHADERLANGUAGE_WGSL).set('litUserMainEndVS', `
+    if (distance(output.vPositionW, uniform.uCopasOlho) < uniform.uCopasAte.z) {
+        output.position = vec4f(0.0, 0.0, 2.0, 1.0);
+    }
+`);
     material.shaderChunksVersion = '2.21';
-    material.setParameter('uCopasAte', new Float32Array([perto, longe]));
+    material.setParameter('uCopasAte', new Float32Array([perto, longe, perto - FOLGA_DAS_COPAS]));
 }
 
 /**
