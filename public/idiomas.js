@@ -68,6 +68,7 @@
             'def.interface': 'Interface',
             'def.paisagem': 'Paisagem',
             'def.edificios': 'Edifícios',
+            'def.vida': 'Carros e pessoas',
             'leg.titulo': 'Legenda do mapa',
 
             'ins.titulo': 'Como navegar',
@@ -527,6 +528,7 @@
             'def.interface': 'Interface',
             'def.paisagem': 'Landscape',
             'def.edificios': 'Buildings',
+            'def.vida': 'Cars and people',
             'leg.titulo': 'Map legend',
 
             'ins.titulo': 'How to get around',
@@ -975,6 +977,7 @@
             'def.interface': 'Interfaz',
             'def.paisagem': 'Paisaje',
             'def.edificios': 'Edificios',
+            'def.vida': 'Coches y personas',
             'leg.titulo': 'Leyenda del mapa',
 
             'ins.titulo': 'Cómo navegar',
@@ -1423,6 +1426,7 @@
             'def.interface': 'Interfasi',
             'def.paisagem': 'Paizajen',
             'def.edificios': 'Prédius',
+            'def.vida': 'Karus i algen',
             'leg.titulo': 'Lejenda di mapa',
 
             'ins.titulo': 'Modi ki bu ta navega',

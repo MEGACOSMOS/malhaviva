@@ -154,7 +154,7 @@
 
     <!-- As línguas do site. Fica antes de tudo o resto para o texto
          nascer já na língua certa, sem piscar em português primeiro. -->
-    <script src="/idiomas.js?v=70"></script>
+    <script src="/idiomas.js?v=71"></script>
     <script src="/contar.js?v=1"></script>
     <script src="/legendas.js?v=5"></script>
 
@@ -4594,6 +4594,10 @@
                         <input type="checkbox" id="edificios-ligados" checked>
                         <span data-i18n="def.edificios">Edifícios</span>
                     </label>
+                    <label class="settings-radio">
+                        <input type="checkbox" id="vida-ligada" checked>
+                        <span data-i18n="def.vida">Carros e pessoas</span>
+                    </label>
                 </div>
             </div>
         </div>
@@ -6460,10 +6464,11 @@
         import { criarModoVR } from './vr.mjs?v=16';
         import { ligarCeu } from './ceu.mjs?v=19';
         import { ligarEdificios } from './edificios.mjs?v=7';
-        import { ligarBairroEmMalha } from './bairro-malha.mjs?v=28';
+        import { ligarVida } from './vida.mjs?v=3';
+        import { ligarBairroEmMalha } from './bairro-malha.mjs?v=29';
         import { ligarComando } from './comando.mjs?v=13';
         import { ligarOrdemAsFatias } from './ordem-as-fatias.mjs?v=1';
-        import { ligarDesenhoQuandoPreciso } from './desenho-quando-preciso.mjs?v=1';
+        import { ligarDesenhoQuandoPreciso } from './desenho-quando-preciso.mjs?v=2';
 
         // O código do site chegou e está a correr: o primeiro sinal de vida
         // para a rede de segurança do arranque (ver `arranque`).
@@ -7589,6 +7594,20 @@
             });
         }
 
+        // --- Carros e pessoas ---
+        //
+        // A vida no bairro (vida.mjs): uns carros de vez em quando, e gente a
+        // andar a pé. Desligada, o bairro fica quieto, como era — e quem a
+        // desliga antes de ela começar nem descarrega os caminhos.
+        const caixaDaVida = document.getElementById('vida-ligada');
+        if (caixaDaVida) {
+            caixaDaVida.checked = memoria.ler('vida') !== 'off';
+            caixaDaVida.addEventListener('change', () => {
+                memoria.guardar('vida', caixaDaVida.checked ? 'on' : 'off');
+                if (window.vida) window.vida.ligado(caixaDaVida.checked);
+            });
+        }
+
         /**
          * Espera que o bairro esteja mesmo desenhado antes de abrir a porta.
          *
@@ -8241,6 +8260,7 @@
             // 360°, a placa descansa. Tudo o que faz o bairro mudar sozinho
             // conta aqui para ele continuar a ser desenhado.
             window.desenho = ligarDesenhoQuandoPreciso(app, {
+                vivo: () => (window.vida ? window.vida.aVista() : 0),
                 ocupado: () => {
                     const espera = document.getElementById('loading-overlay');
                     if (espera && !espera.classList.contains('hidden')) return true;
@@ -8259,6 +8279,17 @@
             esperarPeloBairro(app, cargaDasManchas).then(() => {
                 if (window.barraDeCarga) window.barraDeCarga.peloMenos(1);
                 showUIOnce();
+                // --- Carros e pessoas ---
+                // Só depois de o bairro estar à vista: não roubam nada ao
+                // arranque. Fora dos óculos de VR, que pedem o motor todo.
+                if (!window.modoVRpedido) {
+                    window.vida = ligarVida(app, {
+                        ligado: !caixaDaVida || caixaDaVida.checked,
+                        modo: window.actualQuality,
+                        poupanca: !!window.modoDePoupanca,
+                        marca: window.bairroMalha && window.bairroMalha.marcaDaVida
+                    });
+                }
             });
         });
 
