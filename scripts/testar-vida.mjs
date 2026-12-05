@@ -158,18 +158,33 @@ for (const modo of modos) {
     // Muitos ao mesmo tempo, sem se atravessarem uns nos outros.
     verificar('andam vários carros ao mesmo tempo', await esperar(`${T}.carros.filter((k) => k.pos).length >= 4`, 60),
         await avaliar(`${T}.carros.length`));
+    // Dois carros tocam-se se os rectângulos deles (4,2 × 1,8 m, rodados
+    // pelo rumo) se sobrepõem; `folga` é quanto falta (negativa: sobrepõem-se).
     let menor = Infinity;
     let maisDeUmaVez = 0;
-    for (let i = 0; i < 40; i++) {
-        const m = await avaliar(`(() => { const ks = ${T}.carros.filter((k) => k.pos && k.opacidade > 0.5); let m = 1e9;
-            for (let a = 0; a < ks.length; a++) for (let b = a + 1; b < ks.length; b++) m = Math.min(m, Math.hypot(ks[a].pos.x - ks[b].pos.x, ks[a].pos.z - ks[b].pos.z));
-            return m; })()`);
-        if (m < 3) maisDeUmaVez++;
+    let fila = 0;
+    for (let i = 0; i < 60; i++) {
+        const [m, par, parados] = await avaliar(`(() => { const ks = ${T}.carros.filter((k) => k.pos && k.opacidade > 0.5); let m = 1e9, par = null;
+            const eixos = (k) => [[k.rumo.x, k.rumo.z, 2.1], [-k.rumo.z, k.rumo.x, 0.9]];
+            for (let a = 0; a < ks.length; a++) for (let b = a + 1; b < ks.length; b++) {
+                const A = ks[a], B = ks[b];
+                const dx = B.pos.x - A.pos.x, dz = B.pos.z - A.pos.z;
+                if (Math.hypot(dx, dz) > 6) continue;
+                let folga = -1e9;
+                for (const [ex, ez] of eixos(A).concat(eixos(B))) {
+                    const r = (k) => eixos(k).reduce((s, [ux, uz, h]) => s + h * Math.abs(ux * ex + uz * ez), 0);
+                    folga = Math.max(folga, Math.abs(dx * ex + dz * ez) - r(A) - r(B));
+                }
+                if (folga < m) { m = folga; par = [A, B].map((k) => ({ x: Math.round(k.pos.x), z: Math.round(k.pos.z), vel: +k.vel.toFixed(1), semOlhar: +k.semOlhar.toFixed(1), id: k.id })).concat([+(A.rumo.x * B.rumo.x + A.rumo.z * B.rumo.z).toFixed(2)]); }
+            }
+            return [m, par, ${T}.carros.filter((k) => k.aEsperarVez > 0).length]; })()`);
+        if (m < 0) { maisDeUmaVez++; console.log('       tocam-se:', m.toFixed(2), 'm', JSON.stringify(par)); }
         menor = Math.min(menor, m);
+        fila = Math.max(fila, parados);
         await dormir(500);
     }
-    console.log('       carros agora', await avaliar(`${T}.carros.length`), '· menor distância entre dois', menor.toFixed(1), 'm');
-    verificar('... sem se atravessarem (nunca a menos de 3 m)', maisDeUmaVez === 0, { menor, maisDeUmaVez });
+    console.log('       carros agora', await avaliar(`${T}.carros.length`), '· menor folga entre dois', menor.toFixed(2), 'm · à espera da vez (máx.)', fila);
+    verificar('... sem se tocarem uns nos outros', maisDeUmaVez === 0, { menor, maisDeUmaVez });
     if (fotos) {
         await avaliar(`(async () => { const pc = await import('playcanvas'); const c = document.querySelector('pc-app').app.root.findByName('camera').script.cameraControls;
             c._initialY = 1e9; c.recenter(new pc.Vec3(-20, 60, 160), new pc.Vec3(0, -10, 60)); return 1; })()`);

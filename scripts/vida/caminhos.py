@@ -13,6 +13,13 @@ duas redes, juntas num só ficheiro:
     OpenStreetMap acaba — são as portas por onde os carros entram e saem;
   - a das pessoas: as ruas, os becos e as ligações (não as estradas).
 
+Os carros também entram nas ruas estreitas e nos becos de dentro do bairro
+onde cabe um carro (LARGURA_DE_UM_CARRO), devagar: cada troço leva a sua
+largura, e o site escolhe a velocidade por ela. As rotundas (um anel de
+estrada pequeno e redondo) só têm um sentido, o contrário ao dos ponteiros
+do relógio visto de cima, como em Portugal: o troço leva `sentido` +1 (só
+de a para b), −1 (só de b para a) ou 0 (os dois).
+
 Cada troço vai com os pontos a cada metro e a altura do chão em cada um —
 a do chão da navegação (navegacao/chao.bin, de 2 em 2 m), já no bairro
 direito (ver public/endireitar.mjs).
@@ -22,6 +29,7 @@ Escreve public/vida/vida.json.
 """
 import collections, glob, json, math, os
 import numpy as np, cv2
+from scipy.spatial import cKDTree
 from PIL import Image
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -29,6 +37,10 @@ SITE = os.path.normpath(os.path.join(AQUI, "..", ".."))
 PUB = os.path.join(SITE, "public")
 
 LARGURA_PARA_CARROS = 3.4
+LARGURA_DE_UM_CARRO = 1.6
+ROTUNDA_MAX_M = 120
+JUNTAR_PONTOS_M = 0.8  # pontos do desenho mais perto que isto são o mesmo
+UMA_SO_FAIXA = 4.5  # (igual em public/vida.mjs) rua onde não se cruzam dois carros
 PASSEIO_M = 7.0
 BEIRA_M = 3.0
 PASSO = 1.0
@@ -101,11 +113,151 @@ def onde_ha_bairro():
     return lambda x, z: bool(0 <= int((x - X0) / P) < W and 0 <= int((z - Z0) / P) < H and mask[int((z - Z0) / P), int((x - X0) / P)])
 
 
+def rotundas(trocos, dentro):
+    """Os anéis de estrada pequenos e redondos, procurados nas estradas
+    inteiras (antes do corte à beira do bairro, que pode levar meio anel).
+    Devolve, para cada troço de uma rotunda, o sentido em que se anda nele:
+    +1 de a para b, −1 de b para a — o contrário ao dos ponteiros do
+    relógio, visto de cima com o norte para cima (na cena o z cresce para
+    sul)."""
+    import heapq
+    estrada = [k for k, tr in enumerate(trocos) if tr["tipo"] == 0]
+    viz = collections.defaultdict(list)
+    for k in estrada:
+        tr = trocos[k]
+        comp = np.hypot(*np.diff(tr["pts"], axis=0).T).sum()
+        viz[tr["a"]].append((tr["b"], k, comp)); viz[tr["b"]].append((tr["a"], k, comp))
+    sentido = {}
+    for k in estrada:
+        if k in sentido:
+            continue
+        a, b = trocos[k]["a"], trocos[k]["b"]
+        dist, veio, fila = {b: 0.0}, {}, [(0.0, b)]
+        while fila:
+            d, u = heapq.heappop(fila)
+            if u == a or d > ROTUNDA_MAX_M:
+                break
+            if d > dist.get(u, 1e18):
+                continue
+            for w, kk, c in viz[u]:
+                if kk != k and d + c < dist.get(w, 1e18):
+                    dist[w] = d + c; veio[w] = (u, kk); heapq.heappush(fila, (d + c, w))
+        if a not in veio:
+            continue
+        # A volta: a -> b pelo troço k, e de b até a pelo caminho achado.
+        volta = [(a, b, k)]
+        cauda, u = [], a
+        while u != b:
+            v, kk = veio[u]
+            cauda.append((v, u, kk)); u = v
+        volta += cauda[::-1]
+        P = np.concatenate([trocos[kk]["pts"] if trocos[kk]["a"] == de else trocos[kk]["pts"][::-1]
+                            for de, para, kk in volta])
+        perimetro = np.hypot(*np.diff(np.r_[P, P[:1]], axis=0).T).sum()
+        x, y = P[:, 0], -P[:, 1]
+        area = 0.5 * np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y)
+        # (redonda a sério: um quadrado dá 0,79, um círculo 1)
+        if perimetro > ROTUNDA_MAX_M or 4 * math.pi * abs(area) / perimetro ** 2 < 0.85:
+            continue
+        if not any(dentro(px, pz) for px, pz in P[::5]):
+            continue  # fora do bairro em 3D
+        for de, para, kk in volta:
+            sentido[kk] = (1 if trocos[kk]["a"] == de else -1) * (1 if area > 0 else -1)
+        print(f"rotunda: {len(volta)} troços, {perimetro:.0f} m, à volta de x {x.mean():.0f}, z {-y.mean():.0f}")
+    return sentido
+
+
+def sentidos_unicos(arestas, portas, CARRO):
+    """
+    As ruas onde só cabe um carro ficam de sentido único, como nos bairros a
+    sério: o sentido de cada uma vem de uma busca em profundidade pela rede
+    (da raiz para as folhas, e de volta pelos atalhos), o que deixa sempre
+    chegar de qualquer sítio a qualquer outro (Robbins). As que são a única
+    ligação entre duas partes (pontes) ficam nos dois sentidos — nelas o
+    site dá a vez a um de cada vez. No fim confirma-se que cada troço se
+    alcança de uma porta e chega a uma porta; um que não, volta aos dois
+    sentidos.
+    """
+    import sys
+    sys.setrecursionlimit(20000)
+    viz = collections.defaultdict(list)
+    for k, e in enumerate(arestas):
+        if e[2] & CARRO and e[0] != e[1]:
+            viz[e[0]].append((e[1], k)); viz[e[1]].append((e[0], k))
+    ordem, low, rumo, pontes = {}, {}, {}, set()
+
+    def fundo(u, via):
+        ordem[u] = low[u] = len(ordem)
+        for w, k in viz[u]:
+            if k == via:
+                continue
+            if w not in ordem:
+                rumo[k] = (u, w); fundo(w, k)
+                low[u] = min(low[u], low[w])
+                if low[w] > ordem[u]:
+                    pontes.add(k)
+            elif ordem[w] < ordem[u]:
+                rumo[k] = (u, w); low[u] = min(low[u], ordem[w])
+    for n in list(portas) + list(viz):
+        if n not in ordem:
+            fundo(n, None)
+    mudadas = []
+    for k, e in enumerate(arestas):
+        if e[2] & CARRO and not e[5] and e[3] < UMA_SO_FAIXA and k in rumo and k not in pontes:
+            e[5] = 1 if rumo[k] == (e[0], e[1]) else -1
+            mudadas.append(k)
+
+    def alcance(para_tras):
+        v = collections.defaultdict(list)
+        for e in arestas:
+            if not e[2] & CARRO:
+                continue
+            a, b = (e[1], e[0]) if para_tras else (e[0], e[1])
+            if e[5] >= 0: v[a].append(b)
+            if e[5] <= 0: v[b].append(a)
+        vistos, fila = set(portas), list(portas)
+        while fila:
+            n = fila.pop()
+            for m in v[n]:
+                if m not in vistos:
+                    vistos.add(m); fila.append(m)
+        return vistos
+    for _ in range(50):
+        de, para = alcance(False), alcance(True)
+        mal = [k for k in mudadas if arestas[k][5] and not (
+            (arestas[k][0] if arestas[k][5] > 0 else arestas[k][1]) in de and
+            (arestas[k][1] if arestas[k][5] > 0 else arestas[k][0]) in para)]
+        if not mal:
+            break
+        for k in mal:
+            arestas[k][5] = 0
+    n_unico = sum(1 for k in mudadas if arestas[k][5])
+    m_unico = sum(len(arestas[k][4]) // 3 for k in mudadas if arestas[k][5])
+    estreitas = [k for k, e in enumerate(arestas) if e[2] & CARRO and not e[5] and e[3] < UMA_SO_FAIXA]
+    print(f"sentido único: {n_unico} troços estreitos ({m_unico} m); "
+          f"nos dois sentidos, um de cada vez: {len(estreitas)} ({sum(len(arestas[k][4]) // 3 for k in estreitas)} m)")
+
+
 def main():
     dentro = onde_ha_bairro()
     nos = [na_cena(*p) for p in rede["nos"]]
+    # O desenho das ruas tem muitos pares de pontos a poucos centímetros um
+    # do outro que não ficaram ligados: juntam-se (senão a rede parte-se ao meio).
+    mesmo = list(range(len(nos)))
+
+    def raiz(n):
+        while mesmo[n] != n:
+            mesmo[n] = mesmo[mesmo[n]]; n = mesmo[n]
+        return n
+    xy = np.array(nos)
+    for i, j in cKDTree(xy).query_pairs(JUNTAR_PONTOS_M):
+        mesmo[raiz(i)] = raiz(j)
+    print(f"pontos juntados: {sum(raiz(n) != n for n in range(len(nos)))}")
     trocos = []
     for a, b, comp, larg, tipo, meio, *_ in rede["trocos"]:
+        a, b = raiz(a), raiz(b)
+        if a == b and not meio:
+            continue
         pts = [nos[a]] + [na_cena(*p) for p in meio] + [nos[b]]
         trocos.append(dict(a=a, b=b, larg=larg, tipo=tipo, pts=reamostrar(pts)))
     estradas = [tr["pts"] for tr in trocos if tr["tipo"] == 0]
@@ -129,19 +281,23 @@ def main():
     arestas = []
     CARRO, PE = 1, 2
 
-    def juntar(ka, kb, pts, uso, larg):
+    def juntar(ka, kb, pts, uso, larg, sentido=0):
         if len(pts) < 2:
             return
         a = no(ka, *pts[0], e_porta=isinstance(ka, tuple)); b = no(kb, *pts[-1], e_porta=isinstance(kb, tuple))
         flat = []
         for x, z in pts:
             flat += [round(float(x), 2), round(chao(x, z), 2), round(float(z), 2)]
-        arestas.append([a, b, uso, round(larg, 1), flat])
+        arestas.append([a, b, uso, round(larg, 1), flat, sentido])
 
     cortes = 0
+    rotunda = rotundas(trocos, dentro)
     for k, tr in enumerate(trocos):
         p = tr["pts"]
-        if tr["tipo"] == 0:
+        if k in rotunda:
+            # (uma rotunda fica sempre inteira, mesmo com um bocado fora)
+            juntar(tr["a"], tr["b"], p, CARRO, 7.0, rotunda[k])
+        elif tr["tipo"] == 0:
             # Só os bocados sobre o bairro; cada ponta cortada é uma porta.
             ok = np.array([dentro(x, z) for x, z in p])
             if not ok.any():
@@ -162,7 +318,7 @@ def main():
                 i = j + 1
         else:
             uso = PE
-            if tr["tipo"] == 1 and tr["larg"] >= LARGURA_PARA_CARROS and not passeio(p):
+            if tr["tipo"] in (1, 2) and tr["larg"] >= LARGURA_DE_UM_CARRO and not passeio(p):
                 uso |= CARRO
             if tr["tipo"] == 3:
                 uso |= CARRO
@@ -172,7 +328,7 @@ def main():
     # some debaixo do bairro) também são portas.
     viz = collections.defaultdict(list)
     for e in arestas:
-        if e[2] & CARRO:
+        if e[2] & CARRO:  # (uma porta, ou o alcance, contam-se sem sentido)
             viz[e[0]].append(e[1]); viz[e[1]].append(e[0])
     for e in arestas:
         if e[3] == 7.0:
@@ -195,8 +351,9 @@ def main():
     novo = {n: i for i, n in enumerate(usados)}
     for e in arestas:
         e[0], e[1] = novo[e[0]], novo[e[1]]
+    sentidos_unicos(arestas, [novo[n] for n in usados if porta[n]], CARRO)
     saida = dict(
-        versao=1,
+        versao=2,
         fonte="scripts/vida/caminhos.py e carros.py; ruas de public/navegacao/rede.json",
         usos={"carro": CARRO, "pessoa": PE},
         nos=[saida_nos[n] for n in usados],
