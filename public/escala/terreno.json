@@ -1,0 +1,24 @@
+{
+ "ficheiro": "terreno.bin",
+ "fonte": "LiDAR DGT julho de 2024, MDS 50 cm, quadr\u00edculas 108190, 108191 (CC BY 4.0)",
+ "feito_por": "scripts/comparacao/11-escala-do-site.py",
+ "x0": -692.0,
+ "z0": -1000.0,
+ "passo": 4.0,
+ "colunas": 258,
+ "linhas": 472,
+ "base": -99.0,
+ "escala": 0.01,
+ "metros": [
+  [
+   0.9988807,
+   -0.0117671
+  ],
+  [
+   -0.0116368,
+   -0.9975604
+  ]
+ ],
+ "metrosPorUnidade": 0.9982892,
+ "chaoNoMeio": 4.136
+}

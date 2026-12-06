@@ -38,6 +38,23 @@ out = dict(n=len(r), media_E=dE.mean(), media_N=dN.mean(), mediana_E=np.median(d
            rmse_r=np.sqrt(np.mean(dE**2 + dN**2)), rmse_r_ic=ic(lambda k: np.sqrt(np.mean(dE[k]**2 + dN[k]**2))),
            desvio_medio=float(np.hypot(dE.mean(), dN.mean())),
            p95_r=np.percentile(np.hypot(dE, dN), 95), mediana_r=np.median(np.hypot(dE, dN)))
+# Além do deslocamento fixo, uma deformação afim: se as diferenças crescem com
+# a distância ao meio, o modelo tem outra escala (ou roda) em relação ao LiDAR.
+#   dE = exx·(E−E0) + exy·(N−N0) + tE ;  dN = enx·(E−E0) + eny·(N−N0) + tN
+E0, N0 = r[:, 0].mean(), r[:, 1].mean()
+A = np.stack([r[:, 0] - E0, r[:, 1] - N0, np.ones(len(r))], 1)
+def robusto(d):
+    w = np.ones(len(d))
+    for _ in range(10):
+        sol = np.linalg.lstsq(A * w[:, None], d * w, rcond=None)[0]
+        res = d - A @ sol; s_ = 1.4826 * np.median(np.abs(res)); w = (np.abs(res) < 3 * s_).astype(float)
+    cov = np.linalg.inv((A * w[:, None]).T @ (A * w[:, None])) * np.sum((res * w) ** 2) / (w.sum() - 3)
+    return sol, np.sqrt(np.diag(cov)), res
+sE, eE, rE = robusto(dE); sN, eN, rN = robusto(dN)
+afim = dict(E0=E0, N0=N0, matriz=[[sE[0], sE[1]], [sN[0], sN[1]]], t=[sE[2], sN[2]],
+                   erro_matriz=[[eE[0], eE[1]], [eN[0], eN[1]]], rmse_r_depois=float(np.sqrt(np.mean(rE ** 2 + rN ** 2))))
+print('afim', np.round(afim['matriz'], 5).tolist(), '±', np.round(afim['erro_matriz'], 5).tolist())
 print({k: (np.round(v, 3) if not isinstance(v, list) else np.round(v, 3).tolist()) for k, v in out.items()})
+out['afim'] = afim
 json.dump(out, open('horizontal.json', 'w'), indent=1, default=float)
 np.save('horizontal_quadrados.npy', r)

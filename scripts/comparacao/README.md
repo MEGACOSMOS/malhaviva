@@ -49,6 +49,7 @@ python 7-atualidade.py
 python 8-densidade-do-site.py
 python 9-dados-da-pagina.py
 python 10-pontos-da-pagina.py
+python 11-escala-do-site.py
 ```
 
 O `3-vertical.py` corre duas vezes porque as zonas que mudaram entre os dois
@@ -93,7 +94,9 @@ que se construiu ou demoliu entre os voos, e as árvores cortadas.
 **`5-horizontal.py`** — exatidão da posição. As duas superfícies cortadas em
 quadrados de 32 m; em cada um, a correlação de fase das arestas (beirais,
 muros) dá o deslocamento entre os dois. Resultado: 173 quadrados, desvio fixo
-de 38 cm, RMSE 0,62 m.
+de 38 cm, RMSE 0,62 m. Ajusta-se também uma deformação afim a esses
+deslocamentos (campo `afim`): depois do registo, o modelo está 0,14 % maior
+de oeste para leste e 0,13 % menor de norte para sul do que o LiDAR (±0,02 %).
 
 **`6-fachadas.py`** — pontos nas paredes. Em cada aresta de telhado do LiDAR
 ajusta-se um degrau (chão, altura, posição da parede) e contam-se os pontos a
@@ -115,6 +118,19 @@ pontos" da página. Os quadrados foram escolhidos onde há casas que existem
 nas duas medições, mais um de casas novas. Do LiDAR entram todos os pontos
 menos os marcados como ruído (classe 7); do drone, os centros das elipsoides
 com pelo menos 20 % de opacidade, com a altura acertada como no programa 3.
+
+**`11-escala-do-site.py`** — os dados da escala do mapa do site
+(`public/escala.mjs`). Põe a superfície do LiDAR (MDS de 50 cm, alisada a
+4 m) na cena do site, numa grelha de 4 m (`public/escala/terreno.bin`), pela
+mesma cadeia de coordenadas do registo, com a deformação afim medida no
+programa 5 e o ajuste de altura do programa 3. E mede quanto vale um metro
+da cena no terreno: 99,9 cm de lado (x) e 99,8 cm de frente (z), já com o
+fator de escala da projeção PT-TM06 ali (1,0001) e a altitude
+(`public/escala/terreno.json`). A barra da escala procura, ao longo do raio
+do meio do ecrã, onde ele bate nessa superfície. Verificado no site contra o
+ponto do bairro desenhado no meio do ecrã: em vistas de cima e inclinadas,
+a escala fica a cerca de 1 % (a antiga, que supunha a câmara a olhar a
+direito para baixo sobre um chão à altura zero, errava de 8 a 80 %).
 
 **`teste-do-juri/`** — escolhe os dez maiores sítios de construção nova,
 afastados pelo menos 30 m uns dos outros, e faz os recortes do drone e do

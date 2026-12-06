@@ -88,6 +88,11 @@ else:
     print('ainda sem mudanca.npz: corra 4-mudanca.py e depois este outra vez')
     mudou = np.zeros(len(P), bool)
 print('em zonas mudadas', mudou.sum())
+# O mesmo ajuste, agora com todos os pontos fora das zonas que mudaram (sem
+# validação cruzada): é o que põe o terreno do LiDAR na cena do site, para a
+# escala do mapa (ver 11-escala-do-site.py).
+sol_total = ajusta(~mudou)
+print('ajuste com todos', np.round(sol_total, 6))
 def est(e, nome, sel):
     if not sel.any():   # na primeira passagem não há zonas mudadas
         print(nome, 'sem pontos'); return None
@@ -109,7 +114,10 @@ res = dict(validacao_cruzada_sem_mudancas=est(erro, 'VC, sem mudanças', ~mudou)
            validacao_cruzada_mudados=est(erro, 'VC, só mudados', mudou),
            correcao_site_sem_mudancas=est(erro_site, 'site, sem mudanças', ~mudou),
            sem_correcao_sem_mudancas=est(erro_bruto, 'sem correção, sem mudanças', ~mudou),
-           solucoes=[s_.tolist() for s_ in sols], declive_mediano=float(np.median(decl)), vizinhos_medianos=int(np.median(nviz)),
+           solucoes=[s_.tolist() for s_ in sols],
+           ajuste_total=dict(forma='H = a*zm + b*(E-E0) + c*(N-N0) + d', a=sol_total[0], b=sol_total[1], c=sol_total[2], d=sol_total[3],
+                             E0=float(E0), N0=float(N0)),
+           declive_mediano=float(np.median(decl)), vizinhos_medianos=int(np.median(nviz)),
            candidatos=dict(chao=int(n_celulas), abertos=int(n_abertos), planos=int(n_planos), finais=int(len(erro))))
 # por tipo de superfície? cor do modelo não diz; fica a distribuição espacial
 np.savez('vertical_pontos.npz', P=P, mudou=mudou, erro=erro, erro_site=erro_site, erro_bruto=erro_bruto, dobra=dobra)
