@@ -16,14 +16,7 @@
  *  - desenha-se enquanto a câmara anda, e enquanto o bairro não está assente
  *    — a chegar da internet, a meio de uma transição entre níveis, com uma
  *    reavaliação marcada (ver `ocupado`, dado por quem liga isto);
- *  - nos óculos de VR desenha-se sempre;
- *  - com a câmara parada, se há carros ou pessoas a andar à vista (ver
- *    vida.mjs, dado por quem liga isto como `vivo`), desenha-se mais devagar:
- *    30 imagens por segundo quando se veem grandes, 24 quando pequenos, 15
- *    quando são uns pontinhos ao longe. Só durante `VIDA_SEM_NINGUEM` depois
- *    da última vez que alguém mexeu: um separador esquecido aberto volta a
- *    ficar parado. Estas imagens não contam para medir a fluidez (`emPausa`
- *    diz que sim): são poucas de propósito, não por o aparelho não dar.
+ *  - nos óculos de VR desenha-se sempre.
  *
  * O resto do site continua a correr como sempre (os marcadores, as contas):
  * só o desenho do bairro fica parado, e a última imagem fica no ecrã.
@@ -37,23 +30,16 @@ const PAUSA_DEPOIS_DE_PARAR = 1500;
 // As janelas que tapam o ecrã todo.
 const JANELAS_QUE_TAPAM = ['video-modal', 'modal-360'];
 
-// Até quando, depois da última vez que alguém mexeu, os carros e as pessoas
-// do bairro ainda pedem imagens novas (milissegundos).
-const VIDA_SEM_NINGUEM = 3 * 60 * 1000;
-
 /**
  * @param {object} app - A aplicação 3D.
  * @param {object} opcoes
  * @param {function(): boolean} opcoes.ocupado - Diz se o bairro ainda está a
  *     mudar sozinho (a chegar, a assentar), e por isso tem de se desenhar.
- * @param {function(): number} [opcoes.vivo] - O tamanho no ecrã, em pontos,
- *     do maior carro ou pessoa a andar à vista (0 se nenhum).
  * @returns {{emPausa: function(): boolean, acordar: function(): void}}
  */
 export function ligarDesenhoQuandoPreciso(app, opcoes) {
     let ultimaAtividade = performance.now();
     let emPausa = false;
-    let ultimaPelaVida = 0;
     const acordar = () => {
         ultimaAtividade = performance.now();
         app.renderNextFrame = true;
@@ -87,7 +73,6 @@ export function ligarDesenhoQuandoPreciso(app, opcoes) {
             if (mexeu) ultimaAtividade = agora;
         }
         let desenhar;
-        let soPelaVida = false;
         if (app.xr && app.xr.active) desenhar = true;
         else if (tapado()) desenhar = false;
         else {
@@ -96,21 +81,8 @@ export function ligarDesenhoQuandoPreciso(app, opcoes) {
                 try { desenhar = !!opcoes.ocupado(); } catch (e) { desenhar = true; }
                 if (desenhar) ultimaAtividade = agora;
             }
-            if (!desenhar && opcoes.vivo && agora - ultimaAtividade < VIDA_SEM_NINGUEM) {
-                let tamanho = 0;
-                try { tamanho = opcoes.vivo() || 0; } catch (e) { tamanho = 0; }
-                if (tamanho > 0) {
-                    soPelaVida = true;
-                    const intervalo = 1000 / (tamanho > 40 ? 30 : tamanho > 12 ? 24 : 15);
-                    // (8 ms de folga: as voltas do ecrã não caem certas)
-                    if (agora - ultimaPelaVida >= intervalo - 8) {
-                        desenhar = true;
-                        ultimaPelaVida = agora;
-                    }
-                }
-            }
         }
-        emPausa = !desenhar || soPelaVida;
+        emPausa = !desenhar;
         if (desenhar) app.renderNextFrame = true;
     });
 

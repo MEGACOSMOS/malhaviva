@@ -1257,8 +1257,6 @@ void modifySplatColor(vec3 center, inout vec4 color) {
     vec2 uv = (center.xz - uBairroMistoGrelha.xy) * uBairroMistoGrelha.zw;
     float marca = floor(color.b);
     color.b = clamp((color.b - marca - 0.02) / 0.96, 0.0, 1.0);
-    // Os carros que andam pelo bairro (ver vida.mjs): sempre inteiros.
-    if (marca > 2.5) return;
     if (marca > 1.5) {
         color.a *= 1.0 - textureLod(uBairroMisto, uv, 0.0).b;
         return;
@@ -1312,7 +1310,6 @@ fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
     let uv = (center.xz - uniform.uBairroMistoGrelha.xy) * uniform.uBairroMistoGrelha.zw;
     let marca = floor((*color).b);
     (*color).b = clamp(((*color).b - marca - 0.02) / 0.96, 0.0, 1.0);
-    if (marca > 2.5) { return; }
     if (marca > 1.5) {
         (*color).a = (*color).a * (1.0 - textureSampleLevel(uBairroMisto, uBairroMistoSampler, uv, 0.0).b);
         return;
@@ -1387,13 +1384,6 @@ uniform vec2 uArvoresAte;
 void modifySplatCenter(inout vec3 center) {}
 void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {}
 void modifySplatColor(vec3 center, inout vec4 color) {
-    // Os carros que andam pelo bairro (ver vida.mjs) vêm marcados no azul:
-    // tira-se a marca, e ficam inteiros a qualquer distância.
-    float marca = floor(color.b);
-    if (marca > 2.5) {
-        color.b = clamp((color.b - marca - 0.02) / 0.96, 0.0, 1.0);
-        return;
-    }
     float inteira = 1.0 - smoothstep(uArvoresAte.x, uArvoresAte.y, distance(center, uArvoresOlho.xyz));
     uvec3 b = floatBitsToUint(center);
     uint h = (b.x * 0x9E3779B1u) ^ (b.y * 0x85EBCA77u) ^ (b.z * 0xC2B2AE3Du);
@@ -1409,11 +1399,6 @@ uniform uArvoresAte: vec2f;
 fn modifySplatCenter(center: ptr<function, vec3f>) {}
 fn modifySplatRotationScale(originalCenter: vec3f, modifiedCenter: vec3f, rotation: ptr<function, vec4f>, scale: ptr<function, vec3f>) {}
 fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
-    let marca = floor((*color).b);
-    if (marca > 2.5) {
-        (*color).b = clamp(((*color).b - marca - 0.02) / 0.96, 0.0, 1.0);
-        return;
-    }
     let inteira = 1.0 - smoothstep(uniform.uArvoresAte.x, uniform.uArvoresAte.y, distance(center, uniform.uArvoresOlho.xyz));
     let b = bitcast<vec3u>(center);
     var h: u32 = (b.x * 0x9E3779B1u) ^ (b.y * 0x85EBCA77u) ^ (b.z * 0xC2B2AE3Du);
@@ -1929,9 +1914,5 @@ export function ligarBairroEmMalha(app, opcoes = {}) {
         return { veio: Math.min(veio, total), total };
     }
 
-    // As manchas que se juntam ao bairro depois (os carros de vida.mjs) têm de
-    // levar a marca no azul quando há quem a leia: o bairro misto (ver
-    // `ensinarAGrelhaAsManchas`) e as árvores do Baixo (`arvoresSoAtePerto`).
-    const marcaDaVida = misto ? 'misto' : (arvoresAte ? 'arvores' : null);
-    return { pronto, primeira, medir, medirBytes, raiz, zonas: zonasDaMalha, marcaDaVida };
+    return { pronto, primeira, medir, medirBytes, raiz, zonas: zonasDaMalha };
 }

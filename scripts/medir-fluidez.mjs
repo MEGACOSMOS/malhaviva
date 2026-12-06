@@ -18,7 +18,6 @@
  *   bun scripts/medir-fluidez.mjs --qualidade=high        # fixa o modo (sem escolha automática)
  *   bun scripts/medir-fluidez.mjs --aparelho=medio        # finge um computador de 4 núcleos
  *   bun scripts/medir-fluidez.mjs --aparelho=telemovel    # finge um telemóvel (modo Baixo)
- *   bun scripts/medir-fluidez.mjs --vida=off              # sem os carros e as pessoas (public/vida.mjs)
  *   bun scripts/medir-fluidez.mjs --carga=45              # junta um peso artificial, que de início custa 45 ms
  *                                                         # por imagem e encolhe com o pormenor, a densidade e o modo
  *                                                         # Baixo (prova que a escolha desce e que a descida alivia)
@@ -39,7 +38,6 @@ const origem = (args.find((a) => a.startsWith('http')) || 'http://localhost:8000
 const SEGUNDOS = Number(valorDe('segundos', 110));
 const QUALIDADE = valorDe('qualidade', 'auto');
 const APARELHO = valorDe('aparelho', 'este');
-const VIDA = valorDe('vida', 'on');
 const CARGA = Number(valorDe('carga', 0));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -112,7 +110,7 @@ console.log(`A medir ${origem} (${QUALIDADE === 'auto' ? 'escolha automática' :
 // Prepara a memória do site e abre o bairro.
 await enviar('Page.navigate', { url: origem + '/creditos' });
 await dormir(1500);
-await avaliar(`localStorage.clear(); sessionStorage.clear(); ${QUALIDADE === 'auto' ? '' : `localStorage.setItem('quality', '${QUALIDADE}');`} localStorage.setItem('vida', '${VIDA}'); 1`);
+await avaliar(`localStorage.clear(); sessionStorage.clear(); ${QUALIDADE === 'auto' ? '' : `localStorage.setItem('quality', '${QUALIDADE}');`} 1`);
 await enviar('Page.navigate', { url: origem + '/' });
 
 // Espera que o ecrã de espera saia: é a altura em que o afinador arranca.
