@@ -643,7 +643,7 @@
                 left: 16px;
                 flex-direction: column;
                 align-items: flex-start;
-                gap: 20px !important;
+                gap: 12px !important;
                 opacity: 0;
                 visibility: hidden;
                 pointer-events: none;
@@ -684,13 +684,6 @@
 
             #acoes-do-cabecalho .seta-menu {
                 transform: rotate(-90deg);
-            }
-
-            /* A lupa, à cabeça da gaveta (ver arrumarALupa): o nome dela
-               vai em duas linhas, e afasta-se o que a segunda ocupa, para
-               ficar à mesma distância do ícone de baixo que os outros. */
-            #acoes-do-cabecalho #pesquisa-abrir {
-                margin-bottom: 12px;
             }
 
             #acoes-do-cabecalho .settings:has(.open) .seta-menu {
@@ -748,41 +741,10 @@
             text-decoration: none;
         }
 
-        /* O nome de cada ícone, pequeno, sempre à vista por baixo dele.
-           Fica fora do quadrado do botão, para o quadrado do rato em cima
-           continuar do mesmo tamanho; e os ícones afastam-se um pouco uns
-           dos outros para os nomes não se tocarem. */
-        .rotulo-icone {
-            position: absolute;
-            top: 100%;
-            left: 50%;
-            transform: translateX(-50%);
-            margin-top: 3px;
-            /* A letra do site: os botões não a herdam sozinhos, e sem isto
-               metade dos rótulos saía em Arial (ou na letra do telemóvel). */
-            font-family: var(--font-main);
-            font-size: 10px;
-            line-height: 1;
-            letter-spacing: 0.02em;
-            white-space: nowrap;
-            color: rgba(255, 255, 255, 0.8);
-            pointer-events: none;
-        }
-        /* Um nome comprido ao lado de outro passa a duas linhas, da largura
-           da palavra maior (ver afastarOsNomes). */
-        .rotulo-icone.em-duas-linhas {
-            white-space: normal;
-            width: min-content;
-            text-align: center;
-            line-height: 1.15;
-        }
+        /* Os ícones do cabeçalho vão sem nome por baixo: o nome de cada
+           um fica no balão do rato (title) e no que o leitor de ecrã diz. */
         #lado-direito {
-            gap: 22px !important;
-        }
-        @media (min-width: 641px) {
-            #acoes-do-cabecalho {
-                gap: 22px !important;
-            }
+            gap: 8px !important;
         }
 
         /* ─── A pesquisa das casas ───
@@ -1990,7 +1952,7 @@
             left: 0;
             right: 0;
             top: 100%;
-            height: 26px;
+            height: 14px;
         }
 
         .ceu-afinacao {
@@ -2128,8 +2090,8 @@
         
         #definicoes-menu, #dev-menu, #idioma-menu, #info-menu {
             position: absolute;
-            /* Abaixo do nome do ícone, para não o tapar. */
-            top: 62px;
+            /* Logo abaixo do ícone. */
+            top: 50px;
             right: 0;
             background: linear-gradient(to bottom, rgba(255,255,255,0.05), transparent), #05050a;
             border: 1px solid rgba(255, 255, 255, 0.15);
@@ -4308,7 +4270,6 @@
                     <circle cx="10.5" cy="10.5" r="6.5"></circle>
                     <line x1="15.5" y1="15.5" x2="21" y2="21"></line>
                 </svg>
-                <span class="rotulo-icone" aria-hidden="true" data-i18n="pesq.curto">Pesquisar casa</span>
             </button>
             <div id="pesquisa-campo" role="search" aria-label="Pesquisar casa" data-i18n-aria="pesq.procurar">
                 <svg class="pesquisa-lupa" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
@@ -4520,7 +4481,6 @@
                     <rect x="11" y="6.5" width="2" height="2" fill="currentColor" stroke="none"></rect>
                 </svg>
                 <svg class="seta-menu" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="5 9 12 16 19 9"></polyline></svg>
-                <span class="rotulo-icone" aria-hidden="true" data-i18n="cab.info">Informação</span>
             </button>
             <div id="info-menu" class="hidden">
                 <button type="button" class="menu-fechar" aria-label="Fechar" title="Fechar">
@@ -4563,7 +4523,6 @@
                     <path d="M10.08 4.85L10.07 1.58L13.93 1.58L13.92 4.85A7.4 7.4 0 0 1 17.23 6.77L20.06 5.12L21.99 8.46L19.15 10.08A7.4 7.4 0 0 1 19.15 13.92L21.99 15.54L20.06 18.88L17.23 17.23A7.4 7.4 0 0 1 13.92 19.15L13.93 22.42L10.07 22.42L10.08 19.15A7.4 7.4 0 0 1 6.77 17.23L3.94 18.88L2.01 15.54L4.85 13.92A7.4 7.4 0 0 1 4.85 10.08L2.01 8.46L3.94 5.12L6.77 6.77A7.4 7.4 0 0 1 10.08 4.85Z"></path>
                 </svg>
                 <svg class="seta-menu" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="5 9 12 16 19 9"></polyline></svg>
-                <span class="rotulo-icone" aria-hidden="true" data-i18n="cab.definicoes">Definições</span>
             </button>
             <div id="definicoes-menu" class="hidden">
                 <button type="button" class="menu-fechar" aria-label="Fechar" title="Fechar">
@@ -4648,12 +4607,10 @@
             <!-- Fora da gaveta: ficam no cabeçalho em qualquer ecrã. -->
             <button id="vr-btn" class="adaptavel" title="Modo VR" data-i18n-title="cab.vr" style="display: none;">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M2 5h20v14h-6l-2-4h-4l-2 4H2z"></path><rect x="5" y="9" width="4" height="4"></rect><rect x="15" y="9" width="4" height="4"></rect></svg>
-                <span class="rotulo-icone" aria-hidden="true" data-i18n="cab.vr">Modo VR</span>
             </button>
 
             <button id="fullscreen-main-btn" class="adaptavel" title="Ecrã Inteiro" data-i18n-title="cab.ecra">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="square" stroke-linejoin="miter"><path d="M8 3H3v5m18 0V3h-5m0 18h5v-5M3 16v5h5"></path></svg>
-                <span class="rotulo-icone" aria-hidden="true" data-i18n="cab.ecra">Ecrã Inteiro</span>
             </button>
         </div>
     </div>
@@ -7336,66 +7293,6 @@
             if (gavetaExiste.addEventListener) gavetaExiste.addEventListener('change', arrumar);
         })();
 
-        // Os nomes por baixo dos ícones do cabeçalho não se podem tocar.
-        // Numa língua de nomes compridos ("Pantalla completa"), o mais
-        // comprido de dois vizinhos passa a duas linhas; se ainda assim se
-        // tocarem, o ícone da direita afasta-se o que faltar. Refaz-se
-        // quando muda a língua, a largura do ecrã, ou aparecem os óculos.
-        (function afastarOsNomes() {
-            const FOLGA = 6;
-            const arrumar = () => {
-                const nomes = [...document.querySelectorAll('#header .rotulo-icone')];
-                nomes.forEach((n) => {
-                    n.classList.remove('em-duas-linhas');
-                    n.parentElement.style.marginLeft = '';
-                });
-                // Vizinhos são os da mesma fila, da esquerda para a direita:
-                // no telemóvel, os da gaveta (escondida, mas no sítio) ficam
-                // pelo meio na ordem da página, entre a lupa e o ecrã inteiro.
-                const vistos = nomes.filter((n) => n.offsetParent && n.getBoundingClientRect().width > 0)
-                    .map((n) => ({ n, r: n.getBoundingClientRect() }))
-                    .sort((a, b) => (Math.abs(a.r.top - b.r.top) > 4 ? a.r.top - b.r.top : a.r.left - b.r.left))
-                    .map(({ n }) => n);
-                for (let i = 1; i < vistos.length; i++) {
-                    const a = vistos[i - 1];
-                    const b = vistos[i];
-                    let ra = a.getBoundingClientRect();
-                    let rb = b.getBoundingClientRect();
-                    // Na gaveta do telemóvel estão uns por baixo dos outros.
-                    if (Math.abs(ra.top - rb.top) > 4 || rb.left >= ra.right + FOLGA) continue;
-                    const longo = ra.width >= rb.width ? a : b;
-                    if (/\s/.test(longo.textContent.trim())) longo.classList.add('em-duas-linhas');
-                    ra = a.getBoundingClientRect();
-                    rb = b.getBoundingClientRect();
-                    const falta = ra.right + FOLGA - rb.left;
-                    if (falta > 0) b.parentElement.style.marginLeft = Math.ceil(falta) + 'px';
-                }
-                // E nenhum sai pela beira do ecrã: o último do telemóvel
-                // ("Ecrã Inteiro", "Pantalla completa") passa a duas linhas.
-                const largura = document.documentElement.clientWidth;
-                vistos.forEach((n) => {
-                    const r = n.getBoundingClientRect();
-                    if ((r.right > largura - 2 || r.left < 2) && /\s/.test(n.textContent.trim())) n.classList.add('em-duas-linhas');
-                });
-            };
-            let pedido = 0;
-            const pedir = () => {
-                if (pedido) return;
-                pedido = requestAnimationFrame(() => {
-                    pedido = 0;
-                    arrumar();
-                });
-            };
-            arrumar();
-            if (document.fonts && document.fonts.ready) document.fonts.ready.then(pedir);
-            window.addEventListener('resize', pedir);
-            window.addEventListener('idiomamudou', pedir);
-            const oculos = document.getElementById('vr-btn');
-            if (oculos) new MutationObserver(pedir).observe(oculos, { attributes: true, attributeFilter: ['style'] });
-            // A pesquisa passa a lupa, ou volta ao meio (ver arrumarPesquisa):
-            // o nome da lupa entra ou sai da fila.
-            new MutationObserver(pedir).observe(document.getElementById('header'), { attributes: true, attributeFilter: ['class'] });
-        })();
         const abrirGaveta = (aberta) => {
             headerEl.classList.toggle('gaveta-aberta', aberta);
             menuBtn.setAttribute('aria-expanded', aberta ? 'true' : 'false');
