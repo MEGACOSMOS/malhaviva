@@ -199,7 +199,7 @@ export function ligarComando(app) {
      * @returns {Element|null} O menu.
      */
     function menuAberto() {
-        const nomes = ['definicoes-menu', 'idioma-menu', 'dev-menu'];
+        const nomes = ['definicoes-menu', 'info-menu', 'dev-menu'];
         for (const nome of nomes) {
             const el = document.getElementById(nome);
             if (el && el.classList.contains('open')) return el;
@@ -531,7 +531,7 @@ export function ligarComando(app) {
             if (bateuAgora(pad, BOTAO.X)) carregarEm('#recenter-btn');
             if (bateuAgora(pad, BOTAO.Y)) carregarEm('#fullscreen-main-btn');
             if (bateuAgora(pad, BOTAO.START)) carregarEm('#definicoes-btn');
-            if (bateuAgora(pad, BOTAO.SELECT)) carregarEm('#idioma-btn');
+            if (bateuAgora(pad, BOTAO.SELECT)) carregarEm('#info-btn');
             return;
         }
 

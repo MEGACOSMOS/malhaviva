@@ -30,7 +30,7 @@
     var TEXTOS = {
         pt: {
             'cab.creditos': 'Créditos',
-            'cab.github': 'Código no GitHub',
+            'cab.github': 'Código',
             'cred.titulo': 'Créditos',
             'nao.titulo': 'Página não encontrada',
             'nao.texto': 'Este endereço não leva a nenhum sítio do Malha Viva. Pode ter sido mal copiado.',
@@ -361,7 +361,7 @@
             'ctl.gpRecentrar': 'Recentrar, no aviso de limite',
             'ctl.gpEcra': 'Ecrã inteiro',
             'ctl.gpDefinicoes': 'Abrir as definições',
-            'ctl.gpIdioma': 'Abrir o idioma',
+            'ctl.gpIdioma': 'Abrir a informação',
             'ctl.gpSubirDescer': 'Subir e descer',
             'ctl.gpCursor': 'Mexer num cursor',
             'ctl.gpConfirmar': 'Escolher',
@@ -490,7 +490,7 @@
 
         en: {
             'cab.creditos': 'Credits',
-            'cab.github': 'Code on GitHub',
+            'cab.github': 'Code',
             'cred.titulo': 'Credits',
             'nao.titulo': 'Page not found',
             'nao.texto': 'This address does not lead anywhere in Malha Viva. It may have been copied wrongly.',
@@ -810,7 +810,7 @@
             'ctl.gpRecentrar': 'Recentre, on the edge warning',
             'ctl.gpEcra': 'Fullscreen',
             'ctl.gpDefinicoes': 'Open settings',
-            'ctl.gpIdioma': 'Open language',
+            'ctl.gpIdioma': 'Open information',
             'ctl.gpSubirDescer': 'Move up and down',
             'ctl.gpCursor': 'Move a slider',
             'ctl.gpConfirmar': 'Choose',
@@ -939,7 +939,7 @@
 
         es: {
             'cab.creditos': 'Créditos',
-            'cab.github': 'Código en GitHub',
+            'cab.github': 'Código',
             'cred.titulo': 'Créditos',
             'nao.titulo': 'Página no encontrada',
             'nao.texto': 'Esta dirección no lleva a ningún lugar de Malha Viva. Puede que se haya copiado mal.',
@@ -1259,7 +1259,7 @@
             'ctl.gpRecentrar': 'Recentrar, en el aviso de límite',
             'ctl.gpEcra': 'Pantalla completa',
             'ctl.gpDefinicoes': 'Abrir los ajustes',
-            'ctl.gpIdioma': 'Abrir el idioma',
+            'ctl.gpIdioma': 'Abrir la información',
             'ctl.gpSubirDescer': 'Subir y bajar',
             'ctl.gpCursor': 'Mover un deslizador',
             'ctl.gpConfirmar': 'Elegir',
@@ -1388,7 +1388,7 @@
 
         kea: {
             'cab.creditos': 'Kréditus',
-            'cab.github': 'Kódigu na GitHub',
+            'cab.github': 'Kódigu',
             'cred.titulo': 'Kréditus',
             'nao.titulo': 'Pájina ka atxadu',
             'nao.texto': 'Es enderesu ka ta leba pa nenhun lugar di Malha Bibu. Talves el kopiadu mal.',
@@ -1708,7 +1708,7 @@
             'ctl.gpRecentrar': 'Resentra, na avizu di limiti',
             'ctl.gpEcra': 'Ekran interu',
             'ctl.gpDefinicoes': 'Abri definison',
-            'ctl.gpIdioma': 'Abri lingua',
+            'ctl.gpIdioma': 'Abri informason',
             'ctl.gpSubirDescer': 'Subi i dixi',
             'ctl.gpCursor': 'Mexe na un kursor',
             'ctl.gpConfirmar': 'Skodje',
