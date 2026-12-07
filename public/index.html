@@ -673,7 +673,8 @@
                fechado, para a esquerda aberto. */
             #acoes-do-cabecalho #definicoes-btn,
             #acoes-do-cabecalho #dev-btn,
-            #acoes-do-cabecalho #idioma-btn {
+            #acoes-do-cabecalho #idioma-btn,
+            #acoes-do-cabecalho #info-btn {
                 flex-direction: column;
                 width: 40px;
                 height: auto;
@@ -699,7 +700,8 @@
             /* Os menus abrem para a direita do ícone, alinhados com ele. */
             #acoes-do-cabecalho #definicoes-menu,
             #acoes-do-cabecalho #dev-menu,
-            #acoes-do-cabecalho #idioma-menu {
+            #acoes-do-cabecalho #idioma-menu,
+            #acoes-do-cabecalho #info-menu {
                 top: 0;
                 left: 52px;
                 right: auto;
@@ -731,7 +733,7 @@
         }
         
         /* Sem caixa nenhuma até o rato lá chegar. */
-        #github-btn, #definicoes-btn, #dev-btn, #idioma-btn, #help-btn, #creditos-btn, #fullscreen-main-btn, #vr-btn, #pesquisa-abrir, #pesquisa-fechar {
+        #info-btn, #definicoes-btn, #dev-btn, #idioma-btn, #fullscreen-main-btn, #vr-btn, #pesquisa-abrir, #pesquisa-fechar {
             background: transparent;
             border: 0;
             width: 40px;
@@ -1964,7 +1966,7 @@
         /* Os ícones que abrem um menu levam um bico de seta pequeno à
            direita, a apontar para baixo — vira para cima com o menu
            aberto. O botão alarga o bastante para o bico caber. */
-        #definicoes-btn, #dev-btn, #idioma-btn {
+        #definicoes-btn, #dev-btn, #idioma-btn, #info-btn {
             width: auto;
             gap: 3px;
             padding: 0 6px 0 9px;
@@ -2093,6 +2095,7 @@
         .settings:has(.open) > #definicoes-btn,
         .settings:has(.open) > #dev-btn,
         .settings:has(.open) > #idioma-btn,
+        .settings:has(.open) > #info-btn,
         #partilhar-btn.aberto {
             background: #05050a;
         }
@@ -2100,6 +2103,7 @@
         .settings:has(.open) > #definicoes-btn::after,
         .settings:has(.open) > #dev-btn::after,
         .settings:has(.open) > #idioma-btn::after,
+        .settings:has(.open) > #info-btn::after,
         #partilhar-btn.aberto::after {
             opacity: 1;
         }
@@ -2122,7 +2126,7 @@
             }
         }
         
-        #definicoes-menu, #dev-menu, #idioma-menu {
+        #definicoes-menu, #dev-menu, #idioma-menu, #info-menu {
             position: absolute;
             /* Abaixo do nome do ícone, para não o tapar. */
             top: 62px;
@@ -2155,7 +2159,7 @@
            não de um número à sorte, e acompanha a língua escolhida sem
            ninguém lhe mexer. */
         /* Num ecrã baixo o menu corre por dentro (ver encaixar). */
-        #definicoes-menu, #idioma-menu {
+        #definicoes-menu, #idioma-menu, #info-menu {
             overscroll-behavior: contain;
             scrollbar-width: thin;
             scrollbar-color: rgba(255,255,255,0.25) transparent;
@@ -2165,6 +2169,49 @@
             width: max-content;
             min-width: 150px;
             max-width: 260px;
+        }
+
+        /* A Informação: os Controlos, os Créditos e o código no GitHub,
+           cada um numa linha com o seu ícone à esquerda e o nome ao lado,
+           a acender com o rato como as redes do Partilhar. Toma a largura
+           do nome mais comprido, como o menu das línguas. */
+        #info-menu {
+            width: max-content;
+            min-width: 190px;
+            max-width: 300px;
+        }
+        #info-menu > .settings-title {
+            padding-right: 28px;
+        }
+        .info-lista {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .info-opcao {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: calc(100% + 20px);
+            box-sizing: border-box;
+            margin: 0 -10px;
+            padding: 8px 10px;
+            color: var(--color-text);
+            font-family: inherit;
+            font-size: 0.85rem;
+            text-decoration: none;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .info-opcao svg {
+            flex-shrink: 0;
+            color: #ffffff;
+        }
+        .info-opcao:hover,
+        .info-opcao:focus-visible {
+            background: rgba(255, 255, 255, 0.08);
+            outline: none;
         }
 
         /* ---- Fechar o menu ----
@@ -2232,7 +2279,7 @@
             background-clip: content-box;
         }
 
-        #definicoes-menu.open, #dev-menu.open, #idioma-menu.open {
+        #definicoes-menu.open, #dev-menu.open, #idioma-menu.open, #info-menu.open {
             pointer-events: auto;
             opacity: 1;
             transform: scale(1);
@@ -3318,14 +3365,14 @@
            Um fio de dois pontos e meio a toda a volta, de um só tom — o mais escuro do
            degradé que aqui houve — pousado sobre o fundo escuro do site. */
         #coordinates-info, #camera-info,
-        #definicoes-menu, #dev-menu, #idioma-menu, #camera-stuck-popup, #arranque-popup, #ecra-iphone-popup, #partilhar-menu, .instrucoes-cartao {
+        #definicoes-menu, #dev-menu, #idioma-menu, #info-menu, #camera-stuck-popup, #arranque-popup, #ecra-iphone-popup, #partilhar-menu, .instrucoes-cartao {
             /* Sem rebordo nenhum, nem invisível: um rebordo invisível fica
                por fora do fio e deixa ver o fundo escuro por baixo dele,
                como um segundo fio, preto, a toda a volta. */
             border: 0 !important;
         }
         #coordinates-info::after, #camera-info::after,
-        #definicoes-menu::after, #dev-menu::after, #idioma-menu::after, #camera-stuck-popup::after, #arranque-popup::after, #ecra-iphone-popup::after, #partilhar-menu::after, .instrucoes-cartao::after {
+        #definicoes-menu::after, #dev-menu::after, #idioma-menu::after, #info-menu::after, #camera-stuck-popup::after, #arranque-popup::after, #ecra-iphone-popup::after, #partilhar-menu::after, .instrucoes-cartao::after {
             content: "";
             position: absolute;
             inset: 0;
@@ -3346,10 +3393,11 @@
             #header .seta-menu {
                 display: none;
             }
-            #definicoes-btn, #dev-btn, #idioma-btn,
+            #definicoes-btn, #dev-btn, #idioma-btn, #info-btn,
             #acoes-do-cabecalho #definicoes-btn,
             #acoes-do-cabecalho #dev-btn,
-            #acoes-do-cabecalho #idioma-btn {
+            #acoes-do-cabecalho #idioma-btn,
+            #acoes-do-cabecalho #info-btn {
                 width: 40px;
                 height: 40px;
                 padding: 0;
@@ -3379,7 +3427,7 @@
            telemóvel) fecha a página (ver "Os menus em página inteira", no
            fim da página). A mesma pergunta está em `menusEmPagina`. */
         @media (max-width: 640px), (hover: none) and (pointer: coarse) and (max-height: 520px) {
-            #definicoes-menu, #dev-menu, #idioma-menu, #partilhar-menu {
+            #definicoes-menu, #dev-menu, #idioma-menu, #info-menu, #partilhar-menu {
                 position: fixed !important;
                 top: 0 !important;
                 left: 0 !important;
@@ -3402,7 +3450,7 @@
                 transform: none !important;
                 transition: opacity 0.2s ease, visibility 0.2s;
             }
-            #definicoes-menu::after, #dev-menu::after, #idioma-menu::after, #partilhar-menu::after {
+            #definicoes-menu::after, #dev-menu::after, #idioma-menu::after, #info-menu::after, #partilhar-menu::after {
                 display: none;
             }
 
@@ -3410,6 +3458,7 @@
             #definicoes-menu > .settings-title:first-of-type,
             #dev-menu > .settings-title:first-of-type,
             #idioma-menu > .settings-title:first-of-type,
+            #info-menu > .settings-title:first-of-type,
             #partilhar-menu > .settings-title:first-of-type {
                 position: sticky;
                 top: 0;
@@ -3430,6 +3479,7 @@
             #definicoes-menu > .menu-fechar,
             #dev-menu > .menu-fechar,
             #idioma-menu > .menu-fechar,
+            #info-menu > .menu-fechar,
             #partilhar-menu > .menu-fechar {
                 position: fixed;
                 top: calc(12px + env(safe-area-inset-top));
@@ -3442,6 +3492,7 @@
             #definicoes-menu > .menu-fechar svg,
             #dev-menu > .menu-fechar svg,
             #idioma-menu > .menu-fechar svg,
+            #info-menu > .menu-fechar svg,
             #partilhar-menu > .menu-fechar svg {
                 width: 20px;
                 height: 20px;
@@ -3488,11 +3539,25 @@
                 font-size: 1rem;
             }
 
+            /* E as linhas da Informação também, com o ícone maior. */
+            #info-menu .info-opcao {
+                width: calc(100% + 48px);
+                margin: 0 -24px;
+                padding: 13px 24px;
+                gap: 16px;
+                font-size: 1rem;
+                white-space: normal;
+            }
+            #info-menu .info-opcao svg {
+                width: 22px;
+                height: 22px;
+            }
+
             /* O cabeçalho passa por cima de tudo enquanto um menu dele está
                aberto (o aviso do arranque, o painel do percurso…); e, na
                gaveta, a coluna dos ícones passa por cima do resto do
                cabeçalho (o ecrã inteiro, o hambúrguer). */
-            #header:has(#definicoes-menu.open, #idioma-menu.open, #dev-menu.open) {
+            #header:has(#definicoes-menu.open, #idioma-menu.open, #dev-menu.open, #info-menu.open) {
                 z-index: 600;
             }
         }
@@ -4441,24 +4506,6 @@
                 </div>
             </div>
 
-        <!-- Quatro setas a apontar para fora, ligadas por uma cruz ao
-             meio, como o cursor de mover do Windows: é o ícone dos
-             controlos. As pontas são cheias, para se verem bem mesmo em
-             pequeno. -->
-        <a href="/controlos.html" id="help-btn" class="adaptavel" title="Controlos" data-i18n-title="cab.controlos">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
-                    <line x1="12" y1="5" x2="12" y2="19"></line>
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                    <g fill="currentColor" stroke="none">
-                        <polygon points="12 1, 16 5.5, 8 5.5"></polygon>
-                        <polygon points="12 23, 16 18.5, 8 18.5"></polygon>
-                        <polygon points="1 12, 5.5 8, 5.5 16"></polygon>
-                        <polygon points="23 12, 18.5 8, 18.5 16"></polygon>
-                    </g>
-                </svg>
-                <span class="rotulo-icone" aria-hidden="true" data-i18n="cab.controlos">Controlos</span>
-            </a>
-            
         <div class="settings">
             <button id="idioma-btn" class="adaptavel" title="Idioma" data-i18n-title="cab.idioma">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none">
@@ -4496,42 +4543,55 @@
             </div>
         </div>
 
-        <!-- Os créditos: uma claquete aberta, com o braço na inclinação
-             das diagonais do site. As riscas são cheias, no braço e no
-             topo da claquete, para se lerem mesmo em pequeno.
-             Fica à esquerda das definições; quando há óculos de VR, passa
-             para a direita do ícone deles (ver arrumarOsOculos). -->
-        <a href="/creditos.html" id="creditos-btn" class="adaptavel" aria-label="Créditos" title="Créditos" data-i18n-aria="cab.creditos" data-i18n-title="cab.creditos">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
-                <polygon points="3 10.5, 20.39 5.86, 19.28 1.7, 1.89 6.35"></polygon>
-                <rect x="3" y="10.5" width="18" height="10.5"></rect>
-                <line x1="3" y1="14.5" x2="21" y2="14.5"></line>
-                <g fill="currentColor" stroke="none">
-                    <polygon points="7.35 9.34, 10.25 8.57, 7.59 4.82, 4.69 5.6"></polygon>
-                    <polygon points="13.14 7.79, 16.04 7.02, 13.39 3.28, 10.49 4.05"></polygon>
-                    <polygon points="18.94 6.24, 20.39 5.86, 17.74 2.11, 16.29 2.5"></polygon>
-                    <polygon points="7 10.5, 10 10.5, 8.5 14.5, 5.5 14.5"></polygon>
-                    <polygon points="13 10.5, 16 10.5, 14.5 14.5, 11.5 14.5"></polygon>
-                    <polygon points="19 10.5, 21 10.5, 21 13.17, 20.5 14.5, 17.5 14.5"></polygon>
-                </g>
-            </svg>
-            <span class="rotulo-icone" aria-hidden="true" data-i18n="cab.creditos">Créditos</span>
-        </a>
-
-        <!-- O código do site no GitHub: o gato-polvo, entre os
-             créditos e as definições, só em contorno e no mesmo traço dos outros
-             ícones. O desenho está a 94 % e centrado, para ocupar a
-             mesma altura (1 a 23) que os Controlos e o Partilhar: à
-             escala 1 ficava o mais alto de todos, descentrado, e com
-             a ponta das orelhas cortada. O traço compensa a escala e
-             fica nos mesmos 2. Abre noutro separador para não largar
-             o bairro. -->
-        <a href="https://github.com/MEGACOSMOS/malhaviva" id="github-btn" class="adaptavel" target="_blank" rel="noopener" aria-label="Código no GitHub" title="Código no GitHub" data-i18n-aria="cab.github" data-i18n-title="cab.github">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
-                <path transform="translate(12 12) scale(0.94) translate(-11.65 -11.45)" stroke-width="2.128" d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
-            </svg>
-            <span class="rotulo-icone" aria-hidden="true">GitHub</span>
-        </a>
+        <!-- A Informação: um quadrado com o i dos avisos lá dentro. Abre um
+             menu com o que fala do site e não do bairro — os Controlos, os
+             Créditos e o código no GitHub —, cada um com o ícone que tinha
+             no cabeçalho. No computador desce por baixo do ícone, como o
+             das línguas; no telemóvel abre em página inteira, como os
+             outros menus. -->
+        <div class="settings" id="info-casa">
+            <button type="button" id="info-btn" class="adaptavel" title="Informação" data-i18n-title="cab.info" aria-haspopup="true" aria-expanded="false" aria-controls="info-menu">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18"></rect>
+                    <line x1="12" y1="11" x2="12" y2="17"></line>
+                    <rect x="11" y="6.5" width="2" height="2" fill="currentColor" stroke="none"></rect>
+                </svg>
+                <svg class="seta-menu" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="5 9 12 16 19 9"></polyline></svg>
+                <span class="rotulo-icone" aria-hidden="true" data-i18n="cab.info">Informação</span>
+            </button>
+            <div id="info-menu" class="hidden">
+                <button type="button" class="menu-fechar" aria-label="Fechar" title="Fechar">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                        <line x1="5" y1="5" x2="19" y2="19"></line>
+                        <line x1="19" y1="5" x2="5" y2="19"></line>
+                    </svg>
+                </button>
+                <div class="settings-title" data-i18n="cab.info">Informação</div>
+                <div class="info-lista">
+                    <!-- Os Controlos: quatro setas a apontar para fora,
+                         ligadas por uma cruz, como o cursor de mover do
+                         Windows. -->
+                    <a href="/controlos.html" id="help-btn" class="info-opcao">
+                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"> <line x1="12" y1="5" x2="12" y2="19"></line> <line x1="5" y1="12" x2="19" y2="12"></line> <g fill="currentColor" stroke="none"> <polygon points="12 1, 16 5.5, 8 5.5"></polygon> <polygon points="12 23, 16 18.5, 8 18.5"></polygon> <polygon points="1 12, 5.5 8, 5.5 16"></polygon> <polygon points="23 12, 18.5 8, 18.5 16"></polygon> </g> </svg>
+                        <span data-i18n="cab.controlos">Controlos</span>
+                    </a>
+                    <!-- Os Créditos: uma claquete aberta, com o braço na
+                         inclinação das diagonais do site. -->
+                    <a href="/creditos.html" id="creditos-btn" class="info-opcao">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"> <polygon points="3 10.5, 20.39 5.86, 19.28 1.7, 1.89 6.35"></polygon> <rect x="3" y="10.5" width="18" height="10.5"></rect> <line x1="3" y1="14.5" x2="21" y2="14.5"></line> <g fill="currentColor" stroke="none"> <polygon points="7.35 9.34, 10.25 8.57, 7.59 4.82, 4.69 5.6"></polygon> <polygon points="13.14 7.79, 16.04 7.02, 13.39 3.28, 10.49 4.05"></polygon> <polygon points="18.94 6.24, 20.39 5.86, 17.74 2.11, 16.29 2.5"></polygon> <polygon points="7 10.5, 10 10.5, 8.5 14.5, 5.5 14.5"></polygon> <polygon points="13 10.5, 16 10.5, 14.5 14.5, 11.5 14.5"></polygon> <polygon points="19 10.5, 21 10.5, 21 13.17, 20.5 14.5, 17.5 14.5"></polygon> </g> </svg>
+                        <span data-i18n="cab.creditos">Créditos</span>
+                    </a>
+                    <!-- O código do site no GitHub: o gato-polvo, só em
+                         contorno e a 94 %, para ocupar a mesma altura que os
+                         outros. Abre noutro separador para não largar o
+                         bairro. -->
+                    <a href="https://github.com/MEGACOSMOS/malhaviva" id="github-btn" class="info-opcao" target="_blank" rel="noopener">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"> <path transform="translate(12 12) scale(0.94) translate(-11.65 -11.45)" stroke-width="2.128" d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path> </svg>
+                        <span data-i18n="cab.github">Código no GitHub</span>
+                    </a>
+                </div>
+            </div>
+        </div>
 
         <div class="settings">
             <button id="definicoes-btn" class="adaptavel" title="Definições" data-i18n-title="cab.definicoes">
@@ -5184,10 +5244,11 @@
             return r ? [r] : [];
         };
 
-        // Os Controlos (ou o menu, onde eles vivem no telemóvel) e a bússola.
-        const controlosNoMenu = () => !aVista(document.getElementById('help-btn'));
+        // A Informação, onde vivem os Controlos (ou o menu, onde ela vive
+        // no telemóvel), e a bússola.
+        const controlosNoMenu = () => !aVista(document.getElementById('info-btn'));
         const alvosDoResto = () => [
-            aVista(document.getElementById('help-btn')) || aVista(document.getElementById('menu-btn')),
+            aVista(document.getElementById('info-btn')) || aVista(document.getElementById('menu-btn')),
             aVista(document.getElementById('compass-container'))
         ].filter(Boolean);
 
@@ -6113,7 +6174,7 @@
         const abrir = () => {
             encherLigacoes();
             // Só um menu de cada vez.
-            ['definicoes-menu', 'idioma-menu', 'dev-menu'].forEach((id) => {
+            ['definicoes-menu', 'idioma-menu', 'dev-menu', 'info-menu'].forEach((id) => {
                 const outro = document.getElementById(id);
                 if (outro) outro.classList.remove('open');
             });
@@ -6225,7 +6286,7 @@
         const pergunta = window.matchMedia('(max-width: 640px), (hover: none) and (pointer: coarse) and (max-height: 520px)');
         window.menusEmPagina = pergunta;
         const PASSO = 'malhaviva-menu';
-        const menus = ['definicoes-menu', 'idioma-menu', 'dev-menu', 'partilhar-menu']
+        const menus = ['definicoes-menu', 'idioma-menu', 'dev-menu', 'info-menu', 'partilhar-menu']
             .map((id) => document.getElementById(id)).filter(Boolean);
         if (!menus.length || !window.history || !history.pushState) return;
         const algumAberto = () => menus.find((m) => m.classList.contains('open'));
@@ -7191,6 +7252,7 @@
             definicoesMenu.classList.toggle('open');
             if (devMenu) devMenu.classList.remove('open');
             if (idiomaMenu) idiomaMenu.classList.remove('open');
+            if (infoMenu) infoMenu.classList.remove('open');
         });
 
         // Menu de Línguas
@@ -7201,7 +7263,31 @@
             idiomaMenu.classList.toggle('open');
             if (devMenu) devMenu.classList.remove('open');
             if (definicoesMenu) definicoesMenu.classList.remove('open');
+            if (infoMenu) infoMenu.classList.remove('open');
         });
+
+        // Menu da Informação: os Controlos, os Créditos e o GitHub. O botão
+        // diz a quem ouve a página se o menu está aberto; o Escape fecha-o
+        // e devolve o foco ao botão.
+        const infoBtn = document.getElementById('info-btn');
+        const infoMenu = document.getElementById('info-menu');
+        if (infoBtn && infoMenu) {
+            infoBtn.addEventListener('click', () => {
+                infoMenu.classList.toggle('open');
+                if (devMenu) devMenu.classList.remove('open');
+                if (definicoesMenu) definicoesMenu.classList.remove('open');
+                if (idiomaMenu) idiomaMenu.classList.remove('open');
+            });
+            new MutationObserver(() => {
+                infoBtn.setAttribute('aria-expanded', infoMenu.classList.contains('open') ? 'true' : 'false');
+            }).observe(infoMenu, { attributes: true, attributeFilter: ['class'] });
+            document.addEventListener('keydown', (e) => {
+                if (e.key !== 'Escape' || !infoMenu.classList.contains('open')) return;
+                infoMenu.classList.remove('open');
+                infoBtn.focus({ preventScroll: true });
+                e.stopPropagation();
+            }, true);
+        }
 
         // A língua em vigor aparece já assinalada ao abrir o menu.
         if (window.Idiomas) {
@@ -7249,6 +7335,7 @@
             devMenu.classList.toggle('open');
             if (definicoesMenu) definicoesMenu.classList.remove('open');
             if (idiomaMenu) idiomaMenu.classList.remove('open');
+            if (infoMenu) infoMenu.classList.remove('open');
         });
 
         // O hambúrguer do telemóvel abre e fecha a gaveta dos ícones. Um
@@ -7263,32 +7350,19 @@
             const oculos = document.getElementById('vr-btn');
             const ladoDireito = document.getElementById('lado-direito');
             const ecraInteiro = document.getElementById('fullscreen-main-btn');
-            const casaDasDefinicoes = definicoesBtn && definicoesBtn.closest('.settings');
-            if (!oculos || !ladoDireito || !casaDasDefinicoes) return;
+            // Na gaveta ficam logo antes da Informação.
+            const casaDaInfo = document.getElementById('info-casa');
+            if (!oculos || !ladoDireito || !casaDaInfo) return;
             const gavetaExiste = window.matchMedia('(max-width: 640px)');
-            const creditos = document.getElementById('creditos-btn');
             const arrumar = () => {
                 if (gavetaExiste.matches) {
-                    if (oculos.parentNode !== gaveta) gaveta.insertBefore(oculos, casaDasDefinicoes);
+                    if (oculos.parentNode !== gaveta) gaveta.insertBefore(oculos, casaDaInfo);
                 } else if (oculos.parentNode === gaveta) {
                     ladoDireito.insertBefore(oculos, ecraInteiro);
                 }
-                // Os créditos: logo à direita dos óculos, quando os há; se
-                // não, à esquerda das definições.
-                if (creditos) {
-                    if (oculos.style.display !== 'none') oculos.after(creditos);
-                    else gaveta.insertBefore(creditos, casaDasDefinicoes);
-                }
-                // O GitHub vai sempre logo a seguir aos créditos, entre eles
-                // e as definições.
-                const github = document.getElementById('github-btn');
-                if (creditos && github) creditos.after(github);
             };
             arrumar();
             if (gavetaExiste.addEventListener) gavetaExiste.addEventListener('change', arrumar);
-            // O botão dos óculos só aparece mais tarde, quando se sabe que
-            // há óculos: nessa altura os créditos mudam de sítio.
-            new MutationObserver(arrumar).observe(oculos, { attributes: true, attributeFilter: ['style'] });
         })();
 
         // Os nomes por baixo dos ícones do cabeçalho não se podem tocar.
@@ -7355,7 +7429,7 @@
             headerEl.classList.toggle('gaveta-aberta', aberta);
             menuBtn.setAttribute('aria-expanded', aberta ? 'true' : 'false');
             if (!aberta) {
-                [definicoesMenu, idiomaMenu, devMenu].forEach((m) => m && m.classList.remove('open'));
+                [definicoesMenu, idiomaMenu, devMenu, infoMenu].forEach((m) => m && m.classList.remove('open'));
             }
         };
         // Os menus da gaveta abrem à direita do ícone, à altura dele. Os
@@ -7368,7 +7442,7 @@
         // deitado, ver mais abaixo.)
         if (gaveta) {
             const MARGEM = 12;
-            const menusDaGaveta = ['definicoes-menu', 'idioma-menu', 'dev-menu']
+            const menusDaGaveta = ['definicoes-menu', 'idioma-menu', 'dev-menu', 'info-menu']
                 .map((id) => document.getElementById(id)).filter(Boolean);
             const naGaveta = window.matchMedia('(max-width: 640px)');
             const encaixar = (menu) => {
@@ -7498,7 +7572,7 @@
         document.querySelectorAll('.menu-fechar').forEach((cruz) => {
             cruz.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const menu = cruz.closest('#definicoes-menu, #idioma-menu, #dev-menu');
+                const menu = cruz.closest('#definicoes-menu, #idioma-menu, #dev-menu, #info-menu');
                 if (menu) menu.classList.remove('open');
             });
         });
@@ -7509,6 +7583,9 @@
             }
             if (!idiomaBtn.contains(e.target) && !idiomaMenu.contains(e.target)) {
                 idiomaMenu.classList.remove('open');
+            }
+            if (infoBtn && !infoBtn.contains(e.target) && !infoMenu.contains(e.target)) {
+                infoMenu.classList.remove('open');
             }
             if (!devBtn.contains(e.target) && !devMenu.contains(e.target) && !filterPanel.contains(e.target)) {
                 devMenu.classList.remove('open');
