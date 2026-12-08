@@ -38,10 +38,10 @@
 # O bairro em manchas: cada pedaço guarda-se um ano sem voltar a perguntar.
 # Por isso, se o bairro mudar, os pedaços novos têm de ir para uma pasta com
 # outro nome; o índice, que diz quais são, confirma-se sempre.
-/splat_v2/*
+/splat_v3/*
   Cache-Control: public, max-age=31536000, immutable
 
-/splat_v2/lod-meta.json
+/splat_v3/lod-meta.json
   ! Cache-Control
   Cache-Control: no-cache
 
