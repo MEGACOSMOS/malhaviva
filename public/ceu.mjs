@@ -75,13 +75,15 @@ const TAMANHO_DAS_FACES = {
 // O número no fim muda sempre que os valores de fábrica mudam: assim o que
 // ficou guardado de uma afinação antiga não volta a ser aplicado por cima
 // de uma fotografia que já a traz embutida.
-const CHAVE = 'ceu-olho-de-aguia-v15';
+const CHAVE = 'ceu-olho-de-aguia-v16';
 
 const PADRAO = {
     ligado: true,
     rotacao: 296,
     brilho: 0.8,
-    cupula: true,
+    cupula: false,
+    // Sem cúpula, quanto se sobe a fotografia à volta do bairro, em graus.
+    subida: 3,
     tamanhoDaCupula: 857.6,
     alturaDaCupula: 0.1,
     // A cúpula não tem de ficar centrada na origem do mapa: a panorâmica
@@ -228,6 +230,20 @@ export function ligarCeu(app, opcoes) {
             if (!assada) fonte = tratarFotografia(imagem, definicoes.ajustes, larguraPedida);
             else if (imagem.width === larguraPedida && typeof ImageBitmap !== 'undefined' && imagem instanceof ImageBitmap) fonte = imagem;
             else fonte = emTela(imagem, larguraPedida);
+            // Sem cúpula, sobe-se a fotografia uns graus: o horizonte dela
+            // fica acima do bairro em vez de lhe passar pelo meio.
+            if (!definicoes.cupula && definicoes.subida) {
+                const tela = document.createElement('canvas');
+                tela.width = fonte.width;
+                tela.height = fonte.height;
+                const c = tela.getContext('2d');
+                const passo = Math.round(fonte.height * definicoes.subida / 180);
+                c.drawImage(fonte, 0, -passo);
+                // A faixa de baixo que fica vazia: estica-se a última linha.
+                c.drawImage(fonte, 0, fonte.height - 1, fonte.width, 1, 0, fonte.height - passo, fonte.width, passo);
+                if (fonte !== imagem && fonte.getContext) { fonte.width = 0; fonte.height = 0; }
+                fonte = tela;
+            }
             // A textura tem de ser feita exactamente como o motor a fazia
             // quando carregava a fotografia sozinho. Parece detalhe, mas
             // não é: mexer na projecção ou nos mipmaps muda a maneira como
@@ -327,6 +343,11 @@ export function ligarCeu(app, opcoes) {
      */
     function afinar(campo, valor) {
         definicoes[campo] = valor;
+        if (campo === 'cupula' && cubo) {
+            // Com ou sem cúpula a fotografia sobe ou não: refaz-se o cubo.
+            construirCubo(LARGURA_MAIOR).then(aplicar);
+            return;
+        }
         if (campo === 'ligado' && valor && !cubo) {
             construirCubo(LARGURA_MAIOR).then(aplicar);
             return;
@@ -370,12 +391,12 @@ export function ligarCeu(app, opcoes) {
          * Serve à câmara para saber até onde pode andar: as paredes da taça
          * são o fim do mundo visível, e passar delas seria sair da fotografia.
          *
-         * @returns {object|null} As medidas, ou nada se não houver cúpula.
+         * Mesmo sem cúpula a câmara anda pela área dela, como se lá
+         * estivesse: é esse o limite, e não as bordas do bairro.
+         *
+         * @returns {object} As medidas.
          */
         limites() {
-            if (!definicoes.ligado || !definicoes.cupula) {
-                return null;
-            }
             const tamanho = definicoes.tamanhoDaCupula;
             const base = definicoes.alturaDaCupula;
             return {
