@@ -75,7 +75,7 @@ const TAMANHO_DAS_FACES = {
 // O número no fim muda sempre que os valores de fábrica mudam: assim o que
 // ficou guardado de uma afinação antiga não volta a ser aplicado por cima
 // de uma fotografia que já a traz embutida.
-const CHAVE = 'ceu-olho-de-aguia-v16';
+const CHAVE = 'ceu-olho-de-aguia-v17';
 
 const PADRAO = {
     ligado: true,
@@ -83,7 +83,7 @@ const PADRAO = {
     brilho: 0.8,
     cupula: false,
     // Sem cúpula, quanto se sobe a fotografia à volta do bairro, em graus.
-    subida: 3,
+    subida: 7,
     tamanhoDaCupula: 857.6,
     alturaDaCupula: 0.1,
     // A cúpula não tem de ficar centrada na origem do mapa: a panorâmica
@@ -258,7 +258,14 @@ export function ligarCeu(app, opcoes) {
             });
             plana.setSource(fonte);
 
-            const faces = (opcoes && opcoes.faces) || TAMANHO_DAS_FACES[window.actualQuality] || TAMANHO_DAS_FACES.med;
+            // Sem cúpula a fotografia é vista em toda a sua nitidez (não há
+            // projecção no chão a encolhê-la): no computador as faces vão a
+            // 2048, para o cubo não perder pormenor da fotografia de 4096.
+            const telemovel = (navigator.maxTouchPoints || 0) > 0 ||
+                (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+            const faces = (opcoes && opcoes.faces) ||
+                (!definicoes.cupula && !telemovel ? 2048 : null) ||
+                TAMANHO_DAS_FACES[window.actualQuality] || TAMANHO_DAS_FACES.med;
             // O mesmo cubo que o motor faz (`EnvLighting.generateSkyboxCubemap`),
             // com menos leituras por ponto (ver `LEITURAS_POR_PONTO`).
             const novo = new Texture(app.graphicsDevice, {
