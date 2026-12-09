@@ -36,7 +36,6 @@ import {
     Mesh, MeshInstance, IndexBuffer, BoundingBox, Picker,
     PRIMITIVE_TRIANGLES, BUFFER_STATIC, INDEXFORMAT_UINT32
 } from 'playcanvas';
-import { CONTORNO_GLSL, CONTORNO_WGSL } from './contorno-do-bairro.mjs?v=1';
 
 const PASTA = 'malha/';
 
@@ -1178,7 +1177,6 @@ uniform uBairroMistoGrelha: vec4f;
  */
 function marcarAsManchas(componente, marca) {
     const glsl = `
-${marca === null ? CONTORNO_GLSL : ''}
 ${marca === null ? `uniform float uNivelDoBairro;
 uniform highp usampler2D uInicios;
 uniform int uQuantosInicios;
@@ -1196,10 +1194,8 @@ void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout ve
 void modifySplatColor(vec3 center, inout vec4 color) {
     color.b = ${marca === null ? 'min(uNivelDoBairro, 1.0)' : marca} + 0.02 + clamp(color.b, 0.0, 1.0) * 0.96;
     writeBairroPedaco(uvec4(pedacoDaMancha(), 0u, 0u, 0u));
-    ${marca === null ? 'if (!dentroDoContorno(center)) color.a = 0.0;' : ''}
 }`;
     const wgsl = `
-${marca === null ? CONTORNO_WGSL : ''}
 ${marca === null ? `uniform uNivelDoBairro: f32;
 var uInicios: texture_2d<u32>;
 uniform uQuantosInicios: i32;
@@ -1218,7 +1214,6 @@ fn modifySplatRotationScale(originalCenter: vec3f, modifiedCenter: vec3f, rotati
 fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
     (*color).b = ${marca === null ? 'min(uniform.uNivelDoBairro, 1.0)' : marca} + 0.02 + clamp((*color).b, 0.0, 1.0) * 0.96;
     writeBairroPedaco(vec4u(pedacoDaMancha(), 0u, 0u, 0u));
-    ${marca === null ? 'if (!dentroDoContorno(center)) { (*color).a = 0.0; }' : ''}
 }`;
     componente.setWorkBufferModifier({ glsl, wgsl });
 }
