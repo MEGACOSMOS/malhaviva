@@ -55,7 +55,7 @@ const VERSAO = 2;
 // o terreno do mesmo voo LiDAR, com o mesmo véu dos prédios. Não há chão
 // dentro do bairro em manchas; na orla, onde elas se esbatem, entra por
 // baixo delas.
-const VERSAO_DO_CHAO = 1;
+const VERSAO_DO_CHAO = 2;
 
 // Até onde, em metros, um prédio perto da câmara se vai desfazendo mais até
 // sumir por completo: a esta distância fica na presença de base, a menos de

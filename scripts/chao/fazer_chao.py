@@ -150,26 +150,10 @@ err = np.abs(cent[:, 1] - yg)
 print("erro de altura nos centros: mediana %.3f m, p95 %.3f m, máx %.2f m" % (np.median(err), np.percentile(err, 95), err.max()))
 
 # ------------------------------------------------------------------- cor
-# Mesma luz e o mesmo esbatimento para o fundo dos prédios; o chão é um
-# tom mais escuro que o betão deles, para os prédios se lerem por cima.
-FUNDO = np.array([5, 5, 10], np.float32)
-SOL = np.array([-0.55, 0.62, 0.56]); SOL /= np.linalg.norm(SOL)
-TOM = np.array([170, 167, 161], np.float32) * 0.72
-
-# normal por vértice, da grelha (antes de simplificar), alisada 3 m
-ysm = ndi.gaussian_filter(np.nan_to_num(y, nan=np.nanmean(y)), 3.0)
-gz, gx = np.gradient(ysm, P)
-nrm = np.stack([-gx, np.ones_like(gx), -gz], -1)
-nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
-gi = (V[:, 2] + E) / P; gj = (V[:, 0] + E) / P
-nv = np.stack([map_coordinates(nrm[..., k], [gi, gj], order=1) for k in range(3)], 1)
-nv /= np.linalg.norm(nv, axis=1, keepdims=True)
-luz = 0.60 + 0.45 * np.clip(nv @ SOL, 0, 1)
-cor = TOM[None, :] * luz[:, None]
-d = np.hypot(V[:, 0], V[:, 2])
-tt = np.clip((d - 380) / (RAIO_MAX - 380), 0, 1); tt = tt * tt * (3 - 2 * tt)
-cor = cor * (1 - 0.85 * tt[:, None]) + FUNDO * 0.85 * tt[:, None]
-cor = np.clip(cor, 0, 255).astype(np.uint8)
+# Preto, da cor do fundo do site (5, 5, 10), sem sombra (pedido de
+# 11/12/2026): o chão é só uma forma escura por baixo dos prédios.
+FUNDO = np.array([5, 5, 10], np.uint8)
+cor = np.tile(FUNDO, (len(V), 1))
 
 # ------------------------------------------------------------------ escrita
 pos = V.astype(np.float32)
