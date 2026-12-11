@@ -150,10 +150,27 @@ err = np.abs(cent[:, 1] - yg)
 print("erro de altura nos centros: mediana %.3f m, p95 %.3f m, máx %.2f m" % (np.median(err), np.percentile(err, 95), err.max()))
 
 # ------------------------------------------------------------------- cor
-# Preto, da cor do fundo do site (5, 5, 10), sem sombra (pedido de
-# 11/12/2026): o chão é só uma forma escura por baixo dos prédios.
-FUNDO = np.array([5, 5, 10], np.uint8)
-cor = np.tile(FUNDO, (len(V), 1))
+# Preto, puxado ao tom do fundo do site (5, 5, 10), mas visível (pedidos de
+# 11/12/2026): um cinzento muito escuro com a luz de sudoeste dos prédios,
+# para o relevo se ler por baixo do véu, e o mesmo esbatimento para o fundo
+# ao longe.
+FUNDO = np.array([5, 5, 10], np.float32)
+SOL = np.array([-0.55, 0.62, 0.56]); SOL /= np.linalg.norm(SOL)
+TOM = np.array([62, 62, 70], np.float32)
+ysm = ndi.gaussian_filter(np.nan_to_num(y, nan=np.nanmean(y)), 3.0)
+gz, gx = np.gradient(ysm, P)
+nrm = np.stack([-gx, np.ones_like(gx), -gz], -1)
+nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
+gi = (V[:, 2] + E) / P; gj = (V[:, 0] + E) / P
+nv = np.stack([map_coordinates(nrm[..., k], [gi, gj], order=1) for k in range(3)], 1)
+nv /= np.linalg.norm(nv, axis=1, keepdims=True)
+# plano = 1; virado ao sol até ~1,6; de costas até ~0,3
+luz = np.clip(0.3 + 1.6 * (np.clip(nv @ SOL, 0, 1) - 0.3) / 0.7, 0.3, 1.7)
+cor = TOM[None, :] * luz[:, None]
+d = np.hypot(V[:, 0], V[:, 2])
+tt = np.clip((d - 380) / (RAIO_MAX - 380), 0, 1); tt = tt * tt * (3 - 2 * tt)
+cor = cor * (1 - 0.6 * tt[:, None]) + FUNDO * 0.6 * tt[:, None]
+cor = np.clip(cor, 0, 255).astype(np.uint8)
 
 # ------------------------------------------------------------------ escrita
 pos = V.astype(np.float32)
