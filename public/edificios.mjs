@@ -207,7 +207,8 @@ uniform float material_alphaDitherScale;
 uniform vec4 uEdificiosPerto;
 void getOpacity() {
     float d = distance(vPositionW, uEdificiosPerto.xyz);
-    dAlpha = material_opacity * smoothstep(uEdificiosPerto.w * 0.65, uEdificiosPerto.w, d);
+    // w = 0: sem desfazer perto da câmara (o chão)
+    dAlpha = material_opacity * (uEdificiosPerto.w > 0.0 ? smoothstep(uEdificiosPerto.w * 0.65, uEdificiosPerto.w, d) : 1.0);
 }`);
             material.getShaderChunks(SHADERLANGUAGE_WGSL).set('opacityPS', `
 uniform material_opacity: f32;
@@ -215,32 +216,51 @@ uniform material_alphaDitherScale: f32;
 uniform uEdificiosPerto: vec4f;
 fn getOpacity() {
     let d = distance(vPositionW, uniform.uEdificiosPerto.xyz);
-    dAlpha = uniform.material_opacity * smoothstep(uniform.uEdificiosPerto.w * 0.65, uniform.uEdificiosPerto.w, d);
+    // w = 0: sem desfazer perto da câmara (o chão)
+    dAlpha = uniform.material_opacity * select(1.0, smoothstep(uniform.uEdificiosPerto.w * 0.65, uniform.uEdificiosPerto.w, d), uniform.uEdificiosPerto.w > 0.0);
 }`);
             material.shaderChunksVersion = '2.8';
             return material;
         }
 
-        // 1.ª passagem: só a forma, sem cor, para tapar o que está atrás nos
-        // píxeis que ficam (já com os pontinhos de PRESENCA_BASE mesmo longe,
-        // e a desfazer-se até 0 perto da câmara).
-        const forma = fazerMaterial('edificios-forma');
-        forma.opacity = PRESENCA_BASE;
-        forma.redWrite = forma.greenWrite = forma.blueWrite = forma.alphaWrite = false;
-        forma.update();
+        /**
+         * As duas passagens de uma maquete (forma e véu).
+         *
+         * @param {string} prefixo - Nome dos materiais.
+         * @returns {{forma: StandardMaterial, veu: StandardMaterial}}
+         */
+        function fazerPassagens(prefixo) {
+            // 1.ª passagem: só a forma, sem cor, para tapar o que está atrás
+            // nos píxeis que ficam (já com os pontinhos de PRESENCA_BASE mesmo
+            // longe, e a desfazer-se até 0 perto da câmara).
+            const forma = fazerMaterial(prefixo + '-forma');
+            forma.opacity = PRESENCA_BASE;
+            forma.redWrite = forma.greenWrite = forma.blueWrite = forma.alphaWrite = false;
+            forma.update();
 
-        // 2.ª passagem: a cor, em véu, só na face da frente de cada prédio
-        // (a que a forma deixou marcada). Os pontinhos seguem a mesma escala
-        // da forma (alphaDither = PRESENCA_BASE) enquanto o véu acompanha
-        // OPACIDADE * PRESENCA_BASE — exactamente o tipo e a quantidade de
-        // opacidade de quando a câmara se começa a aproximar.
-        const veu = fazerMaterial('edificios-veu');
-        veu.opacity = OPACIDADE * PRESENCA_BASE;
-        veu.alphaDither = PRESENCA_BASE;
-        veu.blendType = BLEND_NORMAL;
-        veu.depthWrite = false;
-        veu.depthFunc = FUNC_LESSEQUAL;
-        veu.update();
+            // 2.ª passagem: a cor, em véu, só na face da frente de cada prédio
+            // (a que a forma deixou marcada). Os pontinhos seguem a mesma
+            // escala da forma (alphaDither = PRESENCA_BASE) enquanto o véu
+            // acompanha OPACIDADE * PRESENCA_BASE — exactamente o tipo e a
+            // quantidade de opacidade de quando a câmara se começa a aproximar.
+            const veu = fazerMaterial(prefixo + '-veu');
+            veu.opacity = OPACIDADE * PRESENCA_BASE;
+            veu.alphaDither = PRESENCA_BASE;
+            veu.blendType = BLEND_NORMAL;
+            veu.depthWrite = false;
+            veu.depthFunc = FUNC_LESSEQUAL;
+            veu.update();
+            return { forma, veu };
+        }
+
+        const { forma, veu } = fazerPassagens('edificios');
+        // O chão tem o mesmo véu e os mesmos pontinhos, mas não se desfaz
+        // perto da câmara (pedido de 11/12/2026): fica sempre igual. Não há
+        // chão dentro do bairro, por isso não o tapa.
+        const doChao = fazerPassagens('chao');
+        const semDesfazer = new Float32Array([0, 0, 0, 0]);
+        doChao.forma.setParameter('uEdificiosPerto', semDesfazer);
+        doChao.veu.setParameter('uEdificiosPerto', semDesfazer);
 
         const camara = app.root.findByName('camera');
         const perto = new Float32Array([0, 0, 0, DISTANCIA_A_QUE_SOMEM]);
@@ -255,11 +275,11 @@ fn getOpacity() {
         const camada = criarCamada();
         entidade = new Entity('edificios');
         entidade.addComponent('render', {
-            // O chão leva os mesmos dois materiais: o mesmo véu, os mesmos
-            // pontinhos, a mesma forma a tapar o que fica atrás. Onde um
-            // prédio está à frente do chão vê-se só o prédio, e vice-versa.
+            // O chão tem as mesmas duas passagens (sem o desfazer perto da
+            // câmara). Onde um prédio está à frente do chão vê-se só o
+            // prédio, e vice-versa.
             meshInstances: [new MeshInstance(malha, forma), new MeshInstance(malha, veu)]
-                .concat(chao ? [new MeshInstance(chao, forma), new MeshInstance(chao, veu)] : []),
+                .concat(chao ? [new MeshInstance(chao, doChao.forma), new MeshInstance(chao, doChao.veu)] : []),
             layers: [camada.id],
             castShadows: false,
             receiveShadows: false
