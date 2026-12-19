@@ -8,7 +8,7 @@
     <script src="/icone.js?v=1" defer></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>360 Video Player</title>
-    <script src="/idiomas.js?v=71"></script>
+    <script src="/idiomas.js?v=72"></script>
     <script src="/contar.js?v=1"></script>
     <script src="/legendas.js?v=5"></script>
     <script src="/quadrado-de-espera.js?v=4"></script>
@@ -361,7 +361,8 @@
            praticar: cada gesto é desenhado por cima da própria imagem, a
            convidar a fazê-lo, e o passo marca-se feito e avança sozinho
            quando se faz (ou com a seta). Quem tem rato vê o rato, a roda e
-           o teclado; quem tem dedo vê o dedo e os dois dedos. O texto vai
+           o teclado; quem tem dedo vê o dedo e os dois dedos; quem tem a
+           rota a seguir o telemóvel vê só o telemóvel a virar. O texto vai
            num cartão pequeno em baixo, vestido como os menus. Nada disto
            tapa a imagem ao rato e aos dedos: só o cartão se carrega. O
            vídeo espera parado enquanto se pratica. */
@@ -491,6 +492,23 @@
         }
         #instrucoes .ins-tecla.acesa text {
             fill: #05050a;
+        }
+
+        /* Mexer o telemóvel: o corpo escuro com o rebordo branco, como os
+           óculos, e o ecrã por dentro. Quem o vira é o código das
+           instruções (ver `mostrarOMovimento`). */
+        #instrucoes .ins-telemovel-corpo {
+            fill: rgba(5, 5, 10, 0.78);
+            stroke: #ffffff;
+            stroke-width: 3;
+            stroke-linejoin: miter;
+        }
+        #instrucoes .ins-telemovel-ecra {
+            fill: none;
+            stroke: #ffffff;
+            stroke-width: 1.5;
+            stroke-linecap: square;
+            opacity: 0.85;
         }
 
         /* Com óculos: os óculos a virar, como uma cabeça a olhar à volta. */
@@ -1177,7 +1195,8 @@
          própria imagem, a convidar a fazê-los, e o cartão do texto em
          baixo (ver "As instruções de como se vê um vídeo 360º", no código
          lá em baixo). Quem tem rato vê os desenhos do rato; quem tem dedo,
-         os do dedo. -->
+         os do dedo; e quem tem a rota a seguir o telemóvel, só o do
+         telemóvel. -->
     <div id="instrucoes" hidden>
         <!-- Olhar à volta: o cursor (ou o dedo) parado, depois carrega-se e
              arrasta-se para os lados, e a imagem roda com ele. O quadrado
@@ -1246,6 +1265,23 @@
                     <g class="ins-tecla" data-tecla="s"><rect x="130" y="92" width="40" height="40"></rect><text x="150" y="112">S</text></g>
                     <g class="ins-tecla" data-tecla="d"><rect x="176" y="92" width="40" height="40"></rect><text x="196" y="112">D</text></g>
                 </g>
+            </svg>
+        </div>
+
+        <!-- Mexer o telemóvel: um telemóvel visto de frente, que vira para
+             um lado e para o outro (estreita-se, como quem o vê de lado), e
+             a imagem roda com ele. Mexe-lhe o código das instruções (ver
+             `mostrarOMovimento`). -->
+        <div class="ins-gesto" data-gesto="movimento" aria-hidden="true">
+            <svg viewBox="0 0 300 180">
+                <g class="ins-telemovel" transform="translate(150 70)">
+                    <rect class="ins-telemovel-corpo" x="-27" y="-48" width="54" height="96" vector-effect="non-scaling-stroke"></rect>
+                    <rect class="ins-telemovel-ecra" x="-20" y="-39" width="40" height="70" vector-effect="non-scaling-stroke"></rect>
+                    <line class="ins-telemovel-ecra" x1="-6" y1="39.5" x2="6" y2="39.5" vector-effect="non-scaling-stroke"></line>
+                </g>
+                <path class="ins-traco ins-seta-fina" d="M86 146H214"></path>
+                <polyline class="ins-traco ins-seta-fina" points="98 134 86 146 98 158"></polyline>
+                <polyline class="ins-traco ins-seta-fina" points="202 134 214 146 202 158"></polyline>
             </svg>
         </div>
 
@@ -2769,11 +2805,15 @@
         // qualquer altura, e o Escape também, enquanto o cartão tiver o
         // foco.
         //
-        // Há duas versões, cada uma com os seus passos, desenhos e frases:
+        // Há três versões, cada uma com os seus passos, desenhos e frases:
         // a do rato (computadores) — olhar à volta com o rato, aproximar
         // com a roda ou o trackpad, olhar com o W A S D — e a do dedo
         // (telemóveis e tablets) — olhar à volta com um dedo, aproximar com
-        // dois. Os óculos, nas duas, só a quem os tem.
+        // dois. Os óculos, nas duas, só a quem os tem. A terceira é a do
+        // movimento: num telemóvel ou num tablet em que a rota segue o
+        // aparelho (ver "Olhar à volta mexendo o telemóvel"), um passo só
+        // — virar o telemóvel — no lugar de todos os outros. Quem desligou
+        // o movimento na roda dentada volta a ver a do dedo.
         //
         // No "olhar à volta" o desenho mostra o gesto a acontecer: o
         // cursor (ou o dedo) fica parado um instante, depois carrega — o
@@ -2794,6 +2834,7 @@
             // Com nome novo desde que passaram a ser para praticar: quem viu
             // as antigas, só de ler, vê estas uma vez.
             const CHAVE = 'instrucoes360-praticar';
+            const CHAVE_DO_MOVIMENTO_VISTO = 'instrucoes360-movimento';
             const t = (chave) => (window.Idiomas && window.Idiomas.t(chave)) || '';
             const traduzir = (el) => { if (window.Idiomas) window.Idiomas.aplicar(el); };
             const RAD = Math.PI / 180;
@@ -2836,6 +2877,13 @@
                 { titulo: 'ins.zoomTitulo', texto: 'v360.zoomToque', gesto: 'zoom', desenho: 'zoom-dedos' },
                 { titulo: 'video.oculos', texto: 'v360.oculos', desenho: 'oculos', so: 'oculos' }
             ];
+            const PASSOS_DO_MOVIMENTO = [
+                { titulo: 'v360.movimentoTitulo', texto: 'v360.movimento', gesto: 'movimento', desenho: 'movimento' }
+            ];
+            // A do movimento, onde a rota segue mesmo o telemóvel: o aparelho
+            // tem o sensor, quem vê não o desligou, e a licença (no iPhone)
+            // não foi recusada.
+            const comMovimento = () => haMovimento && querMovimento && licencaDoMovimento !== 'recusada';
 
             let passos = [];
             let atual = 0;
@@ -2851,14 +2899,24 @@
             // a mão de cima e o ângulo pedido quando o passo começou.
             const OLHOU = 5 * RAD;
             const APROXIMOU = 1;
+            // O telemóvel na mão nunca está parado de todo: só conta uma
+            // volta a sério, e não o tremer da mão.
+            const MEXEU = 15 * RAD;
             const olharDaCena = () => cameraEl.components && cameraEl.components['look-controls'];
-            let referencia = { volta: 0, inclinacao: 0, angulo: ANGULO_LARGO };
+            // O que o telemóvel já virou (ver "Olhar à volta mexendo o
+            // telemóvel"): para os lados e para cima e para baixo.
+            const viradoPeloTelemovel = (olhar) => {
+                const virado = olhar && olhar.magicWindowDeltaEuler;
+                return virado ? { volta: virado.y, inclinacao: virado.x } : { volta: 0, inclinacao: 0 };
+            };
+            let referencia = { volta: 0, inclinacao: 0, angulo: ANGULO_LARGO, telemovel: { volta: 0, inclinacao: 0 } };
             const lerReferencia = () => {
                 const olhar = olharDaCena();
                 referencia = {
                     volta: olhar ? olhar.yawObject.rotation.y : 0,
                     inclinacao: olhar ? olhar.pitchObject.rotation.x : 0,
-                    angulo: anguloPedido
+                    angulo: anguloPedido,
+                    telemovel: viradoPeloTelemovel(olhar)
                 };
             };
 
@@ -2960,6 +3018,12 @@
                     }
                 } else if (passo.gesto === 'zoom' && Math.abs(anguloPedido - referencia.angulo) > APROXIMOU) {
                     gestoFeito('zoom');
+                } else if (passo.gesto === 'movimento') {
+                    const agora = viradoPeloTelemovel(olharDaCena());
+                    if (Math.abs(faltaParaOAlvo(agora.volta, referencia.telemovel.volta)) +
+                        Math.abs(agora.inclinacao - referencia.telemovel.inclinacao) > MEXEU) {
+                        gestoFeito('movimento');
+                    }
                 }
             };
 
@@ -3116,6 +3180,44 @@
                 camara.rotation.y += teclasMostra.volta;
             };
 
+            // ── O "mexer o telemóvel" mostrado ──
+            // O telemóvel desenhado fica de frente um instante; depois vira
+            // para a esquerda, para a direita e volta ao meio — pela mesma
+            // curva do "olhar à volta" — e a imagem roda com ele, para o
+            // mesmo lado. Virar é estreitá-lo e levá-lo para esse lado, como
+            // quem o vê rodar de cima. A volta é uma mão por cima das outras,
+            // como a do teclado.
+            const MOVIMENTO_CICLO = 4400;
+            const MOVIMENTO_VIRAR = 32 * RAD;
+            // Quanto o telemóvel desenhado anda para o lado quando vira.
+            const MOVIMENTO_RAIO = 46;
+            const telemovelDesenhado = desenhos.movimento.querySelector('.ins-telemovel');
+            const movimentoMostra = { volta: 0 };
+            const porOTelemovel = (angulo) => {
+                const largura = Math.cos(angulo);
+                const lado = MOVIMENTO_RAIO * Math.sin(angulo);
+                telemovelDesenhado.setAttribute('transform',
+                    'translate(' + (150 + lado).toFixed(2) + ' 70) scale(' + largura.toFixed(4) + ' 1)');
+            };
+            // A volta do desenho passa para a mão de cima, sem a imagem
+            // mexer, e o telemóvel desenhado volta a ficar de frente.
+            const largarOMovimento = () => {
+                const olhar = olharDaCena();
+                if (olhar && movimentoMostra.volta) olhar.yawObject.rotation.y += movimentoMostra.volta;
+                movimentoMostra.volta = 0;
+                porOTelemovel(0);
+            };
+            const mostrarOMovimento = (camara) => {
+                if (menosMovimento) return;
+                const f = ((performance.now() - comecouEm) % MOVIMENTO_CICLO) / MOVIMENTO_CICLO;
+                const angulo = MOVIMENTO_VIRAR * ladoEm(f);
+                porOTelemovel(angulo);
+                // Virar o telemóvel para a direita olha para a direita: a
+                // câmara roda ao contrário do sentido dos ângulos da cena.
+                movimentoMostra.volta = -angulo;
+                camara.rotation.y += movimentoMostra.volta;
+            };
+
             const olharNaCamara = (camara) => {
                 if (caixa.hidden) return;
                 if (aberta) {
@@ -3148,6 +3250,10 @@
                 }
                 if (passo.desenho === 'teclado') {
                     mostrarAsTeclas(camara);
+                    return;
+                }
+                if (passo.desenho === 'movimento') {
+                    mostrarOMovimento(camara);
                     return;
                 }
                 if (passo.desenho !== 'olhar') return;
@@ -3204,7 +3310,13 @@
             // página abrir, quando se sabe se os há.
             const escolherPassos = () => {
                 const temOculos = vrBtn.style.display !== 'none';
-                passos = (porToque ? PASSOS_DO_DEDO : PASSOS_DO_RATO).filter((p) => p.so !== 'oculos' || temOculos);
+                passos = comMovimento() ? PASSOS_DO_MOVIMENTO
+                    : (porToque ? PASSOS_DO_DEDO : PASSOS_DO_RATO).filter((p) => p.so !== 'oculos' || temOculos);
+                // Com um passo só não há passos a contar nem para onde ir:
+                // fica só a cruz, para fechar.
+                const umSo = passos.length < 2;
+                pontos.style.display = umSo ? 'none' : '';
+                numeroEl.style.display = umSo ? 'none' : '';
                 // Um quadradinho por passo; carregar num leva a esse passo.
                 pontos.innerHTML = '';
                 passos.forEach((passo, i) => {
@@ -3224,8 +3336,10 @@
                 numeroEl.textContent = (atual + 1) + ' / ' + passos.length;
             };
             const anunciar = () => {
-                anuncio.textContent = t('ins.passo').replace('{n}', atual + 1).replace('{total}', passos.length) +
-                    '. ' + nomeEl.textContent + '. ' + textoEl.textContent;
+                // Com um passo só, não se diz "passo 1 de 1".
+                const contagem = passos.length < 2 ? ''
+                    : t('ins.passo').replace('{n}', atual + 1).replace('{total}', passos.length) + '. ';
+                anuncio.textContent = contagem + nomeEl.textContent + '. ' + textoEl.textContent;
             };
 
             const mostrar = (n) => {
@@ -3233,6 +3347,7 @@
                 largarAMostra();
                 largarOZoom();
                 largarAsTeclas();
+                largarOMovimento();
                 atual = Math.max(0, Math.min(passos.length - 1, n));
                 const passo = passos[atual];
                 comecouEm = performance.now();
@@ -3317,6 +3432,7 @@
                 largarAMostra();
                 largarOZoom();
                 largarAsTeclas();
+                largarOMovimento();
                 feitos.add(atual);
                 cartao.classList.remove('a-espera');
                 cartao.classList.add('feito');
@@ -3333,11 +3449,16 @@
                 if (/^[wasd]$/i.test(e.key)) gestoFeito('teclado');
             }, true);
 
+            // As do movimento têm memória à parte: quem já tinha visto as do
+            // dedo vê esta uma vez — é coisa nova.
+            const chaveDasVistas = () => (comMovimento() ? CHAVE_DO_MOVIMENTO_VISTO : CHAVE);
             const jaVistas = () => {
-                try { return localStorage.getItem(CHAVE) === 'vistas'; } catch (e) { return false; }
+                try { return localStorage.getItem(chaveDasVistas()) === 'vistas'; } catch (e) { return false; }
             };
             const guardarVistas = () => {
-                try { localStorage.setItem(CHAVE, 'vistas'); } catch (e) { /* sem memória: voltam da próxima vez */ }
+                // Guarda-se a da versão que esteve aberta.
+                const chave = passos === PASSOS_DO_MOVIMENTO ? CHAVE_DO_MOVIMENTO_VISTO : CHAVE;
+                try { localStorage.setItem(chave, 'vistas'); } catch (e) { /* sem memória: voltam da próxima vez */ }
             };
 
             const abrir = () => {
@@ -3366,6 +3487,7 @@
                 largarAMostra();
                 largarOZoom();
                 largarAsTeclas();
+                largarOMovimento();
                 guardarVistas();
                 if (caixa.contains(document.activeElement)) document.activeElement.blur();
                 caixa.classList.remove('aberta');

@@ -291,6 +291,8 @@
             'v360.tecladoTitulo': 'Usar o teclado',
             'v360.teclado': 'Também se olha com o teclado: carrega no W, no A, no S ou no D. O Espaço pausa e continua o vídeo.',
             'v360.oculos': 'Com óculos ligados, o botão dos óculos leva-te para dentro do vídeo, e a vista segue a tua cabeça.',
+            'v360.movimentoTitulo': 'Mexer o telemóvel',
+            'v360.movimento': 'Experimenta: vira o telemóvel para os lados, para cima e para baixo, e a imagem vai com ele. Se preferires olhar com o dedo, desliga isto na roda dentada.',
 
             'ctl.voltar': 'Voltar ao Mapa',
             'ctl.verMais': 'Mostrar mais',
@@ -742,6 +744,8 @@
             'v360.tecladoTitulo': 'Use the keyboard',
             'v360.teclado': 'You can also look with the keyboard: press W, A, S or D. Space pauses and plays the video.',
             'v360.oculos': 'With a headset connected, the headset button takes you inside the video, and the view follows your head.',
+            'v360.movimentoTitulo': 'Move your phone',
+            'v360.movimento': 'Try it: turn your phone sideways, up and down, and the image moves with it. If you’d rather look with your finger, turn this off in the gear menu.',
 
             'ctl.voltar': 'Back to Map',
             'ctl.verMais': 'Show more',
@@ -1193,6 +1197,8 @@
             'v360.tecladoTitulo': 'Usar el teclado',
             'v360.teclado': 'También se mira con el teclado: pulsa la W, la A, la S o la D. El Espacio pausa y sigue el vídeo.',
             'v360.oculos': 'Con gafas conectadas, el botón de las gafas te lleva dentro del vídeo, y la vista sigue tu cabeza.',
+            'v360.movimentoTitulo': 'Mover el móvil',
+            'v360.movimento': 'Pruébalo: gira el móvil a los lados, arriba y abajo, y la imagen se mueve con él. Si prefieres mirar con el dedo, desactívalo en la rueda dentada.',
 
             'ctl.voltar': 'Volver al Mapa',
             'ctl.verMais': 'Mostrar más',
@@ -1644,6 +1650,8 @@
             'v360.tecladoTitulo': 'Uza tekladu',
             'v360.teclado': 'Bu ta odja tanbe ku tekladu: karrega na W, na A, na S ô na D. Spasu ta para i kontinua vídiu.',
             'v360.oculos': 'Ku óklus ligadu, buton di óklus ta leba-bu pa dentu di vídiu, i vista ta sigi bu kabesa.',
+            'v360.movimentoTitulo': 'Mexe telemóvel',
+            'v360.movimento': 'Experimenta: vira telemóvel pa ladu, pa riba i pa baxu, i imajen ta bai ku el. Si bu prefiri odja ku dedu, disliga-l na roda dentada.',
 
             'ctl.voltar': 'Volta pa Mapa',
             'ctl.verMais': 'Mostra más',
