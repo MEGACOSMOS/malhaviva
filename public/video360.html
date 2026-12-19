@@ -8,7 +8,7 @@
     <script src="/icone.js?v=1" defer></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>360 Video Player</title>
-    <script src="/idiomas.js?v=66"></script>
+    <script src="/idiomas.js?v=71"></script>
     <script src="/contar.js?v=1"></script>
     <script src="/legendas.js?v=5"></script>
     <script src="/quadrado-de-espera.js?v=4"></script>
@@ -870,6 +870,9 @@
             display: none;
             flex-direction: column;
             width: 260px;
+            /* Nunca mais largo do que o ecrã, tirando as margens, o
+               enchimento e o rebordo. */
+            max-width: calc(100vw - 50px);
             z-index: 20;
             box-shadow: 0 4px 15px rgba(0,0,0,0.4);
             font-family: 'Liberation Mono', 'Courier New', monospace;
@@ -902,6 +905,18 @@
             width: 16px;
             height: 16px;
             cursor: pointer;
+        }
+        /* A opção de seguir o movimento do telemóvel, por baixo da
+           qualidade, separada dela por um traço. */
+        .settings-seccao {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .settings-seccao.sozinha {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: none;
         }
 
 
@@ -993,20 +1008,21 @@
              o A-Frame pedia, logo ao abrir, licença para ler o sensor de
              movimento; o aparelho recusa um pedido que não venha de um
              toque, e o A-Frame tapava então a página inteira com uma caixa
-             escura, em inglês, por cima do botão de tocar — para um sensor
-             que aqui só serve dentro dos óculos. A licença é pedida no
-             toque que leva aos óculos (ver VRCartao.pedirSensores). -->
+             escura, em inglês, por cima do botão de tocar. Quem pede agora
+             é a página, no primeiro toque (ver "Olhar à volta mexendo o
+             telemóvel", no código lá em baixo), e no toque que leva aos
+             óculos (ver VRCartao.pedirSensores). -->
         <a-scene embedded loading-screen="enabled: false" vr-mode-ui="enabled: false"
                  device-orientation-permission-ui="enabled: false">
             <a-assets>
                 <!-- Video dynamically injected -->
             </a-assets>
             <!-- reverseMouseDrag: arrastar puxa a vista, como é natural.
-                 magicWindowTrackingEnabled: desligado. Sem isto, num telemóvel a
-                 imagem andava atrás de cada abano do aparelho mesmo com o vídeo
-                 a ser visto no ecrã, e não havia maneira de o pousar em cima da
-                 mesa. O sensor de movimento passa a mandar só dentro dos
-                 óculos, que é onde faz falta. -->
+                 magicWindowTrackingEnabled: começa desligado, e é o código
+                 que o liga, numa rota vista num telemóvel ou num tablet,
+                 conforme a escolha de quem vê — vem ligado, e desliga-se no
+                 menu da roda dentada (ver "Olhar à volta mexendo o
+                 telemóvel", no código lá em baixo). -->
             <a-entity id="camera" camera="fov: 80"
                       look-controls="reverseMouseDrag: true; magicWindowTrackingEnabled: false"></a-entity>
         </a-scene>
@@ -1998,9 +2014,24 @@
             document.getElementById('quality-container').style.display = 'none';
         }
 
+        // O menu abre-se para a esquerda da roda dentada. Num telemóvel
+        // passava da borda do ecrã e cortava o princípio das linhas — e com
+        // ele os botões de escolher. Empurra-se para dentro o que for
+        // preciso.
+        const MARGEM_DO_MENU = 8;
+        const encaixarOMenu = () => {
+            qualityMenu.style.right = '';
+            if (!qualityMenu.classList.contains('show')) return;
+            const caixa = qualityMenu.getBoundingClientRect();
+            if (caixa.left >= MARGEM_DO_MENU) return;
+            const direita = parseFloat(getComputedStyle(qualityMenu).right) || 0;
+            qualityMenu.style.right = (direita - (MARGEM_DO_MENU - caixa.left)) + 'px';
+        };
+
         qualityBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             qualityMenu.classList.toggle('show');
+            encaixarOMenu();
         });
 
         window.addEventListener('click', (e) => {
@@ -2462,6 +2493,10 @@
             if (olhar) {
                 olhar.yawObject.rotation.y = 0;
                 olhar.pitchObject.rotation.x = 0;
+                // A volta que o telemóvel deu também sai: fica-se de frente
+                // para ela, com o aparelho onde estiver. Para cima e para
+                // baixo continua a ser a inclinação do telemóvel.
+                if (olhar.magicWindowDeltaEuler) olhar.magicWindowDeltaEuler.y = 0;
             }
             aplicarZoom(ANGULO_LARGO);
             showControls();
@@ -2470,6 +2505,145 @@
 
         // Numa entrevista vista em ecrã plano não há volta nenhuma a dar.
         if (ecraPlano) recentrarBtn.style.display = 'none';
+
+        // ---- Olhar à volta mexendo o telemóvel ----
+        //
+        // Num telemóvel ou num tablet a rota segue o aparelho: vira-se o
+        // telemóvel e olha-se para esse lado, como por uma janela aberta
+        // para o bairro. O sensor entra na mão de cima, a de quem está a
+        // ver, junto com o dedo (ver juntarAsDuasMaos): a mão de baixo
+        // continua agarrada à cara da Esvarena, e quem vira o telemóvel
+        // trinta graus para a esquerda dela continua trinta graus para a
+        // esquerda dela enquanto ela anda. O botão de endireitar tira
+        // também a volta que o telemóvel deu.
+        //
+        // Vem ligado. Quem o quiser desligar — para ver a rota com o
+        // telemóvel pousado na mesa, ou deitado no sofá — tem a opção no
+        // menu da roda dentada, e a escolha fica guardada para as outras
+        // rotas. Dentro dos óculos é sempre a cabeça que manda, e numa
+        // entrevista em ecrã plano não há volta a dar.
+        //
+        // O iPhone e o iPad só deixam ler o sensor com licença, e a licença
+        // só se pede a partir de um toque: pede-se no primeiro toque na
+        // página — quase sempre o do botão de tocar.
+        const CHAVE_DO_MOVIMENTO = 'movimento360';
+        const aparelho = window.AFRAME && AFRAME.utils && AFRAME.utils.device;
+        // Só onde o A-Frame lê o sensor: num telemóvel ou num tablet.
+        const haMovimento = !ecraPlano && !!aparelho &&
+            (aparelho.isMobile() || aparelho.isMobileDeviceRequestingDesktopSite());
+        const movimentoPedeLicenca = typeof window.DeviceOrientationEvent !== 'undefined' &&
+            typeof window.DeviceOrientationEvent.requestPermission === 'function';
+        let querMovimento = true;
+        try { querMovimento = localStorage.getItem(CHAVE_DO_MOVIMENTO) !== 'desligado'; } catch (e) { /* sem memória: fica ligado */ }
+        // 'por pedir', 'a pedir', 'dada' ou 'recusada'.
+        let licencaDoMovimento = movimentoPedeLicenca ? 'por pedir' : 'dada';
+
+        // Liga ou desliga o sensor conforme a escolha e a licença.
+        const aplicarMovimento = () => {
+            if (!haMovimento || scene.is('vr-mode')) return;
+            const olhar = cameraEl.components && cameraEl.components['look-controls'];
+            if (!olhar || !olhar.magicWindowDeltaEuler) return;
+            const ligado = querMovimento && licencaDoMovimento === 'dada';
+            const estava = !!olhar.data.magicWindowTrackingEnabled;
+            if (estava === ligado) return;
+            if (estava) {
+                // A vista fica onde está: o que o telemóvel tinha virado
+                // passa para a mão de cima, em vez de a imagem saltar.
+                const virado = olhar.magicWindowDeltaEuler;
+                olhar.yawObject.rotation.y += virado.y;
+                olhar.pitchObject.rotation.x = Math.max(-INCLINACAO_MAXIMA,
+                    Math.min(INCLINACAO_MAXIMA, olhar.pitchObject.rotation.x + virado.x));
+            } else {
+                // Começa a contar daqui: o que o telemóvel rodou enquanto
+                // esteve desligado não conta.
+                olhar.previousMagicWindowYaw = 0;
+                olhar.magicWindowDeltaEuler.set(0, 0, 0);
+            }
+            cameraEl.setAttribute('look-controls', 'magicWindowTrackingEnabled', ligado);
+        };
+
+        // Pede a licença ao iPhone. Sem toque, só responde se já a tiver
+        // dado antes (noutra rota, há pouco); com toque, pergunta.
+        const pedirLicencaDoMovimento = () => {
+            if (licencaDoMovimento !== 'por pedir') return;
+            licencaDoMovimento = 'a pedir';
+            let pedido;
+            try { pedido = window.DeviceOrientationEvent.requestPermission(); }
+            catch (e) { licencaDoMovimento = 'por pedir'; return; }
+            Promise.resolve(pedido).then((resposta) => {
+                licencaDoMovimento = resposta === 'granted' ? 'dada' : 'recusada';
+                aplicarMovimento();
+            }).catch(() => {
+                // Sem toque não há licença: fica para o próximo.
+                licencaDoMovimento = 'por pedir';
+            });
+        };
+
+        if (haMovimento) {
+            // A opção, no menu da roda dentada, por baixo da qualidade.
+            const seccaoDoMovimento = document.createElement('div');
+            seccaoDoMovimento.className = 'settings-seccao';
+            seccaoDoMovimento.innerHTML = `
+                <div class="settings-title" data-i18n="video.movimentoTitulo">Movimento</div>
+                <div class="settings-options">
+                    <label class="settings-radio">
+                        <input type="checkbox" id="movimento-opcao">
+                        <span data-i18n="video.movimento">Seguir o movimento do telemóvel</span>
+                    </label>
+                </div>
+            `;
+            qualityMenu.appendChild(seccaoDoMovimento);
+            if (window.Idiomas) window.Idiomas.aplicar(seccaoDoMovimento);
+
+            // Com uma só versão do vídeo não há qualidade a escolher, e a
+            // roda dentada tinha saído: volta, só com esta opção.
+            const caixaDaQualidade = document.getElementById('quality-container');
+            if (caixaDaQualidade.style.display === 'none') {
+                caixaDaQualidade.style.display = '';
+                qualityMenu.querySelector('.settings-title').style.display = 'none';
+                optionsContainer.style.display = 'none';
+                seccaoDoMovimento.classList.add('sozinha');
+            }
+
+            const opcaoDoMovimento = seccaoDoMovimento.querySelector('#movimento-opcao');
+            opcaoDoMovimento.checked = querMovimento;
+            opcaoDoMovimento.addEventListener('change', () => {
+                querMovimento = opcaoDoMovimento.checked;
+                try { localStorage.setItem(CHAVE_DO_MOVIMENTO, querMovimento ? 'ligado' : 'desligado'); } catch (e) { /* sem memória: vale só para esta rota */ }
+                // Este toque também serve para pedir a licença — e, se tinha
+                // sido recusada, para tentar outra vez.
+                if (querMovimento && licencaDoMovimento === 'recusada') licencaDoMovimento = 'por pedir';
+                if (querMovimento && movimentoPedeLicenca) pedirLicencaDoMovimento();
+                aplicarMovimento();
+                setTimeout(() => qualityMenu.classList.remove('show'), 150);
+            });
+
+            if (movimentoPedeLicenca) {
+                // O primeiro toque na página pede a licença (o da opção
+                // trata-se a si mesmo, mais acima).
+                const aoToque = (e) => {
+                    if (!querMovimento || licencaDoMovimento !== 'por pedir') return;
+                    if (e.target && e.target.closest && e.target.closest('.settings-seccao')) return;
+                    pedirLicencaDoMovimento();
+                };
+                document.addEventListener('click', aoToque, true);
+                document.addEventListener('touchend', aoToque, true);
+            }
+
+            // Mal a câmara esteja montada: com licença já dada (ou onde não
+            // é precisa), a rota segue logo o telemóvel.
+            const quandoHaOlhar = () => {
+                if (querMovimento && movimentoPedeLicenca) pedirLicencaDoMovimento();
+                aplicarMovimento();
+            };
+            // (A peça pode já existir sem estar montada: só depois de
+            // montada tem o sensor.)
+            const olharMontado = cameraEl.components && cameraEl.components['look-controls'];
+            if (olharMontado && olharMontado.initialized) quandoHaOlhar();
+            else cameraEl.addEventListener('componentinitialized', (e) => {
+                if (e.detail && e.detail.name === 'look-controls') quandoHaOlhar();
+            });
+        }
 
         // Ir a um ponto do filme: as teclas dos números, de zero a nove,
         // levam ao princípio, a um décimo, a dois décimos… como em qualquer
@@ -3246,7 +3420,9 @@
             return { abrir, fechar };
         })();
 
-        // ---- Dentro dos óculos, o sensor de movimento volta a mandar ----
+        // ---- Dentro dos óculos, o sensor de movimento manda sempre ----
+        // À saída volta a ser como quem vê escolheu (ver "Olhar à volta
+        // mexendo o telemóvel"), a contar de novo a partir dali.
         scene.addEventListener('enter-vr', () => {
             instrucoes.fechar();
             cameraEl.setAttribute('look-controls', 'magicWindowTrackingEnabled', true);
@@ -3254,6 +3430,7 @@
         });
         scene.addEventListener('exit-vr', () => {
             cameraEl.setAttribute('look-controls', 'magicWindowTrackingEnabled', false);
+            aplicarMovimento();
             video.loop = !emSequencia;
         });
 

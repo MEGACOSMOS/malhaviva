@@ -148,6 +148,8 @@
             'video.legendas': 'Legendas',
             'video.ver169': 'Ver em 16:9',
             'video.recorteVertical': 'Enquadrar pessoa',
+            'video.movimentoTitulo': 'Movimento',
+            'video.movimento': 'Seguir o movimento do telemóvel',
 
             'foto.carregar': 'A carregar fotografia 360º…',
             'foto.erro': 'Não foi possível carregar a fotografia 360º.',
@@ -608,6 +610,8 @@
             'video.legendas': 'Subtitles',
             'video.ver169': 'View in 16:9',
             'video.recorteVertical': 'Frame person',
+            'video.movimentoTitulo': 'Motion',
+            'video.movimento': 'Follow the phone’s movement',
 
             'foto.carregar': 'Loading 360º photo…',
             'foto.erro': 'The 360º photo could not be loaded.',
@@ -1057,6 +1061,8 @@
             'video.legendas': 'Subtítulos',
             'video.ver169': 'Ver en 16:9',
             'video.recorteVertical': 'Encuadrar persona',
+            'video.movimentoTitulo': 'Movimiento',
+            'video.movimento': 'Seguir el movimiento del móvil',
 
             'foto.carregar': 'Cargando fotografía 360º…',
             'foto.erro': 'No se ha podido cargar la fotografía 360º.',
@@ -1506,6 +1512,8 @@
             'video.legendas': 'Lejenda',
             'video.ver169': 'Odja na 16:9',
             'video.recorteVertical': 'Enkuadra pesoa',
+            'video.movimentoTitulo': 'Movimentu',
+            'video.movimento': 'Sigi movimentu di telemóvel',
 
             'foto.carregar': 'Sta ta karrega fotografia 360º…',
             'foto.erro': 'Ka da pa karrega fotografia 360º.',
