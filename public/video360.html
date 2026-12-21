@@ -495,8 +495,10 @@
         }
 
         /* Mexer o telemóvel: o corpo escuro com o rebordo branco, como os
-           óculos, e o ecrã por dentro. Quem o vira é o código das
-           instruções (ver `mostrarOMovimento`). */
+           óculos, e o ecrã por dentro, quase até à beira, com o furo da
+           câmara em cima. Os cantos são redondos, ao contrário do resto do
+           site, porque os dos telemóveis de hoje o são. Quem o vira é o
+           código das instruções (ver `mostrarOMovimento`). */
         #instrucoes .ins-telemovel-corpo {
             fill: rgba(5, 5, 10, 0.78);
             stroke: #ffffff;
@@ -506,9 +508,20 @@
         #instrucoes .ins-telemovel-ecra {
             fill: none;
             stroke: #ffffff;
-            stroke-width: 1.5;
-            stroke-linecap: square;
-            opacity: 0.85;
+            stroke-width: 1.25;
+            opacity: 0.7;
+        }
+        #instrucoes .ins-telemovel-camara {
+            fill: #ffffff;
+        }
+        #instrucoes .ins-telemovel-barra {
+            stroke: #ffffff;
+            stroke-width: 2;
+            stroke-linecap: round;
+        }
+        #instrucoes .ins-telemovel-botao {
+            stroke: #ffffff;
+            stroke-width: 2.5;
         }
 
         /* Com óculos: os óculos a virar, como uma cabeça a olhar à volta. */
@@ -1275,9 +1288,12 @@
         <div class="ins-gesto" data-gesto="movimento" aria-hidden="true">
             <svg viewBox="0 0 300 180">
                 <g class="ins-telemovel" transform="translate(150 70)">
-                    <rect class="ins-telemovel-corpo" x="-27" y="-48" width="54" height="96" vector-effect="non-scaling-stroke"></rect>
-                    <rect class="ins-telemovel-ecra" x="-20" y="-39" width="40" height="70" vector-effect="non-scaling-stroke"></rect>
-                    <line class="ins-telemovel-ecra" x1="-6" y1="39.5" x2="6" y2="39.5" vector-effect="non-scaling-stroke"></line>
+                    <!-- Os botões do lado: o volume e o de ligar. -->
+                    <path class="ins-telemovel-botao" d="M34.5 -27V-10M34.5 -3V6" vector-effect="non-scaling-stroke"></path>
+                    <rect class="ins-telemovel-corpo" x="-32" y="-52" width="64" height="104" rx="11" vector-effect="non-scaling-stroke"></rect>
+                    <rect class="ins-telemovel-ecra" x="-27.5" y="-47.5" width="55" height="95" rx="7" vector-effect="non-scaling-stroke"></rect>
+                    <circle class="ins-telemovel-camara" cx="0" cy="-39.5" r="2.8"></circle>
+                    <path class="ins-telemovel-barra" d="M-9 41.5H9" vector-effect="non-scaling-stroke"></path>
                 </g>
                 <path class="ins-traco ins-seta-fina" d="M86 146H214"></path>
                 <polyline class="ins-traco ins-seta-fina" points="98 134 86 146 98 158"></polyline>
