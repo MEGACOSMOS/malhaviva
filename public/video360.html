@@ -2495,6 +2495,17 @@
         let instanteSeguido = 0;
         let imagemAnterior = 0;
 
+        // Com a vista a seguir o telemóvel, a mão de baixo não desliza: vai
+        // colada à cara dela, a par com cada imagem do filme. Quem vira o
+        // aparelho espera que a imagem vá com ele e pare com ele, e o
+        // resto do deslizar, a acabar depois de o telemóvel já estar
+        // parado, sentia-se como um atraso do sensor (pedido de quem fez o
+        // site). Sem o movimento, e no computador, continua a deslizar.
+        const segueOTelemovel = () => {
+            const olhar = cameraEl.components && cameraEl.components['look-controls'];
+            return !!(olhar && olhar.magicWindowControls && olhar.magicWindowControls.enabled);
+        };
+
         // A mão de baixo, uma vez por imagem.
         const moverAMaoDeBaixo = () => {
             const alvo = olharDaRota();
@@ -2504,7 +2515,7 @@
             const dt = imagemAnterior ? Math.min(0.1, (agora - imagemAnterior) / 1000) : 0;
             instanteSeguido = instante;
             imagemAnterior = agora;
-            if (saltou || !dt) {
+            if (saltou || !dt || segueOTelemovel()) {
                 baseVolta = alvo.yaw * RAD;
                 return;
             }
