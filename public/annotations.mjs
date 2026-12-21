@@ -1201,8 +1201,19 @@ AnnotationController.prototype.initialize = function() {
             .time-display {
                 font-size: 0.75rem;
             }
+        }
+        /* Nos telemóveis e tablets o volume é o dos botões do aparelho; numa
+           janela estreita de computador não os há, e o comando fica. */
+        @media (max-width: 900px) and (pointer: coarse),
+               (max-width: 900px) and (max-device-width: 900px) {
             .volume-container {
-                display: none; /* Em mobile, o controlo é feito com os botões físicos */
+                display: none;
+            }
+        }
+        /* Numa janela mínima fica só o botão de calar o som. */
+        @media (max-width: 440px) {
+            .volume-slider-wrapper {
+                display: none;
             }
         }
 

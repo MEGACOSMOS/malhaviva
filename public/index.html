@@ -194,9 +194,17 @@
     <script>
         window.cameraClassica = !(/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
             (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ||
-            (window.matchMedia('(max-width: 768px)').matches && navigator.maxTouchPoints > 0));
-        // Vista de entrada na versão mobile (telemóveis, tablets ou ecrã
-        // estreito): outra posição e rumo iniciais da câmara, e a fila do céu
+            window.matchMedia('(max-width: 768px) and (pointer: coarse)').matches);
+        // O cabeçalho, os menus e os painéis de telemóvel são só para os
+        // telemóveis: um ecrã estreito em que o apontador principal é o
+        // dedo, ou um aparelho cujo ecrã inteiro (e não só a janela) é
+        // estreito. A largura sozinha não chega — uma janela de computador
+        // a meio do ecrã também é estreita —, nem o ecrã tátil: há
+        // computadores que o têm, e mandam-se com o rato. É a mesma
+        // pergunta que os estilos fazem, mais abaixo.
+        window.SO_NO_TELEMOVEL = '(max-width: 640px) and (pointer: coarse), (max-width: 640px) and (max-device-width: 640px)';
+        // Vista de entrada na versão mobile (telemóveis, tablets ou janela
+        // estreita): outra posição e rumo iniciais da câmara, e a fila do céu
         // centrada e ajustada à largura do ecrã ao alto (ver annotations.mjs).
         window.vistaMovel = !window.cameraClassica || window.matchMedia('(max-width: 640px)').matches;
     </script>
@@ -456,6 +464,18 @@
                 gap: 9px;
             }
         }
+        /* Numa janela de computador pequena, com a fila de ícones ao lado,
+           os dois não cabem na mesma linha: o nome volta para baixo. */
+        @media (orientation: landscape) and (max-width: 560px) and (pointer: fine) {
+            .brand {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 4px;
+            }
+            .brand-barra {
+                display: none;
+            }
+        }
 
         /* ─── Coordinates Info ─── */
         #coordinates-info {
@@ -599,7 +619,12 @@
             #header {
                 padding: 12px 16px;
             }
+        }
 
+        /* Só nos telemóveis (ver SO_NO_TELEMOVEL, no princípio da página):
+           numa janela estreita de computador fica a fila de ícones. */
+        @media (max-width: 640px) and (pointer: coarse),
+               (max-width: 640px) and (max-device-width: 640px) {
             #menu-btn {
                 display: flex;
             }
@@ -938,10 +963,17 @@
             }
             #header.pesquisa-na-lupa #pesquisa-lista {
                 top: 64px;
+                left: 16px;
+                width: min(360px, calc(100% - 32px));
+                max-height: calc(100% - 80px);
+            }
+        }
+        @media (max-width: 640px) and (pointer: coarse),
+               (max-width: 640px) and (max-device-width: 640px) {
+            #header.pesquisa-na-lupa #pesquisa-lista {
                 left: 0;
                 right: 0;
                 width: auto;
-                max-height: calc(100% - 80px);
                 border-left: 0;
                 border-right: 0;
             }
@@ -1064,7 +1096,8 @@
             outline: 2px solid rgba(255, 255, 255, 0.95);
             outline-offset: 3px;
         }
-        @media (max-width: 640px) {
+        @media (max-width: 640px) and (pointer: coarse),
+               (max-width: 640px) and (max-device-width: 640px) {
             #percurso-localizar {
                 right: 16px;
                 bottom: calc(var(--altura-do-painel, 0px) + 12px);
@@ -1525,7 +1558,16 @@
             outline-offset: 3px;
         }
 
+        /* Numa janela estreita de computador o painel continua à esquerda,
+           mas não passa de metade dela: a outra é para o bairro. */
         @media (max-width: 640px) {
+            #percurso-painel {
+                left: 16px;
+                width: clamp(240px, 50%, 320px);
+            }
+        }
+        @media (max-width: 640px) and (pointer: coarse),
+               (max-width: 640px) and (max-device-width: 640px) {
             #percurso-painel {
                 top: auto;
                 left: 0;
@@ -1881,6 +1923,13 @@
         }
         @media (max-width: 640px) {
             #local-painel {
+                left: 16px;
+                width: clamp(240px, 50%, 320px);
+            }
+        }
+        @media (max-width: 640px) and (pointer: coarse),
+               (max-width: 640px) and (max-device-width: 640px) {
+            #local-painel {
                 top: auto;
                 left: 0;
                 right: 0;
@@ -1919,7 +1968,8 @@
         }
         /* No telemóvel o painel do percurso ocupa o fundo do ecrã, onde
            está a escala do mapa: ela sai enquanto o painel lá estiver. */
-        @media (max-width: 640px) {
+        @media (max-width: 640px) and (pointer: coarse),
+               (max-width: 640px) and (max-device-width: 640px) {
             body.a-navegar #map-scale {
                 display: none !important;
             }
@@ -2629,7 +2679,8 @@
            baixo à direita, por cima da escala, e o menu abre por cima
            dele. Enquanto o painel do percurso ocupa o fundo do ecrã sai,
            como a escala. */
-        @media (max-width: 640px) {
+        @media (max-width: 640px) and (pointer: coarse),
+               (max-width: 640px) and (max-device-width: 640px) {
             body.a-navegar #partilhar-btn,
             body.a-navegar #partilhar-menu {
                 display: none !important;
@@ -2702,8 +2753,8 @@
 
         /* Em telemóveis e tablets ao alto não há lugar para ela: o bairro
            precisa do ecrã todo. */
-        @media (orientation: portrait) and (hover: none) and (pointer: coarse),
-               (orientation: portrait) and (max-width: 900px) {
+        @media (orientation: portrait) and (pointer: coarse),
+               (orientation: portrait) and (max-width: 900px) and (max-device-width: 900px) {
             #legenda-mapa {
                 display: none;
             }
@@ -3351,7 +3402,9 @@
         /* No telemóvel os menus abrem em página inteira, e não para um
            lado: os ícones deles ficam sem o bico de seta, do tamanho dos
            outros. */
-        @media (max-width: 640px), (hover: none) and (pointer: coarse) and (max-height: 520px) {
+        @media (max-width: 640px) and (pointer: coarse),
+               (max-width: 640px) and (max-device-width: 640px),
+               (hover: none) and (pointer: coarse) and (max-height: 520px) {
             #header .seta-menu {
                 display: none;
             }
@@ -3371,7 +3424,9 @@
         #definicoes-menu > .titulo-da-pagina {
             display: none;
         }
-        @media (max-width: 640px), (hover: none) and (pointer: coarse) and (max-height: 520px) {
+        @media (max-width: 640px) and (pointer: coarse),
+               (max-width: 640px) and (max-device-width: 640px),
+               (hover: none) and (pointer: coarse) and (max-height: 520px) {
             #definicoes-menu > .titulo-da-pagina {
                 display: flex;
             }
@@ -3388,7 +3443,9 @@
            escolhas ficam maiores, para o dedo. Voltar atrás (o botão do
            telemóvel) fecha a página (ver "Os menus em página inteira", no
            fim da página). A mesma pergunta está em `menusEmPagina`. */
-        @media (max-width: 640px), (hover: none) and (pointer: coarse) and (max-height: 520px) {
+        @media (max-width: 640px) and (pointer: coarse),
+               (max-width: 640px) and (max-device-width: 640px),
+               (hover: none) and (pointer: coarse) and (max-height: 520px) {
             #definicoes-menu, #dev-menu, #idioma-menu, #info-menu, #partilhar-menu {
                 position: fixed !important;
                 top: 0 !important;
@@ -3523,7 +3580,8 @@
                 z-index: 600;
             }
         }
-        @media (max-width: 640px) {
+        @media (max-width: 640px) and (pointer: coarse),
+               (max-width: 640px) and (max-device-width: 640px) {
             #acoes-do-cabecalho:has(.open) {
                 z-index: 1;
             }
@@ -6227,7 +6285,7 @@
      * dão por isso (este ouvinte vem antes dos deles e não os deixa ouvir).
      */
     (function () {
-        const pergunta = window.matchMedia('(max-width: 640px), (hover: none) and (pointer: coarse) and (max-height: 520px)');
+        const pergunta = window.matchMedia(window.SO_NO_TELEMOVEL + ', (hover: none) and (pointer: coarse) and (max-height: 520px)');
         window.menusEmPagina = pergunta;
         const PASSO = 'malhaviva-menu';
         const menus = ['definicoes-menu', 'dev-menu', 'info-menu', 'partilhar-menu']
@@ -6327,7 +6385,7 @@
         <pc-asset id="splat-scene" src="splat_v2/lod-meta.json" type="gsplat"></pc-asset>
         <pc-asset id="camera-controls-script" src="./camera-controls.mjs?v=64" type="script"></pc-asset>
         <pc-asset id="camera-coords-script" src="./coords.mjs?v=7" type="script"></pc-asset>
-        <pc-asset id="annotations-script" src="./annotations.mjs?v=131" type="script"></pc-asset>
+        <pc-asset id="annotations-script" src="./annotations.mjs?v=132" type="script"></pc-asset>
         <pc-asset id="measure-script" src="./measure.mjs?v=1" type="script"></pc-asset>
         <pc-asset id="escala-script" src="./escala.mjs?v=3" type="script"></pc-asset>
         <pc-asset id="compass-script" src="./compass.mjs?v=3" type="script"></pc-asset>
@@ -7283,7 +7341,7 @@
             // Na gaveta ficam logo antes da Informação.
             const casaDaInfo = document.getElementById('info-casa');
             if (!oculos || !ladoDireito || !casaDaInfo) return;
-            const gavetaExiste = window.matchMedia('(max-width: 640px)');
+            const gavetaExiste = window.matchMedia(window.SO_NO_TELEMOVEL);
             const arrumar = () => {
                 if (gavetaExiste.matches) {
                     if (oculos.parentNode !== gaveta) gaveta.insertBefore(oculos, casaDaInfo);
@@ -7314,7 +7372,7 @@
             const MARGEM = 12;
             const menusDaGaveta = ['definicoes-menu', 'dev-menu', 'info-menu']
                 .map((id) => document.getElementById(id)).filter(Boolean);
-            const naGaveta = window.matchMedia('(max-width: 640px)');
+            const naGaveta = window.matchMedia(window.SO_NO_TELEMOVEL);
             const encaixar = (menu) => {
                 menu.style.top = '';
                 menu.style.maxHeight = '';
@@ -8345,7 +8403,7 @@
         const localPartilharTextoEl = document.getElementById('local-partilhar-texto');
         const localAnuncioEl = document.getElementById('local-anuncio');
         const localFecharEl = document.getElementById('local-fechar');
-        const noTelemovel = window.matchMedia('(max-width: 640px)');
+        const noTelemovel = window.matchMedia(window.SO_NO_TELEMOVEL);
         const cabecalho = document.getElementById('header');
         const campoEl = document.getElementById('pesquisa-campo');
         // Se a pesquisa é a lupa, que abre a barra por cima do cabeçalho
