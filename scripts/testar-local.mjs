@@ -7,6 +7,10 @@
  * voltar delas; a ligação copiada; o histórico (voltar atrás); a ligação
  * aberta noutra visita, com o alfinete à altura do telhado; o telemóvel.
  *
+ * O computador corre com a câmara clássica (arrastar roda a vista, um clique
+ * leva a câmara até lá) e o telemóvel com a do Google Maps, como no site
+ * (ver `window.cameraClassica`, em public/index.html).
+ *
  * Uso, com o site a correr (`bun run dev`):
  *   bun scripts/testar-local.mjs                       # as provas
  *   bun scripts/testar-local.mjs --fotos=C:\pasta      # e fotografias
@@ -97,7 +101,7 @@ async function abrirBairro(caminho = '/') {
             pc, app, cam, ctl: cam.script.cameraControls,
             proj(p) { cam.camera._viewMatDirty = true; const s = cam.camera.worldToScreen(new pc.Vec3(p[0], p[1], p[2])); return [s.x, s.y]; },
             pose() { const p = cam.getPosition(); const c = this.ctl._pose.angles; return { x: p.x, y: p.y, z: p.z, inclinacao: c.x, rumo: c.y }; },
-            async ponto(x, y) { const p = await this.ctl._lerPonto(x, y); return p ? [p.x, p.y, p.z] : null; },
+            async ponto(x, y) { const p = await this.ctl.lerPonto(x, y); return p ? [p.x, p.y, p.z] : null; },
             avisos: []
         };
         window.addEventListener('premirNoBairro', (e) => window.__t.avisos.push(e.detail));
@@ -301,23 +305,27 @@ await enviar('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Es
 e = await esperar((s) => !s.painel);
 prova('o Escape fecha o local', !e.painel && !e.alfinetes, '');
 
-// ── 7. O que não marca: um clique, um arrasto parado no fim, o céu
+// ── 7. O que não marca: um clique (que leva a câmara até lá), um arrasto
+// parado no fim (que roda a vista), o céu
 p0 = await pose();
 await rato('mousePressed', amostras[2].x, amostras[2].y, { button: 'left', buttons: 1, clickCount: 1 });
 await rato('mouseReleased', amostras[2].x, amostras[2].y, { button: 'left', buttons: 0, clickCount: 1 });
-await dormir(900);
+await dormir(2200);
 e = await estado();
-prova('um clique não marca', !e.painel && !e.alfinetes, '');
+p1 = await pose();
+prova('um clique não marca (e leva a câmara até lá)', !e.painel && !e.alfinetes && Math.hypot(p1.x - p0.x, p1.z - p0.z) > 0.5, `a câmara andou ${Math.hypot(p1.x - p0.x, p1.z - p0.z).toFixed(1)} m`);
+await voltarAoInicio();
+p0 = await pose();
 await rato('mouseMoved', 640, 520);
 await rato('mousePressed', 640, 520, { button: 'left', buttons: 1, clickCount: 1 });
-for (let i = 1; i <= 10; i++) { await rato('mouseMoved', 640 - 4 * i, 520, { button: 'left', buttons: 1 }); await dormir(16); }
+for (let i = 1; i <= 10; i++) { await rato('mouseMoved', 640 - 10 * i, 520, { button: 'left', buttons: 1 }); await dormir(16); }
 let fim = Date.now() + 800;
 while (Date.now() < fim) await umaImagem();
-await rato('mouseReleased', 600, 520, { button: 'left', buttons: 0, clickCount: 1 });
+await rato('mouseReleased', 540, 520, { button: 'left', buttons: 0, clickCount: 1 });
 await dormir(500);
 e = await estado();
 p1 = await pose();
-prova('um arrasto que pára e fica não marca (e arrastou)', !e.painel && !e.alfinetes && Math.hypot(p1.x - p0.x, p1.z - p0.z) > 0.5, `a câmara andou ${Math.hypot(p1.x - p0.x, p1.z - p0.z).toFixed(1)} m`);
+prova('um arrasto que pára e fica não marca (e rodou a vista)', !e.painel && !e.alfinetes && Math.abs(p1.rumo - p0.rumo) > 5, `rumo ${p0.rumo.toFixed(1)} → ${p1.rumo.toFixed(1)}`);
 await segurar(640, 40);
 e = await estado();
 prova('carregar sem largar no céu não marca', !e.painel && !e.alfinetes, '');

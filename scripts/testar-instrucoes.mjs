@@ -3,8 +3,14 @@
  * Chrome à parte, com perfil limpo: abrem na primeira visita, cada gesto
  * feito no bairro passa ao passo seguinte, os passos com foco encontram as
  * peças (marcadores, céu, pesquisa, controlos e bússola), e a cruz do fim
- * fecha e fica lembrada. Com `--telemovel`, o mesmo num ecrã de telemóvel
- * com dedos.
+ * fecha e fica lembrada.
+ *
+ * No computador são os seis passos da câmara clássica: ir até um sítio,
+ * olhar à volta, aproximar, os testemunhos e rotas, o céu, e a pesquisa com
+ * o resto. Com `--telemovel`, num ecrã de telemóvel com dedos, são os sete
+ * da navegação como no Google Maps: mover, aproximar, rodar, os testemunhos
+ * e rotas, o céu, a pesquisa, e o resto (ver `PASSOS`, em
+ * public/index.html).
  *
  * Uso, com o site a correr (`bun run dev`):
  *   bun scripts/testar-instrucoes.mjs
@@ -120,40 +126,46 @@ const carregar = async (seletor) => {
     else { await rato('mouseMoved', x, y); await rato('mousePressed', x, y, { button: 'left', buttons: 1, clickCount: 1 }); await rato('mouseReleased', x, y, { button: 'left', buttons: 0, clickCount: 1 }); }
 };
 
+// Um sítio do bairro ao meio do ecrã sem um marcador por cima: carregar num
+// marcador abria a anotação dele, em vez de ser um gesto no bairro.
+const sitioLivre = async () => JSON.parse(await avaliar(`JSON.stringify((() => {
+    const L = ${L}, A = ${A};
+    for (const [dx, dy] of [[0, 0], [60, 0], [-60, 0], [0, 40], [120, 0], [-120, 0], [60, 40], [-60, 40], [0, -40]]) {
+        const x = L / 2 + dx, y = A * 0.55 + dy;
+        const el = document.elementFromPoint(x, y);
+        if (el && el.tagName === 'CANVAS') return [x, y];
+    }
+    return null;
+})())`));
+const ondeEstaACamara = async () => JSON.parse(await avaliar(`JSON.stringify((() => {
+    const p = document.querySelector('pc-app').app.root.findByName('camera').getPosition();
+    return [p.x, p.y, p.z];
+})())`));
+
 let e = await estado();
-prova('passo 1: mover, com o desenho do gesto', e.numero.startsWith('1 ') && e.gesto === 'mover' && !e.foco, JSON.stringify(e));
-await foto((telemovel ? 'tel-' : '') + 'ins-1');
-// Arrastar o bairro.
-const meioX = L / 2, meioY = A * 0.55;
 if (telemovel) {
+    // ── Os três gestos da navegação como no Google Maps
+    prova('passo 1 de 7: mover, com o desenho do gesto', e.numero === '1 / 7' && e.gesto === 'mover' && !e.foco, JSON.stringify(e));
+    await foto('tel-ins-1');
+    // Arrastar o bairro.
+    const meioX = L / 2, meioY = A * 0.55;
     await toque('touchStart', [[meioX, meioY]]);
     for (let i = 1; i <= 15; i++) { await toque('touchMove', [[meioX - 6 * i, meioY - 3 * i]]); await dormir(16); }
     await toque('touchEnd', []);
-} else {
-    await rato('mouseMoved', meioX, meioY);
-    await rato('mousePressed', meioX, meioY, { button: 'left', buttons: 1, clickCount: 1 });
-    for (let i = 1; i <= 15; i++) { await rato('mouseMoved', meioX - 8 * i, meioY - 3 * i, { button: 'left', buttons: 1 }); await dormir(16); }
-    await rato('mouseReleased', meioX - 120, meioY - 45, { button: 'left', buttons: 0, clickCount: 1 });
-}
-await dormir(300);
-e = await estado();
-prova('mover o bairro marca o passo como feito', e.feito, JSON.stringify(e));
-e = await esperarPasso(2);
-prova('e passa sozinho ao passo 2 (aproximar)', e.numero.startsWith('2 ') && e.gesto === 'zoom', JSON.stringify(e));
-await dormir(400);
-await foto((telemovel ? 'tel-' : '') + 'ins-2');
-if (telemovel) {
+    await dormir(300);
+    e = await estado();
+    prova('mover o bairro marca o passo como feito', e.feito, JSON.stringify(e));
+    e = await esperarPasso(2);
+    prova('e passa sozinho ao passo 2 (aproximar)', e.numero.startsWith('2 ') && e.gesto === 'zoom', JSON.stringify(e));
+    await dormir(400);
+    await foto('tel-ins-2');
     await toque('touchStart', [[meioX - 40, meioY], [meioX + 40, meioY]]);
     for (let i = 1; i <= 15; i++) { await toque('touchMove', [[meioX - 40 - 4 * i, meioY], [meioX + 40 + 4 * i, meioY]]); await dormir(16); }
     await toque('touchEnd', []);
-} else {
-    await rato('mouseWheel', meioX, meioY, { deltaX: 0, deltaY: -100 });
-}
-e = await esperarPasso(3);
-prova('aproximar passa ao passo 3 (rodar e inclinar)', e.numero.startsWith('3 ') && e.gesto === 'rodar', JSON.stringify(e));
-await dormir(500);
-await foto((telemovel ? 'tel-' : '') + 'ins-3');
-if (telemovel) {
+    e = await esperarPasso(3);
+    prova('aproximar passa ao passo 3 (rodar e inclinar)', e.numero.startsWith('3 ') && e.gesto === 'rodar', JSON.stringify(e));
+    await dormir(500);
+    await foto('tel-ins-3');
     await toque('touchStart', [[meioX - 60, meioY], [meioX + 60, meioY]]);
     for (let i = 1; i <= 25; i++) {
         const ang = i * 1.6 * Math.PI / 180;
@@ -162,15 +174,41 @@ if (telemovel) {
     }
     await toque('touchEnd', []);
 } else {
-    await rato('mouseMoved', meioX, meioY);
-    await rato('mousePressed', meioX, meioY, { button: 'left', buttons: 1, clickCount: 1, modifiers: 2 });
-    for (let i = 1; i <= 15; i++) { await rato('mouseMoved', meioX + 6 * i, meioY, { button: 'left', buttons: 1, modifiers: 2 }); await dormir(16); }
-    await rato('mouseReleased', meioX + 90, meioY, { button: 'left', buttons: 0, clickCount: 1, modifiers: 2 });
+    // ── Os três gestos da câmara clássica
+    prova('passo 1 de 6: ir até um sítio, com o desenho do gesto', e.numero === '1 / 6' && e.gesto === 'ir' && !e.foco, JSON.stringify(e));
+    await foto('ins-1');
+    // Clicar num sítio do bairro.
+    const antes = await ondeEstaACamara();
+    let [x, y] = await sitioLivre();
+    await rato('mouseMoved', x, y);
+    await rato('mousePressed', x, y, { button: 'left', buttons: 1, clickCount: 1 });
+    await rato('mouseReleased', x, y, { button: 'left', buttons: 0, clickCount: 1 });
+    await dormir(700);
+    e = await estado();
+    const depois = await ondeEstaACamara();
+    const andou = Math.hypot(depois[0] - antes[0], depois[2] - antes[2]);
+    prova('clicar no bairro leva a câmara e marca o passo como feito', e.feito && andou > 0.5, `a câmara já andou ${andou.toFixed(1)} m · ${JSON.stringify(e)}`);
+    e = await esperarPasso(2);
+    prova('e passa sozinho ao passo 2 (olhar à volta)', e.numero.startsWith('2 ') && e.gesto === 'olhar', JSON.stringify(e));
+    await dormir(600);
+    await foto('ins-2');
+    // Arrastar roda a vista.
+    [x, y] = await sitioLivre();
+    await rato('mouseMoved', x, y);
+    await rato('mousePressed', x, y, { button: 'left', buttons: 1, clickCount: 1 });
+    for (let i = 1; i <= 15; i++) { await rato('mouseMoved', x - 8 * i, y, { button: 'left', buttons: 1 }); await dormir(16); }
+    await rato('mouseReleased', x - 120, y, { button: 'left', buttons: 0, clickCount: 1 });
+    e = await esperarPasso(3);
+    prova('olhar à volta passa ao passo 3 (aproximar e afastar)', e.numero.startsWith('3 ') && e.gesto === 'zoom-roda', JSON.stringify(e));
+    await dormir(600);
+    await foto('ins-3');
+    [x, y] = await sitioLivre();
+    await rato('mouseWheel', x, y, { deltaX: 0, deltaY: -100 });
 }
 e = await esperarPasso(4);
 await dormir(500);
 e = await estado();
-prova('rodar passa ao passo 4 (testemunhos e rotas), com foco', e.numero.startsWith('4 ') && e.foco && e.buracos >= 1, JSON.stringify(e));
+prova((telemovel ? 'rodar' : 'aproximar') + ' passa ao passo 4 (testemunhos e rotas), com foco', e.numero.startsWith('4 ') && e.foco && e.buracos >= 1, JSON.stringify(e));
 await foto((telemovel ? 'tel-' : '') + 'ins-4');
 await carregar('#instrucoes .instrucoes-seta.direita');
 await dormir(700);
@@ -180,13 +218,19 @@ await foto((telemovel ? 'tel-' : '') + 'ins-5');
 await carregar('#instrucoes .instrucoes-seta.direita');
 await dormir(700);
 e = await estado();
-prova('passo 6: a pesquisa, com foco', e.numero.startsWith('6 ') && e.foco && e.buracos === 1, JSON.stringify(e));
-await foto((telemovel ? 'tel-' : '') + 'ins-6');
-await carregar('#instrucoes .instrucoes-seta.direita');
-await dormir(700);
-e = await estado();
-prova('passo 7: o resto (controlos e bússola)', e.numero.startsWith('7 ') && e.foco && e.buracos >= 1, JSON.stringify(e));
-await foto((telemovel ? 'tel-' : '') + 'ins-7');
+if (telemovel) {
+    prova('passo 6: a pesquisa, com foco', e.numero.startsWith('6 ') && e.foco && e.buracos === 1, JSON.stringify(e));
+    await foto('tel-ins-6');
+    await carregar('#instrucoes .instrucoes-seta.direita');
+    await dormir(700);
+    e = await estado();
+    prova('passo 7: o resto (controlos e bússola)', e.numero.startsWith('7 ') && e.foco && e.buracos >= 1, JSON.stringify(e));
+    await foto('tel-ins-7');
+} else {
+    // A pesquisa, a Informação e a bússola, num passo só.
+    prova('passo 6: a pesquisa e o resto, com foco nas três peças', e.numero.startsWith('6 ') && e.foco && e.buracos === 3, JSON.stringify(e));
+    await foto('ins-6');
+}
 await carregar('#instrucoes .instrucoes-seta.direita');
 await dormir(700);
 const fechou = await avaliar(`!document.getElementById('instrucoes').classList.contains('aberta') && localStorage.getItem('instrucoes') === 'vistas'`);

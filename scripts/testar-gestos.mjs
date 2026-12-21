@@ -7,6 +7,11 @@
  * inclinar, dois toques, dois dedos a tocar). Cada prova mede onde fica o
  * sítio agarrado no ecrã, e não só se a câmara andou.
  *
+ * Esta câmara é a dos telemóveis e dos tablets (os computadores têm a
+ * clássica: ver `window.cameraClassica`, em public/index.html). Por isso o
+ * Chrome apresenta-se aqui como um tablet Android com rato e teclado: ecrã
+ * largo, e os mesmos gestos do rato, das teclas e dos dedos.
+ *
  * Uso, com o site a correr (`bun run dev`):
  *   bun scripts/testar-gestos.mjs                      # as provas
  *   bun scripts/testar-gestos.mjs --fotos=C:\pasta     # e fotografias
@@ -66,6 +71,7 @@ await dormir(800);
 await enviar('Runtime.enable');
 await enviar('Emulation.setDeviceMetricsOverride', { width: L, height: A, deviceScaleFactor: 1, mobile: false });
 await enviar('Emulation.setFocusEmulationEnabled', { enabled: true });
+await enviar('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel Tablet) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' });
 await enviar('Page.navigate', { url: origem + '/creditos' });
 await dormir(1500);
 await avaliar(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem('instrucoes','vistas'); 1`);
@@ -79,6 +85,10 @@ for (;;) {
 }
 console.log(`bairro aberto em ${((Date.now() - inicio) / 1000).toFixed(1)} s`);
 await dormir(3000);
+if (await avaliar('window.cameraClassica')) {
+    console.log('O bairro abriu com a câmara clássica, e não com a dos tablets: estas provas não são para ela');
+    process.exit(1);
+}
 
 await avaliar(`(async () => {
     const pc = await import('playcanvas');
@@ -88,7 +98,7 @@ await avaliar(`(async () => {
         pc, app, cam, ctl: cam.script.cameraControls,
         proj(p) { cam.camera._viewMatDirty = true; const s = cam.camera.worldToScreen(new pc.Vec3(p[0], p[1], p[2])); return [s.x, s.y]; },
         pose() { const p = cam.getPosition(); const c = this.ctl._pose.angles; return { x: p.x, y: p.y, z: p.z, inclinacao: c.x, rumo: c.y }; },
-        async ponto(x, y) { const p = await this.ctl._lerPonto(x, y); return p ? [p.x, p.y, p.z] : null; },
+        async ponto(x, y) { const p = await this.ctl.lerPonto(x, y); return p ? [p.x, p.y, p.z] : null; },
         alturaDoPivo() { const c = this.ctl; return c._alturaDoPivo === undefined ? c._alturaDoChao : c._alturaDoPivo; },
         gestos: []
     };
