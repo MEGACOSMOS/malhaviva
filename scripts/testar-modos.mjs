@@ -322,6 +322,17 @@ await esperar(aberto, 60);
 e = await estado();
 verificar('a placa cai no Alto escolhido pelo site: abre no Médio, e o Alto fica de parte', e.modo === 'med' && e.automatica && e.medida.quedas.high.length === 2, e);
 
+// --- Janela estreita de um computador com ecrã tátil ------------------------
+// Tem toques, mas manda-se com o rato: não é um telemóvel. Os toques dizem-se
+// aqui à mão: com a imitação do Chrome (`setTouchEmulationEnabled`) o ponteiro
+// passa também a ser o dedo, e isso já é um telemóvel.
+await enviar('Emulation.setDeviceMetricsOverride', { width: 620, height: 900, deviceScaleFactor: 1, mobile: false });
+const toques = await enviar('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 10, configurable: true })` });
+await abrir(limpo);
+e = await estado();
+verificar('numa janela estreita de um computador com ecrã tátil abre no Médio, como nas largas', e.modo === 'med' && e.misto && e.automatica && await avaliar(`navigator.maxTouchPoints > 0 && matchMedia('(pointer: fine)').matches`), e);
+await enviar('Page.removeScriptToEvaluateOnNewDocument', { identifier: toques.result.identifier });
+
 // --- Telemóvel ------------------------------------------------------------
 await enviar('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Mobile Safari/537.36' });
 await enviar('Emulation.setDeviceMetricsOverride', { width: 412, height: 915, deviceScaleFactor: 2.625, mobile: true });

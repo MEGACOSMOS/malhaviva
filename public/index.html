@@ -3833,8 +3833,10 @@
              */
             soBaixo: function () {
                 if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) return true;
-                var toque = (navigator.maxTouchPoints > 0) || (navigator.msMaxTouchPoints > 0);
-                if (toque && window.matchMedia('(max-width: 768px)').matches) return true;
+                // Um ecrã estreito que se manda com o dedo. Ter ecrã tátil não
+                // chega: uma janela estreita de um computador que o tenha
+                // ficava no Baixo sem precisar.
+                if (window.matchMedia('(max-width: 768px) and (pointer: coarse)').matches) return true;
                 return (navigator.hardwareConcurrency || 4) <= 2 || (navigator.deviceMemory || 8) <= 2;
             },
 
