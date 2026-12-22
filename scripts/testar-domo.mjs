@@ -19,7 +19,10 @@ const args = process.argv.slice(2);
 const origem = (args.find((a) => a.startsWith('http')) || 'http://localhost:8000').replace(/\/$/, '');
 const fotos = (args.find((a) => a.startsWith('--fotos=')) || '').slice(8);
 const modo = (args.find((a) => a.startsWith('--modo=')) || '--modo=low').slice(7);
+// No computador as faces são sempre de 2048, tenha ou não ecrã tátil; nos
+// telemóveis dependem do modo (ver public/ceu.mjs).
 const FACES = { low: 1024, med: 512, high: 1024 };
+const FACES_NO_COMPUTADOR = 2048;
 if (fotos) mkdirSync(fotos, { recursive: true });
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const chrome = [
@@ -132,7 +135,7 @@ for (const telemovel of [false, true]) {
     const faces = await avaliar(`(() => { const s = document.querySelector('pc-app').app.scene.skybox; return s ? s.width : null; })()`);
     const longas = JSON.parse(await avaliar('JSON.stringify(window.__longas.slice().sort((a, b) => b - a).slice(0, 5))'));
     dizer(await avaliar('window.actualQuality') === modo, `${aparelho}: está no modo ${modo}`);
-    dizer(faces === FACES[modo], `${aparelho}: faces do domo ${faces}; tarefas mais longas do arranque ${longas.join(', ')} ms`);
+    dizer(faces === (telemovel ? FACES[modo] : FACES_NO_COMPUTADOR), `${aparelho}: faces do domo ${faces}; tarefas mais longas do arranque ${longas.join(', ')} ms`);
     const pedidas = await pedidasDoCeu();
     dizer(pedidas.includes('/ceu-domo.jpg') && !pedidas.includes('/ceu-olho-de-aguia.jpg'),
         `${aparelho}: o domo vem da fotografia assada (${pedidas.join(', ')})`);

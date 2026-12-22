@@ -261,7 +261,10 @@ export function ligarCeu(app, opcoes) {
             // Sem cúpula a fotografia é vista em toda a sua nitidez (não há
             // projecção no chão a encolhê-la): no computador as faces vão a
             // 2048, para o cubo não perder pormenor da fotografia de 4096.
-            const telemovel = (navigator.maxTouchPoints || 0) > 0 ||
+            // Ter ecrã tátil não faz de um computador um telemóvel: conta o
+            // que a página já decidiu no princípio (`window.cameraClassica`)
+            // e se o aparelho se manda com o dedo.
+            const telemovel = window.cameraClassica === false ||
                 (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
             const faces = (opcoes && opcoes.faces) ||
                 (!definicoes.cupula && !telemovel ? 2048 : null) ||
