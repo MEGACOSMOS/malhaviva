@@ -319,6 +319,16 @@ AnnotationController.prototype.initialize = function() {
             element: null
         },
         {
+            // Uma cena: um bocado do bairro em manchas, à altura dos
+            // olhos, para percorrer a pé (ver cena.html e cena.mjs). O
+            // nome em "cena" é o da lista de cena.mjs. As coordenadas são
+            // as do cursor, já direitas.
+            position: new pc.Vec3(11.96, 5.71, -52.17),
+            label: "Rua V",
+            cena: 'rua-v',
+            element: null
+        },
+        {
             position: doModeloTorto(-102.35, -14.56, 57.67),
             label: "Esvarena",
             is360: true,
@@ -433,9 +443,10 @@ AnnotationController.prototype.initialize = function() {
         .marker-dot, .marker-label {
             transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
-        /* A cor de cada marcador vive aqui: verde nos testemunhos, vermelho
-           nas rotas, a cor do fundo do site nas três paragens do céu (a
-           fotografia do alto, o timelapse e o mapa dos bairros). */
+        /* A cor de cada marcador vive aqui: verde nos testemunhos
+           e nas cenas, vermelho nas rotas, a cor do fundo do site nas três
+           paragens do céu (a fotografia do alto, o timelapse e o mapa dos
+           bairros). */
         .annotation-marker {
             --cor-da-anotacao: #10b981;
         }
@@ -1399,7 +1410,7 @@ AnnotationController.prototype.initialize = function() {
         // todos, por ele mudar com a língua.
         el.setAttribute('role', 'button');
         el.setAttribute('tabindex', '0');
-        el.dataset.tipo = ann.is360 ? '360' : 'testemunho';
+        el.dataset.tipo = this.tipoDaAnotacao(ann);
         if (ann.isImage) el.classList.add('marcador-do-ceu');
         if (ann.label === "Esvarena") el.classList.add('esvarena-marker');
         if (ann.trailIndex !== undefined) el.dataset.trailIndex = ann.trailIndex;
@@ -1453,6 +1464,20 @@ AnnotationController.prototype.initialize = function() {
                 </div>
                 <div class="marker-label">${ann.label}</div>
             `;
+        } else if (ann.cena) {
+            // A cena: um cubo só com as arestas, visto de lado — a face da
+            // frente, a de trás e as quatro que as ligam. As mesmas medidas
+            // dos outros desenhos: 20 de largura e o mesmo traço.
+            el.innerHTML = `
+                <div class="marker-dot ${isViewed ? 'viewed' : ''}">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
+                        <rect x="2" y="8" width="14" height="14"></rect>
+                        <rect x="8" y="2" width="14" height="14"></rect>
+                        <path d="M2 8 8 2 M16 8 22 2 M16 22 22 16 M2 22 8 16"></path>
+                    </svg>
+                </div>
+                <div class="marker-label">${ann.label}</div>
+            `;
         } else {
             // O testemunho: uma câmara de filmar vista de lado — o corpo e,
             // à frente, a objectiva a abrir-se para a direita. Sem os rolos
@@ -1484,7 +1509,7 @@ AnnotationController.prototype.initialize = function() {
             if (this.viewedAnnotations.includes(annId)) {
                 this.viewedAnnotations = this.viewedAnnotations.filter(id => {
                     const a = this.annotations.find(x => this.idDaAnotacao(x) === id);
-                    return a ? a.is360 !== ann.is360 : true;
+                    return a ? this.tipoDaAnotacao(a) !== this.tipoDaAnotacao(ann) : true;
                 });
 
                 try {
@@ -1492,7 +1517,7 @@ AnnotationController.prototype.initialize = function() {
                 } catch (e) {}
 
                 this.annotations.forEach(a => {
-                    if (a.is360 === ann.is360 && a.element) {
+                    if (this.tipoDaAnotacao(a) === this.tipoDaAnotacao(ann) && a.element) {
                         const dot = a.element.querySelector('.marker-dot');
                         if (dot) dot.classList.remove('viewed', 'last-viewed');
                     }
@@ -1501,7 +1526,7 @@ AnnotationController.prototype.initialize = function() {
 
             this.marcarComoVisto(annId);
 
-            if (ann.is360) {
+            if (ann.is360 || ann.cena) {
                 this.abrirParagem360(ann);
             } else {
                 this.openVideoModal(ann.video, ann.label);
@@ -1685,6 +1710,9 @@ AnnotationController.prototype.nomeAcessivel = function(ann) {
     if (ann.mapaDosBairros) {
         return diz('mapa.bairros', 'Mapa dos Bairros — os 27 bairros informais da Grande Lisboa, num mapa de satélite');
     }
+    if (ann.cena) {
+        return diz('mapa.cena', '{nome} — cena em 3D, para percorrer a pé').replace('{nome}', ann.label);
+    }
     if (ann.is360) {
         if (ann.isImage) {
             return ann.label + ' — ' + diz('mapa.fotografia360', 'fotografia 360º');
@@ -1731,8 +1759,8 @@ AnnotationController.prototype.nomeDaParagem360 = function(ann) {
     // qualquer língua. O que se traduz é só "Rota". O timelapse
     // também não leva nome na barra: no canto onde ele iria está a data
     // da fotografia, escrita pela página do timelapse. O mapa dos bairros
-    // escreve lá o seu título, com a fonte por baixo.
-    if (ann.timelapse || ann.mapaDosBairros || (ann.isImage && ann.label === "Olho de Águia")) {
+    // escreve lá o seu título, com a fonte por baixo, e a cena o seu nome.
+    if (ann.timelapse || ann.mapaDosBairros || ann.cena || (ann.isImage && ann.label === "Olho de Águia")) {
         return "";
     }
     if (ann.isImage) {
@@ -1769,6 +1797,11 @@ AnnotationController.prototype.enderecoDaParagem360 = function(ann) {
         // O mapa enche o ecrã, com o título e os comandos a pairar por
         // cima (ver mapa-dos-bairros.html).
         return '/mapa-dos-bairros.html?inteira=1';
+    }
+    if (ann.cena) {
+        // A cena enche o ecrã, com o nome e os comandos a pairar por cima
+        // (ver cena.html).
+        return '/cena.html?cena=' + encodeURIComponent(ann.cena) + '&inteira=1';
     }
     if (ann.isImage) {
         // A fotografia abre de lado a lado, sem barras: a página é avisada
@@ -2195,7 +2228,7 @@ AnnotationController.prototype.mostrarParagem360 = function(ann, sentido) {
     // dos lados.
     palco.ladoEsquerdo.style.display = avulso ? 'none' : '';
     palco.ladoDireito.style.display = avulso ? 'none' : '';
-    palco.modal.classList.toggle('inteira', !!ann.isImage);
+    palco.modal.classList.toggle('inteira', !!(ann.isImage || ann.cena));
 
     // Ao abrir começa um percurso novo a partir daqui; ao passar de
     // paragem o percurso já andou (ver saltarParagem360).
@@ -2241,7 +2274,7 @@ AnnotationController.prototype.mostrarParagem360 = function(ann, sentido) {
  * @param {HTMLIFrameElement} janela - A janela da página da rota.
  */
 AnnotationController.prototype.tapar360EnquantoChega = function(ann) {
-    if (!ann || ann.isImage) {
+    if (!ann || ann.isImage || ann.cena) {
         return;
     }
     const palco = this.palco360;
@@ -2400,6 +2433,7 @@ AnnotationController.prototype.chaveDaAlturaDosComandos360 = function(ann) {
     const tipo = !ann ? 'rota'
         : ann.timelapse ? 'timelapse'
         : ann.mapaDosBairros ? 'mapa'
+        : ann.cena ? 'cena'
         : ann.isImage ? 'foto' : 'rota';
     return tipo + (window.innerWidth <= 900 ? '_estreito' : '_largo');
 };
@@ -2423,7 +2457,7 @@ AnnotationController.prototype.alturaLembradaDosComandos360 = function(ann) {
     if (this.alturaDosComandos360[chave]) return this.alturaDosComandos360[chave];
     // Sem medida, a altura de sempre da barra das rotas: acerta na maior
     // parte dos ecrãs, e onde não acertar a medida corrige-a de seguida.
-    return ann && ann.isImage ? 0 : 105;
+    return ann && (ann.isImage || ann.cena) ? 0 : 105;
 };
 
 /**
@@ -3419,6 +3453,18 @@ AnnotationController.prototype.encherPrevia = function(previa, ann, posterDataUr
 };
 
 /**
+ * De que tipo é uma anotação: o testemunho, a paragem 360º ou a cena. É o
+ * que a legenda e as definições ligam e desligam, e o que se apaga junto
+ * quando se volta a abrir uma já vista.
+ *
+ * @param {object} ann - A anotação.
+ * @returns {string} 'testemunho', '360' ou 'cena'.
+ */
+AnnotationController.prototype.tipoDaAnotacao = function(ann) {
+    return ann.cena ? 'cena' : ann.is360 ? '360' : 'testemunho';
+};
+
+/**
  * O nome com que uma anotação é lembrada de uma visita para a outra.
  *
  * @param {object} ann - A anotação.
@@ -3429,6 +3475,7 @@ AnnotationController.prototype.idDaAnotacao = function(ann) {
     // do Olho de Águia ("360-undefined"): ver um apagava o outro.
     if (ann.timelapse) return 'timelapse';
     if (ann.mapaDosBairros) return 'mapa-dos-bairros';
+    if (ann.cena) return `cena-${ann.cena}`;
     return ann.is360 ? `360-${ann.trailIndex}` : `video-${ann.video}`;
 };
 

@@ -55,6 +55,11 @@
   ! Cache-Control
   Cache-Control: no-cache
 
+# As cenas (ver cena.mjs). Cada uma vive numa pasta com a versão no nome, e
+# nada lá dentro muda: uma cena refeita vai para uma pasta nova.
+/cenas/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /videos/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 

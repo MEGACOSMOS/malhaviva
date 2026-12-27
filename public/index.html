@@ -154,7 +154,7 @@
 
     <!-- As línguas do site. Fica antes de tudo o resto para o texto
          nascer já na língua certa, sem piscar em português primeiro. -->
-    <script src="/idiomas.js?v=70"></script>
+    <script src="/idiomas.js?v=73"></script>
     <script src="/contar.js?v=1"></script>
     <script src="/legendas.js?v=5"></script>
 
@@ -2748,7 +2748,8 @@
             color: #ffffff;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
         }
-        .legenda-marcador.testemunho { background: #10b981; }
+        .legenda-marcador.testemunho,
+        .legenda-marcador.cena { background: #10b981; }
         .legenda-marcador.rota { background: #ff0000; }
 
         /* Em telemóveis e tablets ao alto não há lugar para ela: o bairro
@@ -4649,6 +4650,10 @@
                         <span data-i18n="def.testemunhos">Testemunhos</span>
                     </label>
                     <label class="settings-radio">
+                        <input type="checkbox" id="anot-cenas" checked>
+                        <span data-i18n="def.cenas">Cenas</span>
+                    </label>
+                    <label class="settings-radio">
                         <input type="checkbox" id="anot-360" checked>
                         <span data-i18n="def.rotas">Rotas</span>
                     </label>
@@ -4885,6 +4890,16 @@
             </span>
             <span data-i18n="def.testemunhos">Testemunhos</span>
         </li>
+        <li class="legenda-linha" data-tipo="cena">
+            <span class="legenda-marcador cena" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter">
+                    <rect x="2" y="8" width="14" height="14"></rect>
+                    <rect x="8" y="2" width="14" height="14"></rect>
+                    <path d="M2 8 8 2 M16 8 22 2 M16 22 22 16 M2 22 8 16"></path>
+                </svg>
+            </span>
+            <span data-i18n="def.cenas">Cenas</span>
+        </li>
         <li class="legenda-linha" data-tipo="360">
             <span class="legenda-marcador rota" aria-hidden="true">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter">
@@ -4913,7 +4928,7 @@
         new MutationObserver(seguir).observe(overlay, { attributes: true, attributeFilter: ['class'] });
         seguir();
 
-        [['anot-testemunhos', 'testemunho'], ['anot-360', '360']].forEach(([id, tipo]) => {
+        [['anot-testemunhos', 'testemunho'], ['anot-cenas', 'cena'], ['anot-360', '360']].forEach(([id, tipo]) => {
             const caixa = document.getElementById(id);
             const linha = legenda.querySelector('[data-tipo="' + tipo + '"]');
             if (!caixa || !linha) return;
@@ -5226,9 +5241,10 @@
             return melhor;
         };
 
-        // Um testemunho e uma rota, os que estiverem mais ao meio.
+        // Um testemunho, uma cena e uma rota, os que estiverem mais ao meio.
         const alvosDasHistorias = () => [
             marcadorDoMeio('.annotation-marker[data-tipo="testemunho"]'),
+            marcadorDoMeio('.annotation-marker[data-tipo="cena"]'),
             marcadorDoMeio('.annotation-marker[data-tipo="360"]:not(.marcador-do-ceu)')
         ].filter(Boolean);
 
@@ -6387,7 +6403,7 @@
         <pc-asset id="splat-scene" src="splat_v2/lod-meta.json" type="gsplat"></pc-asset>
         <pc-asset id="camera-controls-script" src="./camera-controls.mjs?v=64" type="script"></pc-asset>
         <pc-asset id="camera-coords-script" src="./coords.mjs?v=7" type="script"></pc-asset>
-        <pc-asset id="annotations-script" src="./annotations.mjs?v=132" type="script"></pc-asset>
+        <pc-asset id="annotations-script" src="./annotations.mjs?v=133" type="script"></pc-asset>
         <pc-asset id="measure-script" src="./measure.mjs?v=1" type="script"></pc-asset>
         <pc-asset id="escala-script" src="./escala.mjs?v=3" type="script"></pc-asset>
         <pc-asset id="compass-script" src="./compass.mjs?v=3" type="script"></pc-asset>
@@ -6522,7 +6538,7 @@
         import { criarAfinadorDeFluidez, construirEscada } from './fluidez.mjs?v=2';
         import { criarEscolhaDeModo } from './escolha-de-qualidade.mjs?v=5';
         import { criarAfinadorDaDistancia } from './distancia-pela-fluidez.mjs?v=1';
-        import { criarModoVR } from './vr.mjs?v=16';
+        import { criarModoVR } from './vr.mjs?v=17';
         import { ligarCeu } from './ceu.mjs?v=20';
         import { ligarEdificios } from './edificios.mjs?v=7';
         import { ligarBairroEmMalha } from './bairro-malha.mjs?v=28';
@@ -7534,6 +7550,7 @@
         // A escolha fica guardada, por isso mantém-se entre visitas.
         const tiposDeAnotacao = [
             { id: 'anot-testemunhos', tipo: 'testemunho', chave: 'anot-testemunhos' },
+            { id: 'anot-cenas', tipo: 'cena', chave: 'anot-cenas' },
             { id: 'anot-360', tipo: '360', chave: 'anot-360' }
         ];
 

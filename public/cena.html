@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <script src="/icone.js?v=1" defer></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title data-i18n-titulo="cena.separador">Cena</title>
+    <script src="/idiomas.js?v=73"></script>
+    <script src="/contar.js?v=1"></script>
+    <script src="/quadrado-de-espera.js?v=4"></script>
+    <!-- O aviso de "está a demorar" e a tecla de tentar de novo, os
+         mesmos em todo o site. -->
+    <script src="/rede-de-seguranca.js?v=3"></script>
+    <script src="/comando-paginas.js?v=7" defer></script>
+    <style>
+        /* A letra do site: a Liberation Mono, servida daqui mesmo (ficheiros
+           em /fonts, licença SIL Open Font). */
+        @font-face {
+            font-family: 'Liberation Mono';
+            src: url('/fonts/LiberationMono-Regular.ttf') format('truetype');
+            font-weight: 100 500;
+            font-style: normal;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'Liberation Mono';
+            src: url('/fonts/LiberationMono-Bold.ttf') format('truetype');
+            font-weight: 600 900;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        :root {
+            /* O véu das barras que pairam por cima da cena, o mesmo do
+               Retroceder e dos vídeos: escuro junto à borda do ecrã e a
+               desfazer-se para dentro, para as letras se lerem sobre
+               uma parede clara. */
+            --veu-forte: rgba(5, 5, 10, 0.8);
+            --veu-medio: rgba(5, 5, 10, 0.45);
+            --veu-nenhum: rgba(5, 5, 10, 0);
+            /* As folgas da barra de cima, as mesmas da barra do nome do
+               palco onde esta página é vista: o título fica à altura da
+               cruz de fechar, que vive lá fora. */
+            --folga-cima: 16px;
+            --folga-lado: 24px;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+        }
+        body {
+            background: #05050a;
+            overflow: hidden;
+            font-family: 'Liberation Mono', 'Courier New', monospace;
+            color: #ffffff;
+        }
+
+        /* ---- A cena ----
+           Enche a janela toda. Arrasta-se para olhar à volta; a roda, os
+           dois dedos e os botões andam pela rua. */
+        #cena {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+            cursor: grab;
+        }
+        #cena.a-arrastar {
+            cursor: grabbing;
+        }
+        #cena:focus {
+            outline: none;
+        }
+        #cena:focus-visible {
+            outline: 2px solid rgba(255, 255, 255, 0.95);
+            outline-offset: -4px;
+        }
+
+        /* ---- O título, no canto de cima à esquerda ----
+           Com um véu escuro por trás, que se desfaz para baixo, como a data
+           no Retroceder. */
+        .barra-do-titulo {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            box-sizing: border-box;
+            padding: var(--folga-cima) var(--folga-lado) 40px;
+            background: linear-gradient(to bottom, var(--veu-forte), var(--veu-medio) 55%, var(--veu-nenhum));
+            pointer-events: none;
+        }
+        /* No palco, a cruz de fechar lá de fora fica no canto da direita:
+           o título não lhe passa por baixo. */
+        body.inteira .barra-do-titulo {
+            padding-right: calc(var(--folga-lado) + 64px);
+        }
+        #titulo {
+            margin: 0;
+            min-height: 41px;
+            display: flex;
+            align-items: center;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        /* ---- A barra dos comandos ----
+           A do Retroceder, sem a linha do tempo: só os botões, por cima da
+           cena, com o mesmo véu virado ao contrário. Fica sempre à vista. */
+        .video-controls {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 16px;
+            padding: 40px 24px 16px;
+            background: linear-gradient(to top, var(--veu-forte), var(--veu-medio) 60%, var(--veu-nenhum));
+            pointer-events: none;
+        }
+        .video-controls > * {
+            pointer-events: auto;
+        }
+        .controls-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .player-btn {
+            background: transparent;
+            border: 2.5px solid rgba(255, 255, 255, 0.15);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 1;
+            transition: background 0.15s ease;
+            padding: 8px;
+            border-radius: 0;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        /* Com o rato em cima o botão não cresce: ganha o quadrado preto,
+           como nos vídeos e no cabeçalho do bairro. Só onde há rato. */
+        @media (hover: hover) {
+            .player-btn:hover {
+                background: #05050a;
+                color: #ffffff;
+            }
+        }
+        /* ---- O ecrã de espera ---- */
+        #loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: #05050a;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            transition: opacity 0.4s ease;
+        }
+        #loading-overlay.escondido {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .aviso {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 900px) {
+            :root {
+                --folga-cima: 12px;
+                --folga-lado: 16px;
+            }
+            #titulo {
+                min-height: 39px;
+                font-size: 0.95rem;
+            }
+            .video-controls {
+                padding: 32px 12px 14px;
+                gap: 10px;
+            }
+            .controls-right {
+                gap: 8px;
+            }
+            .player-btn svg {
+                width: 18px;
+                height: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="cena" tabindex="0" role="application" aria-label="Rua em 3D: arrasta para olhar à volta, e anda com as setas" data-i18n-aria="cena.vista"></canvas>
+
+    <div class="barra-do-titulo">
+        <h1 id="titulo"></h1>
+    </div>
+
+    <div class="video-controls" id="controlos">
+        <div class="controls-right">
+            <button class="player-btn" id="recuar-btn" title="Recuar" data-i18n-title="cena.recuar" data-i18n-aria="cena.recuar" aria-label="Recuar">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="5 9 12 16 19 9"></polyline></svg>
+            </button>
+            <button class="player-btn" id="avancar-btn" title="Avançar" data-i18n-title="cena.avancar" data-i18n-aria="cena.avancar" aria-label="Avançar">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="5 15 12 8 19 15"></polyline></svg>
+            </button>
+            <button class="player-btn" id="fullscreen-btn" title="Ecrã inteiro" data-i18n-title="foto.ecra" data-i18n-aria="foto.ecra" aria-label="Ecrã inteiro"></button>
+        </div>
+    </div>
+
+    <div id="loading-overlay">
+        <div id="espera"></div>
+        <div class="aviso" data-i18n="cena.carregar">A carregar a cena…</div>
+    </div>
+
+    <script type="module">
+        import { abrirCena, CENAS } from './cena.mjs?v=2';
+
+        // Quanto se anda com um toque no botão, em metros.
+        const PASSO = 1.2;
+        // Quanto se vira a cabeça por ponto arrastado, em radianos: no
+        // ecrã inteiro, de lado a lado, dá pouco mais de meia volta.
+        const VOLTA_POR_PONTO = 0.0032;
+        // Quanto a roda tem de rodar para andar um metro.
+        const RODA_POR_METRO = 130;
+        // Quanto dura um toque num botão: mais do que isto, é ficar com
+        // ele em baixo, e anda-se até o largar.
+        const TOQUE_MS = 220;
+
+        const parametros = new URLSearchParams(window.location.search);
+        const noPalco = parametros.get('inteira') === '1' && window.parent !== window;
+        if (parametros.get('inteira') === '1') document.body.classList.add('inteira');
+        const qual = CENAS[parametros.get('cena')] ? parametros.get('cena') : Object.keys(CENAS)[0];
+
+        const diz = (chave, alternativa) =>
+            (window.Idiomas && window.Idiomas.t(chave)) || alternativa;
+
+        const tela = document.getElementById('cena');
+        const overlay = document.getElementById('loading-overlay');
+        const botaoAvancar = document.getElementById('avancar-btn');
+        const botaoRecuar = document.getElementById('recuar-btn');
+        const botaoEcra = document.getElementById('fullscreen-btn');
+        // O nome da rua não se traduz.
+        document.getElementById('titulo').textContent = CENAS[qual].nome;
+
+        const ICONE_ECRA_INTEIRO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M8 3H3v5m18 0V3h-5m0 18h5v-5M3 16v5h5"></path></svg>';
+        const ICONE_SAIR_DO_ECRA = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 9h6V3 M21 9h-6V3 M21 15h-6v6 M3 15h6v6"></path></svg>';
+
+        if (window.QuadradoDeEspera) {
+            window.QuadradoDeEspera.fazer(document.getElementById('espera'));
+        }
+
+        // A rede de segurança da janela (ver rede-de-seguranca.js): se a
+        // cena demorar demais, diz-se que está a demorar e dá-se a tecla de
+        // tentar de novo.
+        const rede = window.RedeDeSeguranca ? window.RedeDeSeguranca.vigiar({
+            espera: 40,
+            pronto: () => overlay.classList.contains('escondido'),
+            caixa: () => overlay
+        }) : null;
+        const falhou = (chave, textoPt) => {
+            document.getElementById('espera').style.display = 'none';
+            overlay.querySelector('.aviso').style.display = 'none';
+            overlay.classList.remove('escondido');
+            if (rede) rede.avisar(chave, textoPt);
+            else overlay.textContent = diz(chave, textoPt);
+        };
+
+        // ---- Ecrã inteiro ----
+        //
+        // No palco, quem vai a ecrã inteiro é o palco todo, com a cruz de
+        // fechar. O pedido é feito daqui mesmo, no instante do clique: o
+        // navegador só deixa ir a ecrã inteiro enquanto dura o toque.
+        // Aberta sozinha, vai esta página.
+        const pintarBotaoDoEcra = (dentro) => {
+            botaoEcra.innerHTML = dentro ? ICONE_SAIR_DO_ECRA : ICONE_ECRA_INTEIRO;
+        };
+        botaoEcra.addEventListener('click', () => {
+            const palco = noPalco && window.frameElement && window.frameElement.closest('#modal-360');
+            const alvo = palco || document.documentElement;
+            const doc = alvo.ownerDocument;
+            const entrar = alvo.requestFullscreen || alvo.webkitRequestFullscreen;
+            const sair = doc.exitFullscreen || doc.webkitExitFullscreen;
+            try {
+                const pedido = (doc.fullscreenElement || doc.webkitFullscreenElement)
+                    ? sair.call(doc)
+                    : entrar.call(alvo);
+                if (pedido && pedido.catch) pedido.catch(() => {});
+            } catch (e) { /* navegador sem ecrã inteiro: fica a janela */ }
+        });
+        document.addEventListener('fullscreenchange', () => {
+            pintarBotaoDoEcra(!!document.fullscreenElement);
+        });
+        window.addEventListener('message', (e) => {
+            if (e.source !== window.parent || !e.data) return;
+            if (e.data.malhaViva === 'ecraInteiro360') pintarBotaoDoEcra(!!e.data.dentro);
+        });
+
+        /**
+         * Liga os dedos, o rato, as teclas e o comando à cena.
+         *
+         * @param {object} cena - A cena aberta (ver abrirCena).
+         */
+        const ligarComandos = (cena) => {
+            // ---- Olhar e andar com o dedo ou o rato ----
+            const dedos = new Map();
+            let entreDedos = 0;
+            const abertura = () => {
+                const [a, b] = [...dedos.values()];
+                return Math.hypot(a.x - b.x, a.y - b.y);
+            };
+            tela.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                tela.setPointerCapture(e.pointerId);
+                dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                if (dedos.size === 2) entreDedos = abertura();
+                tela.classList.add('a-arrastar');
+            });
+            tela.addEventListener('pointermove', (e) => {
+                const antes = dedos.get(e.pointerId);
+                if (!antes) return;
+                const dx = e.clientX - antes.x;
+                const dy = e.clientY - antes.y;
+                dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                if (dedos.size === 1) {
+                    // A rua vem atrás do dedo, como nas fotografias 360º.
+                    cena.cabeca.volta += dx * VOLTA_POR_PONTO;
+                    cena.cabeca.altura += dy * VOLTA_POR_PONTO;
+                    cena.acordar();
+                } else if (dedos.size === 2) {
+                    const agora = abertura();
+                    cena.andar((agora - entreDedos) * 0.015);
+                    entreDedos = agora;
+                }
+            });
+            const largarDedo = (e) => {
+                dedos.delete(e.pointerId);
+                if (dedos.size === 2) entreDedos = abertura();
+                if (!dedos.size) tela.classList.remove('a-arrastar');
+            };
+            tela.addEventListener('pointerup', largarDedo);
+            tela.addEventListener('pointercancel', largarDedo);
+            tela.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const porLinha = e.deltaMode === 1 ? 33 : (e.deltaMode === 2 ? 400 : 1);
+                const rodou = Math.max(-300, Math.min(300, e.deltaY * porLinha));
+                cena.andar(-rodou / RODA_POR_METRO);
+            }, { passive: false });
+
+            // ---- Os botões ----
+            //
+            // Um toque dá um passo; ficar com o dedo em baixo faz andar.
+            const ligarBotao = (botao, nome, sentido) => {
+                let desde = 0;
+                botao.addEventListener('pointerdown', (e) => {
+                    if (e.pointerType === 'mouse' && e.button !== 0) return;
+                    desde = performance.now();
+                    cena.segurar(nome, [sentido, 0, 0]);
+                });
+                ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) =>
+                    botao.addEventListener(ev, () => cena.largar(nome)));
+                botao.addEventListener('contextmenu', (e) => e.preventDefault());
+                botao.addEventListener('click', () => {
+                    if (!desde || performance.now() - desde < TOQUE_MS) cena.andar(sentido * PASSO);
+                    desde = 0;
+                });
+            };
+            ligarBotao(botaoAvancar, 'avancar', 1);
+            ligarBotao(botaoRecuar, 'recuar', -1);
+
+            // ---- O teclado ----
+            //
+            // O W, A, S e D andam, como no bairro; as setas de cima e de
+            // baixo andam, e as dos lados viram. O Escape é do palco, lá
+            // fora, e fecha. Apanham-se antes de comando-paginas.js, que
+            // nas rotas usa as mesmas letras para virar a cabeça.
+            const TECLAS = {
+                KeyW: [1, 0, 0], KeyS: [-1, 0, 0], KeyA: [0, -1, 0], KeyD: [0, 1, 0],
+                ArrowUp: [1, 0, 0], ArrowDown: [-1, 0, 0], ArrowLeft: [0, 0, -1], ArrowRight: [0, 0, 1]
+            };
+            window.addEventListener('keydown', (e) => {
+                if (e.altKey || e.ctrlKey || e.metaKey) return;
+                if (TECLAS[e.code]) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    cena.segurar(e.code, TECLAS[e.code]);
+                } else if (e.key === '+' || e.key === '=') {
+                    cena.andar(PASSO);
+                } else if (e.key === '-' || e.key === '_') {
+                    cena.andar(-PASSO);
+                } else if (e.key === 'f' || e.key === 'F') {
+                    botaoEcra.click();
+                }
+            }, true);
+            window.addEventListener('keyup', (e) => cena.largar(e.code), true);
+            window.addEventListener('blur', () => cena.largar());
+
+            // ---- O comando ----
+            //
+            // O manípulo vira a cabeça e os gatilhos andam. A peça que
+            // comando-paginas.js procura é a das fotografias 360º; aqui
+            // dá-se-lhe uma com os mesmos nomes.
+            const pescoco = document.createElement('div');
+            pescoco.setAttribute('look-controls', '');
+            pescoco.hidden = true;
+            const eixo = (nome, qualDeles) => ({
+                rotation: Object.defineProperty({}, qualDeles, {
+                    get: () => cena.cabeca[nome],
+                    set: (v) => { cena.cabeca[nome] = v; cena.acordar(); }
+                })
+            });
+            pescoco.components = { 'look-controls': { yawObject: eixo('volta', 'y'), pitchObject: eixo('altura', 'x') } };
+            document.body.appendChild(pescoco);
+            window.zoomDaPagina = (passos) => cena.andar(passos * 0.4);
+        };
+
+        // ---- Começar ----
+        pintarBotaoDoEcra(!!document.fullscreenElement);
+        if (window.Idiomas) window.Idiomas.aplicar(document);
+        abrirCena(tela, qual).then((cena) => {
+            // À mão no navegador, para se poder afinar e conferir.
+            window.cena = cena;
+            ligarComandos(cena);
+            overlay.classList.add('escondido');
+        }).catch((erro) => {
+            console.error(erro);
+            falhou('cena.erro', 'Não foi possível carregar a cena.');
+        });
+    </script>
+</body>
+</html>
