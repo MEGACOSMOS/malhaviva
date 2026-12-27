@@ -24,7 +24,7 @@ import * as pc from '/motor/playcanvas-2.21.4.min.mjs';
 
 /** As cenas que há. A pasta tem a versão no nome: os ficheiros de uma pasta nunca mudam (ver _headers). */
 export const CENAS = {
-    'rua-v': { nome: 'Rua V', pasta: '/cenas/rua-v-5/', partida: 4 }
+    'rua-v': { nome: 'Rua V', pasta: '/cenas/rua-v-8/', partida: 4 }
 };
 
 // São estes dois números que mandam no pormenor. Os outros saem deles.
@@ -37,8 +37,8 @@ const MULTIPLICADOR_LOD = 3;
 const ATE_A_MALHA = DISTANCIA_LOD * MULTIPLICADOR_LOD;
 /** Onde as manchas leves começam a dar lugar à malha. */
 const COMECA_A_PASSAGEM = ATE_A_MALHA / 2;
-/** Entre que distâncias a malha vai aparecendo por trás das manchas, ainda elas a tapam quase toda. */
-const ENTRA_A_MALHA = [COMECA_A_PASSAGEM, COMECA_A_PASSAGEM * 1.25];
+/** Entre que distâncias aparece a malha por trás das manchas, ainda elas a tapam quase toda. É um espaço curto: mais comprido, vê-se o grão nas beiras dos postes. */
+const ENTRA_A_MALHA = [COMECA_A_PASSAGEM * 1.25, COMECA_A_PASSAGEM * 1.25 + 0.2];
 /** Quanto deixa passar uma parede de manchas bem cheia (ver MANCHAS_VS). */
 const O_QUE_PASSA = 0.1;
 
@@ -106,10 +106,10 @@ void main(void) {
 }`;
 
 // A malha entra ponto a ponto, num grão fino, enquanto as manchas ainda a
-// tapam: assim nem as beiras dela, que passam um pouco para fora das
-// manchas, aparecem de repente. Ao perto só se desenha o chão (o que
-// está deitado, abaixo da cintura): as manchas dele são ralas nalguns
-// sítios, e o que passa por entre elas é o próprio chão.
+// tapam: assim a linha onde ela começa não fica marcada nas paredes. Ao
+// perto só se desenha o chão (o que está deitado, abaixo da cintura): as
+// manchas dele são ralas nalguns sítios, e o que passa por entre elas é o
+// próprio chão.
 const MALHA_FS = `
 precision highp float;
 varying vec2 vUv;
