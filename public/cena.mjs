@@ -9,6 +9,10 @@
  *     daí até `ATE_A_MALHA`;
  *  3. daí para lá, uma malha de polígonos com a fotografia da rua colada.
  *
+ * Entre os dois últimos não há um corte: de `COMECA_A_PASSAGEM` até
+ * `ATE_A_MALHA` as manchas vão-se desfazendo por cima da malha. A fotografia
+ * da malha foi tirada às próprias manchas, para as cores serem as mesmas.
+ *
  * Os dois primeiros vêm no mesmo ficheiro partido aos pedaços (SOG em
  * fluxo, `lod-meta.json`), e o motor vai buscar só os pedaços de que
  * precisa. A malha é um GLB, com a fotografia dela num ficheiro ao lado.
@@ -20,17 +24,19 @@ import * as pc from '/motor/playcanvas-2.21.4.min.mjs';
 
 /** As cenas que há. A pasta tem a versão no nome: os ficheiros de uma pasta nunca mudam (ver _headers). */
 export const CENAS = {
-    'rua-v': { nome: 'Rua V', pasta: '/cenas/rua-v-4/', partida: 4 }
+    'rua-v': { nome: 'Rua V', pasta: '/cenas/rua-v-5/', partida: 4 }
 };
 
 /** Até onde vão as manchas boas, em metros a contar dos olhos. */
 const ATE_AO_BOM = 4.5;
-/** Até onde vão as manchas leves. Para lá disto só há malha. */
-const ATE_A_MALHA = 8;
-/** Onde as manchas começam a apagar-se por cima da malha, para a passagem não se notar. */
-const COMECA_A_PASSAGEM = 7;
-/** A malha só se desenha daqui para lá: um pouco antes de as manchas começarem a apagar-se, para não haver buraco entre as duas. */
-const COMECA_A_MALHA = 6.8;
+/** Onde as manchas leves começam a dar lugar à malha. */
+const COMECA_A_PASSAGEM = 6;
+/** Onde acabam as manchas leves. Para lá disto só há malha. */
+const ATE_A_MALHA = 12;
+/** Entre que distâncias a malha vai aparecendo por trás das manchas, ainda elas a tapam toda. */
+const ENTRA_A_MALHA = [4.5, 6];
+/** Quanto deixa passar uma parede de manchas bem cheia (ver MANCHAS_VS). */
+const O_QUE_PASSA = 0.1;
 
 /** A altura dos olhos acima do chão, em metros. */
 const ALTURA_DOS_OLHOS = 1.6;
@@ -74,7 +80,7 @@ void main(void) {
     gl_FragColor = vec4(mix(ceu, uChaoAoLonge, smoothstep(0.02, -0.12, alto)), 1.0);
 }`;
 
-// A malha fica um pouco atrás de onde está, só para as contas de quem tapa
+// A malha fica sessenta centímetros atrás de onde está, só para as contas de quem tapa
 // quem: as manchas desenham-se sempre por cima dela, em vez de ficarem
 // metade à frente e metade atrás.
 const MALHA_VS = `
@@ -91,33 +97,47 @@ void main(void) {
     vUv = vertex_texCoord0;
     gl_Position = matrix_viewProjection * sitio;
     vec3 raio = sitio.xyz - uOlho;
-    float recuo = mix(0.6, 0.2, smoothstep(4.0, 8.0, length(raio)));
-    vec4 atras = matrix_viewProjection * vec4(sitio.xyz + normalize(raio) * recuo, 1.0);
+    vec4 atras = matrix_viewProjection * vec4(sitio.xyz + normalize(raio) * 0.6, 1.0);
     if (gl_Position.w > 0.1) gl_Position.z = atras.z / atras.w * gl_Position.w;
 }`;
 
-// Ao perto só se desenha o chão: as manchas dele são ralas nalguns sítios, e
-// assim o que passa por entre elas é o próprio chão.
+// A malha entra ponto a ponto, num grão fino, enquanto as manchas ainda a
+// tapam: assim nem as beiras dela, que passam um pouco para fora das
+// manchas, aparecem de repente. Ao perto só se desenha o chão (o que
+// está deitado, abaixo da cintura): as manchas dele são ralas nalguns
+// sítios, e o que passa por entre elas é o próprio chão.
 const MALHA_FS = `
 precision highp float;
 varying vec2 vUv;
 varying vec3 vSitio;
 uniform vec3 uOlho;
 uniform sampler2D uFotografia;
-uniform float uDesde;
+uniform vec2 uEntra;
 void main(void) {
-    if (distance(vSitio, uOlho) < uDesde && vSitio.y - uOlho.y > -1.4) discard;
+    float grao = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    vec3 virada = normalize(cross(dFdx(vSitio), dFdy(vSitio)));
+    bool chao = abs(virada.y) > 0.7 && vSitio.y - uOlho.y < -0.9;
+    if (!chao && smoothstep(uEntra.x, uEntra.y, distance(vSitio, uOlho)) <= grao) discard;
     gl_FragColor = vec4(texture2D(uFotografia, vUv).rgb, 1.0);
 }`;
 
-// As manchas apagam-se por cima da malha entre os dois limites.
+// As manchas desfazem-se por cima da malha entre os dois limites.
+//
+// Uma parede é feita de muitas manchas umas por cima das outras. Se cada uma
+// perdesse metade da força, a parede quase não mudava, e no fim sumia de uma
+// vez. Por isso a conta faz-se ao que a parede deixa passar: a meio do
+// caminho, vê-se metade de manchas e metade de malha.
 const MANCHAS_VS = `
 uniform vec4 uCenaOlho;
 uniform vec4 uCenaPassagem;
 void modifySplatCenter(inout vec3 center) {}
 void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {}
 void modifySplatColor(vec3 center, inout vec4 color) {
-    color.a *= 1.0 - smoothstep(uCenaPassagem.x, uCenaPassagem.y, distance(center, uCenaOlho.xyz));
+    float fica = 1.0 - smoothstep(uCenaPassagem.x, uCenaPassagem.y, distance(center, uCenaOlho.xyz));
+    if (fica >= 1.0) return;
+    float passa = uCenaPassagem.z;
+    float quanto = log(1.0 - fica * (1.0 - passa)) / log(passa);
+    color.a = 1.0 - pow(1.0 - min(color.a, 1.0 - passa), quanto);
 }`;
 
 /**
@@ -224,7 +244,7 @@ export async function abrirCena(tela, qual) {
     });
     materialDaMalha.cull = pc.CULLFACE_NONE;
     materialDaMalha.setParameter('uFotografia', fotografia.resource);
-    materialDaMalha.setParameter('uDesde', COMECA_A_MALHA);
+    materialDaMalha.setParameter('uEntra', ENTRA_A_MALHA);
     materialDaMalha.update();
     const entidadeDaMalha = malha.resource.instantiateRenderEntity();
     entidadeDaMalha.findComponents('render').forEach((r) => {
@@ -260,7 +280,7 @@ export async function abrirCena(tela, qual) {
     // ---- As manchas, ao perto ----
     const materialDasManchas = app.scene.gsplat.material;
     materialDasManchas.getShaderChunks(pc.SHADERLANGUAGE_GLSL).set('gsplatModifyVS', MANCHAS_VS);
-    materialDasManchas.setParameter('uCenaPassagem', [COMECA_A_PASSAGEM, ATE_A_MALHA, 0, 0]);
+    materialDasManchas.setParameter('uCenaPassagem', [COMECA_A_PASSAGEM, ATE_A_MALHA, O_QUE_PASSA, 0]);
     // O motor copia isto uma vez e fica com a mesma lista na mão: a cada
     // imagem muda-se o que está dentro dela, e nunca se lhe dá outra.
     const olhoDasManchas = new Float32Array(4);
