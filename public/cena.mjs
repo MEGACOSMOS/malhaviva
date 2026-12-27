@@ -4,14 +4,20 @@
  *
  * A cena tem três níveis de pormenor, do pé de quem anda para longe:
  *
- *  1. as manchas boas, até `DISTANCIA_LOD` metros;
+ *  1. as manchas boas;
  *  2. as manchas leves — menos de um quinto das boas, muito mais toscas —,
- *     daí até `ATE_A_MALHA`;
+ *     até `MULTIPLICADOR_LOD` vezes mais longe;
  *  3. daí para lá, uma malha de polígonos com a fotografia da rua colada.
  *
- * Entre os dois últimos não há um corte: de `COMECA_A_PASSAGEM` até
- * `ATE_A_MALHA` as manchas vão-se desfazendo por cima da malha. A fotografia
- * da malha foi tirada às próprias manchas, para as cores serem as mesmas.
+ * Entre os dois últimos não há um corte: na segunda metade do caminho até à
+ * malha as manchas vão-se desfazendo por cima dela. A fotografia da malha foi
+ * tirada às próprias manchas, para as cores serem as mesmas.
+ *
+ * Até onde vão as manchas boas não é fixo: começa em `DISTANCIA_LOD` metros e
+ * afina-se pela fluidez, com o mesmo afinador do bairro (ver
+ * distancia-pela-fluidez.mjs). Um aparelho folgado acaba com a rua toda no
+ * pormenor bom; um que engasgue recua até `DISTANCIA_MINIMA`. O resto — as
+ * manchas leves e a malha — vai atrás, na mesma proporção.
  *
  * Os dois primeiros vêm no mesmo ficheiro partido aos pedaços (SOG em
  * fluxo, `lod-meta.json`), e o motor vai buscar só os pedaços de que
@@ -21,24 +27,36 @@
  * sensores da câmara.
  */
 import * as pc from '/motor/playcanvas-2.21.4.min.mjs';
+import { criarAfinadorDaDistancia } from './distancia-pela-fluidez.mjs?v=1';
 
 /** As cenas que há. A pasta tem a versão no nome: os ficheiros de uma pasta nunca mudam (ver _headers). */
 export const CENAS = {
     'rua-v': { nome: 'Rua V', pasta: '/cenas/rua-v-8/', partida: 4 }
 };
 
-// São estes dois números que mandam no pormenor. Os outros saem deles.
-/** Até onde vão as manchas boas, em metros a contar dos olhos. */
+// São estes números que mandam no pormenor. Os outros saem deles.
+/** Até onde vão as manchas boas ao abrir, em metros a contar dos olhos. Daí em diante afina-se pela fluidez. */
 const DISTANCIA_LOD = 6;
+/** O mínimo a que elas recuam num aparelho que engasgue: dois terços, como no modo Alto do bairro. */
+const DISTANCIA_MINIMA = 4;
+/** Mais do que isto não acrescenta nada: de uma ponta à outra da rua são 54 metros. */
+const DISTANCIA_MAXIMA = 60;
 /** Quantas vezes mais longe do que as boas vão as manchas leves. */
 const MULTIPLICADOR_LOD = 3;
+/** Com que pressa se passa de uma distância para outra (por segundo): desliza, para não se ver a rua a saltar. */
+const PRESSA_DA_DISTANCIA = 3;
 
-/** Onde acabam as manchas leves. Para lá disto só há malha. */
-const ATE_A_MALHA = DISTANCIA_LOD * MULTIPLICADOR_LOD;
-/** Onde as manchas leves começam a dar lugar à malha. */
-const COMECA_A_PASSAGEM = ATE_A_MALHA / 2;
-/** Entre que distâncias aparece a malha por trás das manchas, ainda elas a tapam quase toda. É um espaço curto: mais comprido, vê-se o grão nas beiras dos postes. */
-const ENTRA_A_MALHA = [COMECA_A_PASSAGEM * 1.25, COMECA_A_PASSAGEM * 1.25 + 0.2];
+/**
+ * Onde as manchas leves dão lugar à malha.
+ *
+ * @param {number} distancia - Até onde vão as manchas boas, em metros.
+ * @returns {{comeca: number, acaba: number, entra: number[]}} Onde as manchas começam a desfazer-se, onde acabam, e entre que distâncias aparece a malha por trás delas, ainda elas a tapam quase toda. Este último é um espaço curto: mais comprido, vê-se o grão nas beiras dos postes.
+ */
+const passagemParaAMalha = (distancia) => {
+    const acaba = distancia * MULTIPLICADOR_LOD;
+    const comeca = acaba / 2;
+    return { comeca, acaba, entra: [comeca * 1.25, comeca * 1.25 + 0.2] };
+};
 /** Quanto deixa passar uma parede de manchas bem cheia (ver MANCHAS_VS). */
 const O_QUE_PASSA = 0.1;
 
@@ -163,6 +181,26 @@ function carregar(app, tipo, endereco) {
 }
 
 /**
+ * Quantas manchas há agora em jogo. É por aqui que o afinador sabe se alargar
+ * a distância ainda acrescenta alguma coisa.
+ *
+ * @param {pc.Application} app - A aplicação 3D.
+ * @returns {number} As manchas, ou 0 se o motor não o disser.
+ */
+function manchasEmJogo(app) {
+    try {
+        for (const daCamara of app.renderer.gsplatDirector.camerasMap.values()) {
+            for (const daCamada of daCamara.layersMap.values()) {
+                const mundo = daCamada.gsplatManager && daCamada.gsplatManager.world;
+                const agora = mundo && mundo._octreeInstances && mundo._octreeInstances.size && mundo.getState(mundo.currentVersion);
+                if (agora) return agora.totalActiveSplats;
+            }
+        }
+    } catch (e) { /* o motor guarda-o de outra maneira */ }
+    return 0;
+}
+
+/**
  * O caminho por onde se anda: a linha do meio da rua, com a altura do chão
  * em cada ponto.
  */
@@ -248,7 +286,6 @@ export async function abrirCena(tela, qual) {
     });
     materialDaMalha.cull = pc.CULLFACE_NONE;
     materialDaMalha.setParameter('uFotografia', fotografia.resource);
-    materialDaMalha.setParameter('uEntra', ENTRA_A_MALHA);
     materialDaMalha.update();
     const entidadeDaMalha = malha.resource.instantiateRenderEntity();
     entidadeDaMalha.findComponents('render').forEach((r) => {
@@ -284,10 +321,11 @@ export async function abrirCena(tela, qual) {
     // ---- As manchas, ao perto ----
     const materialDasManchas = app.scene.gsplat.material;
     materialDasManchas.getShaderChunks(pc.SHADERLANGUAGE_GLSL).set('gsplatModifyVS', MANCHAS_VS);
-    materialDasManchas.setParameter('uCenaPassagem', [COMECA_A_PASSAGEM, ATE_A_MALHA, O_QUE_PASSA, 0]);
-    // O motor copia isto uma vez e fica com a mesma lista na mão: a cada
-    // imagem muda-se o que está dentro dela, e nunca se lhe dá outra.
+    // O motor copia isto uma vez e fica com as mesmas listas na mão: a cada
+    // imagem muda-se o que está dentro delas, e nunca se lhe dão outras.
+    const passagemDasManchas = new Float32Array(4);
     const olhoDasManchas = new Float32Array(4);
+    materialDasManchas.setParameter('uCenaPassagem', passagemDasManchas);
     materialDasManchas.setParameter('uCenaOlho', olhoDasManchas);
     materialDasManchas.update();
     const entidadeDasManchas = new pc.Entity('manchas');
@@ -310,6 +348,38 @@ export async function abrirCena(tela, qual) {
     const seguras = new Map();
     let acordadoAte = Infinity;
     const acordar = () => { acordadoAte = Math.max(acordadoAte, performance.now() + 700); app.autoRender = true; };
+
+    // ---- Até onde vai o pormenor ----
+    //
+    // O afinador diz a distância a pôr; a que está posta vai atrás dela.
+    let distancia = 0;
+    let aChegar = 0;
+    let afinador = null;
+    const porDistancia = (nova) => {
+        distancia = nova;
+        const { comeca, acaba, entra } = passagemParaAMalha(nova);
+        passagemDasManchas.set([comeca, acaba, O_QUE_PASSA]);
+        materialDaMalha.setParameter('uEntra', entra);
+    };
+    porDistancia(DISTANCIA_LOD);
+    const ligarAfinador = () => {
+        afinador = criarAfinadorDaDistancia({
+            minimo: DISTANCIA_MINIMA,
+            partida: DISTANCIA_LOD,
+            // Parado não se desenha, e o tempo das imagens não quer dizer nada.
+            parado: () => document.hidden || !app.autoRender,
+            ocupado: () => aChegar > 0 || distancia !== afinador.distancia,
+            custo: () => manchasEmJogo(app),
+            aplicar: (nova) => {
+                // Deixá-la crescer para lá da rua não dava mais pormenor, e
+                // depois demorava a voltar quando o aparelho engasgasse.
+                if (nova > DISTANCIA_MAXIMA) afinador.por(DISTANCIA_MINIMA, DISTANCIA_MAXIMA);
+                acordar();
+            }
+        });
+        // Acabou de abrir: as primeiras imagens ainda são de arrumar a casa.
+        afinador.por(DISTANCIA_MINIMA, DISTANCIA_LOD);
+    };
 
     /**
      * Dá um passo a partir de onde se vai, para o lado para onde se olha.
@@ -360,11 +430,23 @@ export async function abrirCena(tela, qual) {
         camara.setPosition(sitio.x, sitio.y, sitio.z);
         camara.setEulerAngles(cabeca.altura * 180 / Math.PI, cabeca.volta * 180 / Math.PI, 0);
         camara.camera.fov = abertura;
+        if (afinador) {
+            afinador.quadro(performance.now());
+            const resto = afinador.distancia - distancia;
+            if (resto) {
+                porDistancia(Math.abs(resto) < 0.05 ? afinador.distancia
+                    : distancia + resto * (1 - Math.exp(-dt * PRESSA_DA_DISTANCIA)));
+                acordar();
+            }
+        }
         // O motor corrige as distâncias pela abertura da vista (a de
         // quarenta e cinco graus é a de referência); desfaz-se a conta, para as
         // manchas boas irem sempre até aos mesmos metros.
-        const ateAoBom = DISTANCIA_LOD * Math.min(cimaT, cimaT * largura) / Math.tan(Math.PI / 8);
-        if (Math.abs(entidadeDasManchas.gsplat.lodBaseDistance - ateAoBom) > 0.01) {
+        // A deslizar, muda-se aos degraus pequenos: cada mudança obriga o
+        // motor a voltar a escolher os pedaços todos.
+        const ateAoBom = distancia * Math.min(cimaT, cimaT * largura) / Math.tan(Math.PI / 8);
+        const degrau = afinador && afinador.distancia !== distancia ? ateAoBom * 0.04 : 0.01;
+        if (Math.abs(entidadeDasManchas.gsplat.lodBaseDistance - ateAoBom) > degrau) {
             entidadeDasManchas.gsplat.lodBaseDistance = ateAoBom;
         }
         olhoDasManchas.set([sitio.x, sitio.y, sitio.z]);
@@ -380,8 +462,9 @@ export async function abrirCena(tela, qual) {
     // que a vista precisa. Enquanto faltarem, não pára de desenhar.
     let aberta;
     const primeira = new Promise((pronto) => { aberta = pronto; });
-    app.systems.gsplat.on('frame:ready', (_camara, _camada, pronta, aChegar) => {
-        if (pronta && aChegar === 0) {
+    app.systems.gsplat.on('frame:ready', (_camara, _camada, pronta, faltam) => {
+        aChegar = pronta ? faltam : Math.max(1, faltam);
+        if (aChegar === 0) {
             if (acordadoAte === Infinity) { acordadoAte = 0; acordar(); }
             aberta();
         } else {
@@ -390,6 +473,7 @@ export async function abrirCena(tela, qual) {
     });
     app.start();
     await primeira;
+    ligarAfinador();
 
-    return { app, cabeca, andar, segurar, largar, acordar, caminho, estado: () => ({ ...sitio, ...cabeca }), camara };
+    return { app, cabeca, andar, segurar, largar, acordar, caminho, estado: () => ({ ...sitio, ...cabeca, distancia }), camara, afinador };
 }
