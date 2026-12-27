@@ -4,7 +4,7 @@
  *
  * A cena tem três níveis de pormenor, do pé de quem anda para longe:
  *
- *  1. as manchas boas, até `ATE_AO_BOM` metros;
+ *  1. as manchas boas, até `DISTANCIA_LOD` metros;
  *  2. as manchas leves — menos de um quinto das boas, muito mais toscas —,
  *     daí até `ATE_A_MALHA`;
  *  3. daí para lá, uma malha de polígonos com a fotografia da rua colada.
@@ -27,14 +27,18 @@ export const CENAS = {
     'rua-v': { nome: 'Rua V', pasta: '/cenas/rua-v-5/', partida: 4 }
 };
 
+// São estes dois números que mandam no pormenor. Os outros saem deles.
 /** Até onde vão as manchas boas, em metros a contar dos olhos. */
-const ATE_AO_BOM = 4.5;
-/** Onde as manchas leves começam a dar lugar à malha. */
-const COMECA_A_PASSAGEM = 6;
+const DISTANCIA_LOD = 10;
+/** Quantas vezes mais longe do que as boas vão as manchas leves. */
+const MULTIPLICADOR_LOD = 3;
+
 /** Onde acabam as manchas leves. Para lá disto só há malha. */
-const ATE_A_MALHA = 12;
-/** Entre que distâncias a malha vai aparecendo por trás das manchas, ainda elas a tapam toda. */
-const ENTRA_A_MALHA = [4.5, 6];
+const ATE_A_MALHA = DISTANCIA_LOD * MULTIPLICADOR_LOD;
+/** Onde as manchas leves começam a dar lugar à malha. */
+const COMECA_A_PASSAGEM = ATE_A_MALHA / 2;
+/** Entre que distâncias a malha vai aparecendo por trás das manchas, ainda elas a tapam quase toda. */
+const ENTRA_A_MALHA = [COMECA_A_PASSAGEM, COMECA_A_PASSAGEM * 1.25];
 /** Quanto deixa passar uma parede de manchas bem cheia (ver MANCHAS_VS). */
 const O_QUE_PASSA = 0.1;
 
@@ -80,9 +84,9 @@ void main(void) {
     gl_FragColor = vec4(mix(ceu, uChaoAoLonge, smoothstep(0.02, -0.12, alto)), 1.0);
 }`;
 
-// A malha fica sessenta centímetros atrás de onde está, só para as contas de quem tapa
-// quem: as manchas desenham-se sempre por cima dela, em vez de ficarem
-// metade à frente e metade atrás.
+// A malha fica um metro e vinte atrás de onde está, só para as contas de
+// quem tapa quem: as manchas desenham-se sempre por cima dela, em vez de
+// ficarem metade à frente e metade atrás.
 const MALHA_VS = `
 attribute vec3 vertex_position;
 attribute vec2 vertex_texCoord0;
@@ -97,7 +101,7 @@ void main(void) {
     vUv = vertex_texCoord0;
     gl_Position = matrix_viewProjection * sitio;
     vec3 raio = sitio.xyz - uOlho;
-    vec4 atras = matrix_viewProjection * vec4(sitio.xyz + normalize(raio) * 0.6, 1.0);
+    vec4 atras = matrix_viewProjection * vec4(sitio.xyz + normalize(raio) * 1.2, 1.0);
     if (gl_Position.w > 0.1) gl_Position.z = atras.z / atras.w * gl_Position.w;
 }`;
 
@@ -359,7 +363,7 @@ export async function abrirCena(tela, qual) {
         // O motor corrige as distâncias pela abertura da vista (a de
         // quarenta e cinco graus é a de referência); desfaz-se a conta, para as
         // manchas boas irem sempre até aos mesmos metros.
-        const ateAoBom = ATE_AO_BOM * Math.min(cimaT, cimaT * largura) / Math.tan(Math.PI / 8);
+        const ateAoBom = DISTANCIA_LOD * Math.min(cimaT, cimaT * largura) / Math.tan(Math.PI / 8);
         if (Math.abs(entidadeDasManchas.gsplat.lodBaseDistance - ateAoBom) > 0.01) {
             entidadeDasManchas.gsplat.lodBaseDistance = ateAoBom;
         }
