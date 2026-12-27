@@ -8,7 +8,7 @@
     <script src="/icone.js?v=1" defer></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title data-i18n-titulo="cena.separador">Cena</title>
-    <script src="/idiomas.js?v=74"></script>
+    <script src="/idiomas.js?v=75"></script>
     <script src="/contar.js?v=1"></script>
     <script src="/quadrado-de-espera.js?v=4"></script>
     <!-- O aviso de "está a demorar" e a tecla de tentar de novo, os
@@ -206,7 +206,7 @@
     </style>
 </head>
 <body>
-    <canvas id="cena" tabindex="0" role="application" aria-label="Rua em 3D: arrasta para olhar à volta, e anda com as setas" data-i18n-aria="cena.vista"></canvas>
+    <canvas id="cena" tabindex="0" role="application" aria-label="Rua em 3D: arrasta para olhar à volta, e anda com as setas, mais depressa com o Shift. Um clique num sítio leva-te até lá" data-i18n-aria="cena.vista"></canvas>
 
     <div class="barra-do-titulo">
         <h1 id="titulo"></h1>
@@ -230,7 +230,7 @@
     </div>
 
     <script type="module">
-        import { abrirCena, CENAS } from './cena.mjs?v=13';
+        import { abrirCena, CENAS } from './cena.mjs?v=14';
 
         // Quanto se anda com um toque no botão, em metros.
         const PASSO = 1.2;
@@ -242,6 +242,11 @@
         // Quanto dura um toque num botão: mais do que isto, é ficar com
         // ele em baixo, e anda-se até o largar.
         const TOQUE_MS = 220;
+        // Quanto o rato ou o dedo podem mexer, em pontos, e quanto podem
+        // demorar, para ainda ser um clique e não um arrasto: como no bairro.
+        const CLIQUE_MEXIDA_RATO = 6;
+        const CLIQUE_MEXIDA_DEDO = 12;
+        const CLIQUE_MS = 450;
 
         const parametros = new URLSearchParams(window.location.search);
         const noPalco = parametros.get('inteira') === '1' && window.parent !== window;
@@ -321,6 +326,8 @@
             // ---- Olhar e andar com o dedo ou o rato ----
             const dedos = new Map();
             let entreDedos = 0;
+            // O que pode vir a ser um clique: um dedo só, do princípio ao fim.
+            let clique = null;
             const abertura = () => {
                 const [a, b] = [...dedos.values()];
                 return Math.hypot(a.x - b.x, a.y - b.y);
@@ -330,9 +337,14 @@
                 tela.setPointerCapture(e.pointerId);
                 dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
                 if (dedos.size === 2) entreDedos = abertura();
+                clique = dedos.size === 1 && !e.ctrlKey && !e.altKey && !e.metaKey
+                    ? { x: e.clientX, y: e.clientY, quando: performance.now() } : null;
+                cena.apontar(null);
                 tela.classList.add('a-arrastar');
             });
             tela.addEventListener('pointermove', (e) => {
+                // Só o rato aponta: um dedo não passa por cima sem tocar.
+                if (e.pointerType === 'mouse' && !e.buttons) cena.apontar(e.offsetX, e.offsetY);
                 const antes = dedos.get(e.pointerId);
                 if (!antes) return;
                 const dx = e.clientX - antes.x;
@@ -354,7 +366,17 @@
                 if (dedos.size === 2) entreDedos = abertura();
                 if (!dedos.size) tela.classList.remove('a-arrastar');
             };
-            tela.addEventListener('pointerup', largarDedo);
+            tela.addEventListener('pointerup', (e) => {
+                const foi = dedos.has(e.pointerId) ? clique : null;
+                largarDedo(e);
+                clique = null;
+                // Um clique leva até lá; o que mexeu foi para olhar à volta.
+                const limite = e.pointerType === 'mouse' ? CLIQUE_MEXIDA_RATO : CLIQUE_MEXIDA_DEDO;
+                if (foi && Math.hypot(e.clientX - foi.x, e.clientY - foi.y) <= limite &&
+                    performance.now() - foi.quando <= CLIQUE_MS) cena.irAte(e.offsetX, e.offsetY);
+                if (e.pointerType === 'mouse') cena.apontar(e.offsetX, e.offsetY);
+            });
+            tela.addEventListener('pointerleave', () => cena.apontar(null));
             tela.addEventListener('pointercancel', largarDedo);
             tela.addEventListener('wheel', (e) => {
                 e.preventDefault();
@@ -389,12 +411,14 @@
             // O W, A, S e D andam, como no bairro; as setas de cima e de
             // baixo andam, e as dos lados viram. O Escape é do palco, lá
             // fora, e fecha. Apanham-se antes de comando-paginas.js, que
-            // nas rotas usa as mesmas letras para virar a cabeça.
+            // nas rotas usa as mesmas letras para virar a cabeça. Com o
+            // Shift em baixo anda-se mais depressa.
             const TECLAS = {
                 KeyW: [1, 0, 0], KeyS: [-1, 0, 0], KeyA: [0, -1, 0], KeyD: [0, 1, 0],
                 ArrowUp: [1, 0, 0], ArrowDown: [-1, 0, 0], ArrowLeft: [0, 0, -1], ArrowRight: [0, 0, 1]
             };
             window.addEventListener('keydown', (e) => {
+                cena.depressa(e.shiftKey);
                 if (e.altKey || e.ctrlKey || e.metaKey) return;
                 if (TECLAS[e.code]) {
                     e.preventDefault();
@@ -408,8 +432,8 @@
                     botaoEcra.click();
                 }
             }, true);
-            window.addEventListener('keyup', (e) => cena.largar(e.code), true);
-            window.addEventListener('blur', () => cena.largar());
+            window.addEventListener('keyup', (e) => { cena.depressa(e.shiftKey); cena.largar(e.code); }, true);
+            window.addEventListener('blur', () => { cena.depressa(false); cena.largar(); });
 
             // ---- O comando ----
             //

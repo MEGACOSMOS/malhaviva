@@ -123,7 +123,7 @@
             'cena.erro': 'Não foi possível carregar a cena.',
             'cena.avancar': 'Avançar',
             'cena.recuar': 'Recuar',
-            'cena.vista': 'Rua em 3D: arrasta para olhar à volta, e anda com as setas',
+            'cena.vista': 'Rua em 3D: arrasta para olhar à volta, e anda com as setas, mais depressa com o Shift. Um clique num sítio leva-te até lá',
 
             'carga.modelo': 'A carregar modelo 3D…',
             'carga.restaurar': 'A restaurar ambiente 3D…',
@@ -595,7 +595,7 @@
             'cena.erro': 'The scene could not be loaded.',
             'cena.avancar': 'Move forward',
             'cena.recuar': 'Move back',
-            'cena.vista': 'Street in 3D: drag to look around, and walk with the arrow keys',
+            'cena.vista': 'Street in 3D: drag to look around, and walk with the arrow keys, faster with Shift. Click a spot to walk there',
 
             'carga.modelo': 'Loading 3D model…',
             'carga.restaurar': 'Restoring 3D environment…',
@@ -1056,7 +1056,7 @@
             'cena.erro': 'No se ha podido cargar la escena.',
             'cena.avancar': 'Avanzar',
             'cena.recuar': 'Retroceder',
-            'cena.vista': 'Calle en 3D: arrastra para mirar alrededor, y camina con las flechas',
+            'cena.vista': 'Calle en 3D: arrastra para mirar alrededor, y camina con las flechas, más rápido con Shift. Un clic en un sitio te lleva hasta allí',
 
             'carga.modelo': 'Cargando modelo 3D…',
             'carga.restaurar': 'Restaurando entorno 3D…',
@@ -1517,7 +1517,7 @@
             'cena.erro': 'Ka da pa karga sena.',
             'cena.avancar': 'Anda pa frenti',
             'cena.recuar': 'Anda pa tras',
-            'cena.vista': 'Rua na 3D: rasta pa odja na volta, i anda ku setas',
+            'cena.vista': 'Rua na 3D: rasta pa odja na volta, i anda ku setas, más rápidu ku Shift. Klika na un lugar pa bu bai te la',
 
             'carga.modelo': 'Sta ta karrega modelu 3D…',
             'carga.restaurar': 'Sta ta restaura anbienti 3D…',

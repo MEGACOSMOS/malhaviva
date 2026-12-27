@@ -28,6 +28,7 @@
  */
 import * as pc from '/motor/playcanvas-2.21.4.min.mjs';
 import { criarAfinadorDaDistancia } from './distancia-pela-fluidez.mjs?v=1';
+import { prepararMalha, prepararMira, Piramide } from './clicar-para-ir.mjs?v=1';
 
 /** As cenas que há. A pasta tem a versão no nome: os ficheiros de uma pasta nunca mudam (ver _headers). */
 export const CENAS = {
@@ -68,6 +69,14 @@ const LARGURA_DO_CAMINHO = 0.9;
 const PONTAS_DO_CAMINHO = 2;
 /** A passo, em metros por segundo. */
 const PASSO_POR_SEGUNDO = 1.9;
+/** Quantas vezes mais depressa se anda com o Shift: o dobro, como no bairro. */
+const VEZES_MAIS_DEPRESSA = 2;
+/** Clicar no chão leva até lá. Tudo o que estiver mais alto do que isto acima dele, em metros, é uma parede ou uma porta: pára-se antes. */
+const AINDA_E_CHAO = 0.35;
+/** Quanto fica por andar até uma parede ou uma porta: esta parte do caminho, como no bairro. */
+const FICA_POR_ANDAR = 0.3;
+/** E ela fica dentro desta parte do ecrã, a contar do meio para o lado. */
+const FICA_A_VISTA = 0.8;
 /** Quanto se vira com as setas, em radianos por segundo. */
 const VOLTA_POR_SEGUNDO = 1.5;
 /** Quanto se pode olhar para cima e para baixo, em radianos. */
@@ -208,6 +217,26 @@ class Caminho {
     /** @param {number[][]} pontos - Cada ponto: x, altura do chão, z. */
     constructor(pontos) {
         this.pontos = pontos;
+        /** A quantos metros do princípio fica cada ponto. */
+        this.metros = [0];
+        for (let i = 1; i < pontos.length; i++) {
+            this.metros.push(this.metros[i - 1] + Math.hypot(pontos[i][0] - pontos[i - 1][0], pontos[i][2] - pontos[i - 1][2]));
+        }
+    }
+
+    /**
+     * O sítio da linha do meio que fica a tantos metros do princípio.
+     *
+     * @param {number} metros - Quantos metros, pela rua.
+     * @returns {{x: number, z: number}} O sítio.
+     */
+    aos(metros) {
+        let i = 1;
+        while (i < this.pontos.length - 1 && this.metros[i] < metros) i++;
+        const a = this.pontos[i - 1];
+        const b = this.pontos[i];
+        const t = Math.min(1, Math.max(0, (metros - this.metros[i - 1]) / (this.metros[i] - this.metros[i - 1] || 1)));
+        return { x: a[0] + (b[0] - a[0]) * t, z: a[2] + (b[2] - a[2]) * t };
     }
 
     /**
@@ -215,10 +244,10 @@ class Caminho {
      *
      * @param {number} x - O ponto, em x.
      * @param {number} z - O ponto, em z.
-     * @returns {{x: number, z: number, chao: number, longe: number}} O sítio, a altura do chão lá, e a que distância fica.
+     * @returns {{x: number, z: number, chao: number, longe: number, metros: number}} O sítio, a altura do chão lá, a que distância fica, e quantos metros são até lá desde o princípio da rua.
      */
     maisPerto(x, z) {
-        let melhor = { x, z, chao: 0, longe: Infinity };
+        let melhor = { x, z, chao: 0, longe: Infinity, metros: 0 };
         for (let i = 1; i < this.pontos.length; i++) {
             const a = this.pontos[i - 1];
             const b = this.pontos[i];
@@ -228,7 +257,15 @@ class Caminho {
             const px = a[0] + dx * t;
             const pz = a[2] + dz * t;
             const longe = Math.hypot(x - px, z - pz);
-            if (longe < melhor.longe) melhor = { x: px, z: pz, chao: a[1] + (b[1] - a[1]) * t, longe };
+            if (longe < melhor.longe) {
+                melhor = {
+                    x: px,
+                    z: pz,
+                    chao: a[1] + (b[1] - a[1]) * t,
+                    longe,
+                    metros: this.metros[i - 1] + (this.metros[i] - this.metros[i - 1]) * t
+                };
+            }
         }
         return melhor;
     }
@@ -253,7 +290,7 @@ class Caminho {
  *
  * @param {HTMLCanvasElement} tela - Onde desenhar.
  * @param {string} qual - A cena, pelo nome em `CENAS`.
- * @returns {Promise<object>} A cena, já com a primeira vista desenhada: `cabeca` (para onde se olha), `andar`, `segurar`, `largar` e `estado`.
+ * @returns {Promise<object>} A cena, já com a primeira vista desenhada: `cabeca` (para onde se olha), `andar`, `segurar`, `largar`, `depressa`, `apontar`, `irAte` e `estado`.
  */
 export async function abrirCena(tela, qual) {
     const dados = CENAS[qual];
@@ -349,6 +386,14 @@ export async function abrirCena(tela, qual) {
     let acordadoAte = Infinity;
     const acordar = () => { acordadoAte = Math.max(acordadoAte, performance.now() + 700); app.autoRender = true; };
 
+    // ---- Clicar para ir ----
+    const mira = prepararMira(camara.camera, prepararMalha(entidadeDaMalha));
+    const piramide = new Piramide(app, camara.camera);
+    let rato = null;
+    let apontado = null;
+    let viagem = null;
+    let aCorrer = false;
+
     // ---- Até onde vai o pormenor ----
     //
     // O afinador diz a distância a pôr; a que está posta vai atrás dela.
@@ -388,6 +433,8 @@ export async function abrirCena(tela, qual) {
      * @param {number} [lado] - Metros para a direita.
      */
     const andar = (frente, lado = 0) => {
+        // Quem anda por si já não quer ser levado.
+        viagem = null;
         const s = Math.sin(cabeca.volta);
         const c = Math.cos(cabeca.volta);
         const novo = caminho.dentro(destino.x - s * frente + c * lado, destino.z - c * frente - s * lado);
@@ -399,6 +446,74 @@ export async function abrirCena(tela, qual) {
     /** Uma tecla ou um botão que fica em baixo: [frente, lado, volta]. */
     const segurar = (nome, quanto) => { seguras.set(nome, quanto); acordar(); };
     const largar = (nome) => { if (nome === undefined) seguras.clear(); else seguras.delete(nome); };
+
+    /** Com o Shift em baixo anda-se mais depressa, seja com as teclas, com os botões ou a caminho de um sítio. */
+    const depressa = (sim) => { aCorrer = sim; };
+
+    /**
+     * Onde está o rato, para a pirâmide mostrar aonde levaria um clique.
+     *
+     * @param {number|null} x - Na tela, da esquerda. Nada, se o rato saiu ou está a arrastar.
+     * @param {number} [y] - Na tela, de cima.
+     */
+    const apontar = (x, y) => {
+        rato = x === null ? null : { x, y, novo: true };
+        acordar();
+    };
+
+    /**
+     * Vai a pé até ao que está num ponto do ecrã, sem se virar, como no
+     * bairro. No chão, vai mesmo até lá; se for uma parede ou uma porta,
+     * pára antes, com ela ainda à vista. Anda-se sempre à mesma velocidade,
+     * perto ou longe, e sem sair do caminho.
+     *
+     * @param {number} x - Na tela, da esquerda.
+     * @param {number} y - Na tela, de cima.
+     */
+    const irAte = (x, y) => {
+        const visto = mira(x, y, true);
+        if (!visto) return;
+        const { sitio: la } = visto;
+        const naRua = caminho.maisPerto(la.x, la.z);
+        const frenteX = -Math.sin(cabeca.volta);
+        const frenteZ = -Math.cos(cabeca.volta);
+        const aFrente = Math.max(0, (la.x - destino.x) * frenteX + (la.z - destino.z) * frenteZ);
+        let fica = 0;
+        if (la.y - naRua.chao > AINDA_E_CHAO) {
+            const paraOLado = Math.max(0, naRua.longe - LARGURA_DO_CAMINHO);
+            const cimaT = Math.tan(camara.camera.fov * Math.PI / 360);
+            const meiaLargura = cimaT * tela.clientWidth / Math.max(1, tela.clientHeight);
+            fica = Math.min(aFrente, Math.max(aFrente * FICA_POR_ANDAR, paraOLado / (meiaLargura * FICA_A_VISTA)));
+        }
+        const ate = caminho.dentro(la.x - frenteX * fica, la.z - frenteZ * fica);
+        const linhaDaqui = caminho.maisPerto(destino.x, destino.z);
+        const linhaDeLa = caminho.maisPerto(ate.x, ate.z);
+        // Vai-se pela linha do meio da rua, para acompanhar as curvas; o que
+        // se está desviado dela passa, pelo caminho, ao desvio de lá.
+        viagem = {
+            visto,
+            metros: linhaDaqui.metros,
+            x: destino.x - linhaDaqui.x,
+            z: destino.z - linhaDaqui.z,
+            ate: { metros: linhaDeLa.metros, x: ate.x - linhaDeLa.x, z: ate.z - linhaDeLa.z }
+        };
+        acordar();
+    };
+
+    /** Mais um bocado da viagem. @param {number} passo - Quantos metros. */
+    const seguirViagem = (passo) => {
+        const { ate } = viagem;
+        const falta = Math.hypot(ate.metros - viagem.metros, ate.x - viagem.x, ate.z - viagem.z);
+        const parte = falta > passo ? passo / falta : 1;
+        viagem.metros += (ate.metros - viagem.metros) * parte;
+        viagem.x += (ate.x - viagem.x) * parte;
+        viagem.z += (ate.z - viagem.z) * parte;
+        const linha = caminho.aos(viagem.metros);
+        destino.x = linha.x + viagem.x;
+        destino.z = linha.z + viagem.z;
+        if (parte === 1) viagem = null;
+        acordar();
+    };
 
     let voltaAnterior = NaN;
     let alturaAnterior = NaN;
@@ -412,7 +527,9 @@ export async function abrirCena(tela, qual) {
             cabeca.volta -= v * VOLTA_POR_SEGUNDO * dt;
         });
         const tamanho = Math.hypot(frente, lado);
-        if (tamanho > 0) andar(frente / Math.max(1, tamanho) * PASSO_POR_SEGUNDO * dt, lado / Math.max(1, tamanho) * PASSO_POR_SEGUNDO * dt);
+        const passo = PASSO_POR_SEGUNDO * (aCorrer ? VEZES_MAIS_DEPRESSA : 1) * dt;
+        if (tamanho > 0) andar(frente / Math.max(1, tamanho) * passo, lado / Math.max(1, tamanho) * passo);
+        else if (viagem) seguirViagem(passo);
         cabeca.altura = Math.min(LIMITE_VERTICAL, Math.max(-LIMITE_VERTICAL, cabeca.altura));
 
         const quanto = 1 - Math.exp(-dt * 9);
@@ -449,6 +566,15 @@ export async function abrirCena(tela, qual) {
         if (Math.abs(entidadeDasManchas.gsplat.lodBaseDistance - ateAoBom) > degrau) {
             entidadeDasManchas.gsplat.lodBaseDistance = ateAoBom;
         }
+        // A pirâmide: a caminho, fica no sítio para onde se vai; senão, segue
+        // o rato. Só se faz a conta quando ele ou a vista mexeram.
+        if (viagem || !rato) {
+            apontado = null;
+        } else if (rato.novo || app.autoRender) {
+            rato.novo = false;
+            apontado = mira(rato.x, rato.y, true);
+        }
+        if (piramide.mostrar(dt, viagem ? viagem.visto : apontado, tela.clientHeight)) acordar();
         olhoDasManchas.set([sitio.x, sitio.y, sitio.z]);
         materialDaMalha.setParameter('uOlho', [sitio.x, sitio.y, sitio.z]);
         materialDoFundo.setParameter('uOlhar', [cimaT * largura, cimaT, Math.sin(cabeca.altura), Math.cos(cabeca.altura)]);
@@ -475,5 +601,5 @@ export async function abrirCena(tela, qual) {
     await primeira;
     ligarAfinador();
 
-    return { app, cabeca, andar, segurar, largar, acordar, caminho, estado: () => ({ ...sitio, ...cabeca, distancia }), camara, afinador };
+    return { app, cabeca, andar, segurar, largar, depressa, apontar, irAte, acordar, caminho, estado: () => ({ ...sitio, ...cabeca, distancia }), camara, afinador };
 }
