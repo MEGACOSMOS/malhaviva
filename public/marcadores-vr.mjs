@@ -32,6 +32,7 @@ const TELA_ALTURA = 256;
 
 const VERDE = '#10b981';
 const VERMELHO = '#ff0000';
+const AZUL = '#2563eb';
 const CINZENTO = '#8a8f98';
 const FUNDO = '#05050a';
 
@@ -54,7 +55,7 @@ function desenharPlaca(ann, nome, visto) {
     const lado = 120;
     const qx = (TELA_LARGURA - lado) / 2;
     const qy = 8;
-    c.fillStyle = visto ? CINZENTO : (ann.is360 ? (ann.isImage ? FUNDO : VERMELHO) : VERDE);
+    c.fillStyle = visto ? CINZENTO : (ann.cena ? AZUL : ann.is360 ? (ann.isImage ? FUNDO : VERMELHO) : VERDE);
     c.fillRect(qx, qy, lado, lado);
     if (ann.isImage) {
         c.strokeStyle = 'rgba(255,255,255,0.3)';

@@ -443,12 +443,15 @@ AnnotationController.prototype.initialize = function() {
         .marker-dot, .marker-label {
             transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
-        /* A cor de cada marcador vive aqui: verde nos testemunhos
-           e nas cenas, vermelho nas rotas, a cor do fundo do site nas três
+        /* A cor de cada marcador vive aqui: verde nos testemunhos,
+           azul nas cenas, vermelho nas rotas, a cor do fundo do site nas três
            paragens do céu (a fotografia do alto, o timelapse e o mapa dos
            bairros). */
         .annotation-marker {
             --cor-da-anotacao: #10b981;
+        }
+        .annotation-marker[data-tipo="cena"] {
+            --cor-da-anotacao: #2563eb;
         }
         .annotation-marker[data-tipo="360"] {
             --cor-da-anotacao: #ff0000;

@@ -2,18 +2,16 @@
  * As cenas: um bocado do bairro em manchas (gaussian splat), à altura dos
  * olhos, para percorrer a pé.
  *
- * Vê-se só o que está perto. A cena tem três níveis de pormenor, do pé de
- * quem anda para longe:
+ * A cena tem três níveis de pormenor, do pé de quem anda para longe:
  *
  *  1. as manchas boas, até `ATE_AO_BOM` metros;
- *  2. as manchas leves — cerca de um quarto das boas, muito mais toscas —,
- *     daí até `ATE_ONDE_SE_VE`, onde já começam a ficar desfocadas;
- *  3. daí para lá, uma malha de polígonos, sempre desfocada: dá as cores e
- *     o volume da rua, mas não deixa perceber nada.
+ *  2. as manchas leves — menos de um quinto das boas, muito mais toscas —,
+ *     daí até `ATE_A_MALHA`;
+ *  3. daí para lá, uma malha de polígonos com a fotografia da rua colada.
  *
  * Os dois primeiros vêm no mesmo ficheiro partido aos pedaços (SOG em
  * fluxo, `lod-meta.json`), e o motor vai buscar só os pedaços de que
- * precisa. A malha é um GLB com a cor em cada ponto.
+ * precisa. A malha é um GLB, com a fotografia dela num ficheiro ao lado.
  *
  * As medidas são metros a sério: a reconstrução foi feita com a escala dos
  * sensores da câmara.
@@ -22,25 +20,17 @@ import * as pc from '/motor/playcanvas-2.21.4.min.mjs';
 
 /** As cenas que há. A pasta tem a versão no nome: os ficheiros de uma pasta nunca mudam (ver _headers). */
 export const CENAS = {
-    'rua-v': { nome: 'Rua V', pasta: '/cenas/rua-v-2/', partida: 4 }
+    'rua-v': { nome: 'Rua V', pasta: '/cenas/rua-v-4/', partida: 4 }
 };
 
-/** Até onde se vê, em metros a contar dos olhos. Para lá disto não há mancha nenhuma. */
-const ATE_ONDE_SE_VE = 8;
-/** Até onde vão as manchas boas. */
+/** Até onde vão as manchas boas, em metros a contar dos olhos. */
 const ATE_AO_BOM = 4.5;
-/** Onde o desfoque começa a crescer. */
-const COMECA_O_DESFOQUE = 4.5;
-/** Onde as manchas começam a apagar-se, para darem lugar à malha. */
-const COMECA_A_APAGAR = 6.6;
-/** O tamanho do desfoque das manchas em `ATE_ONDE_SE_VE`, em metros. */
-const DESFOQUE_DAS_MANCHAS = 0.1;
-/** A malha só se desenha daqui para lá: um pouco antes de as manchas acabarem, para não haver buraco entre as duas. */
-const COMECA_A_MALHA = 6.4;
-/** O tamanho do desfoque da malha, em partes da altura do ecrã. */
-const DESFOQUE_DA_MALHA = 0.045;
-/** A altura da imagem onde se desenha a malha, em pontos: pequena, por ser para desfocar. */
-const ALTURA_DA_MALHA = 180;
+/** Até onde vão as manchas leves. Para lá disto só há malha. */
+const ATE_A_MALHA = 8;
+/** Onde as manchas começam a apagar-se por cima da malha, para a passagem não se notar. */
+const COMECA_A_PASSAGEM = 7;
+/** A malha só se desenha daqui para lá: um pouco antes de as manchas começarem a apagar-se, para não haver buraco entre as duas. */
+const COMECA_A_MALHA = 6.8;
 
 /** A altura dos olhos acima do chão, em metros. */
 const ALTURA_DOS_OLHOS = 1.6;
@@ -59,7 +49,7 @@ const LIMITE_VERTICAL = 1.2;
 // junto ao horizonte.
 const CEU_EM_BAIXO = [0.78, 0.85, 0.94];
 const CEU_EM_CIMA = [0.45, 0.62, 0.89];
-const CHAO_AO_LONGE = [0.70, 0.64, 0.57];
+const CHAO_AO_LONGE = [0.58, 0.52, 0.46];
 
 const FUNDO_VS = `
 attribute vec3 vertex_position;
@@ -69,84 +59,65 @@ void main(void) {
     gl_Position = vec4(vertex_position.xy, 0.0, 1.0);
 }`;
 
-// O fundo: o céu e, por cima dele, a malha desfocada. A imagem da malha é
-// pequena e traz as reduções dela já feitas; cada ponto junta vinte e
-// quatro amostras de uma redução, em espiral, e o resultado é liso.
+// O fundo: o céu e, abaixo do horizonte, a cor do chão ao longe.
 const FUNDO_FS = `
 precision highp float;
 varying vec2 vPonto;
-uniform sampler2D uMalha;
 uniform vec4 uOlhar;
 uniform vec3 uCeuEmBaixo;
 uniform vec3 uCeuEmCima;
 uniform vec3 uChaoAoLonge;
-uniform vec2 uDesfoque;
 void main(void) {
     vec3 raio = vec3(vPonto * uOlhar.xy, -1.0);
     float alto = (raio.y * uOlhar.w + uOlhar.z) / length(raio);
     vec3 ceu = mix(uCeuEmBaixo, uCeuEmCima, smoothstep(0.0, 0.75, alto));
-    ceu = mix(ceu, uChaoAoLonge, smoothstep(0.02, -0.22, alto));
-    vec2 uv = vPonto * 0.5 + 0.5;
-    vec4 soma = vec4(0.0);
-    float pesos = 0.0;
-    for (int i = 0; i < 24; i++) {
-        float r = sqrt((float(i) + 0.5) / 24.0);
-        float a = float(i) * 2.39996323;
-        float peso = exp(-2.0 * r * r);
-        soma += textureLod(uMalha, uv + vec2(cos(a), sin(a)) * r * uDesfoque * 2.0, 2.5) * peso;
-        pesos += peso;
-    }
-    soma /= pesos;
-    gl_FragColor = vec4(ceu * (1.0 - soma.a) + soma.rgb, 1.0);
+    gl_FragColor = vec4(mix(ceu, uChaoAoLonge, smoothstep(0.02, -0.12, alto)), 1.0);
 }`;
 
+// A malha fica um pouco atrás de onde está, só para as contas de quem tapa
+// quem: as manchas desenham-se sempre por cima dela, em vez de ficarem
+// metade à frente e metade atrás.
 const MALHA_VS = `
 attribute vec3 vertex_position;
-attribute vec4 vertex_color;
+attribute vec2 vertex_texCoord0;
 uniform mat4 matrix_model;
 uniform mat4 matrix_viewProjection;
-varying vec3 vCor;
+uniform vec3 uOlho;
+varying vec2 vUv;
 varying vec3 vSitio;
 void main(void) {
     vec4 sitio = matrix_model * vec4(vertex_position, 1.0);
     vSitio = sitio.xyz;
-    vCor = vertex_color.rgb;
+    vUv = vertex_texCoord0;
     gl_Position = matrix_viewProjection * sitio;
+    vec3 raio = sitio.xyz - uOlho;
+    float recuo = mix(0.6, 0.2, smoothstep(4.0, 8.0, length(raio)));
+    vec4 atras = matrix_viewProjection * vec4(sitio.xyz + normalize(raio) * recuo, 1.0);
+    if (gl_Position.w > 0.1) gl_Position.z = atras.z / atras.w * gl_Position.w;
 }`;
 
+// Ao perto só se desenha o chão: as manchas dele são ralas nalguns sítios, e
+// assim o que passa por entre elas é o próprio chão.
 const MALHA_FS = `
 precision highp float;
-varying vec3 vCor;
+varying vec2 vUv;
 varying vec3 vSitio;
 uniform vec3 uOlho;
-uniform vec3 uCeuEmBaixo;
+uniform sampler2D uFotografia;
 uniform float uDesde;
 void main(void) {
-    float longe = distance(vSitio, uOlho);
-    if (longe < uDesde) discard;
-    gl_FragColor = vec4(mix(vCor, uCeuEmBaixo, 0.65 * smoothstep(9.0, 30.0, longe)), 1.0);
+    if (distance(vSitio, uOlho) < uDesde && vSitio.y - uOlho.y > -1.4) discard;
+    gl_FragColor = vec4(texture2D(uFotografia, vUv).rgb, 1.0);
 }`;
 
-// Cada mancha cresce com o desfoque que lhe cabe e perde força na mesma
-// conta, como a luz de um ponto fora de foco; perto do limite apaga-se.
+// As manchas apagam-se por cima da malha entre os dois limites.
 const MANCHAS_VS = `
 uniform vec4 uCenaOlho;
-uniform vec4 uCenaFoco;
-float cenaForca = 1.0;
+uniform vec4 uCenaPassagem;
 void modifySplatCenter(inout vec3 center) {}
-void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {
-    float t = smoothstep(uCenaFoco.x, uCenaFoco.z, distance(modifiedCenter, uCenaOlho.xyz));
-    if (t <= 0.0) return;
-    float raio = uCenaFoco.w * t * t;
-    vec3 maior = sqrt(scale * scale + raio * raio);
-    float antes = scale.x * scale.y * scale.z / max(min(scale.x, min(scale.y, scale.z)), 1e-6);
-    float depois = maior.x * maior.y * maior.z / min(maior.x, min(maior.y, maior.z));
-    cenaForca = pow(clamp(antes / max(depois, 1e-9), 0.0, 1.0), 0.7);
-    scale = maior;
-}
+void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {}
 void modifySplatColor(vec3 center, inout vec4 color) {
-    float longe = distance(center, uCenaOlho.xyz);
-    color.a *= cenaForca * (1.0 - smoothstep(uCenaFoco.y, uCenaFoco.z, longe));
+    color.a *= 1.0 - smoothstep(uCenaPassagem.x, uCenaPassagem.y, distance(center, uCenaOlho.xyz));
 }`;
 
 /**
@@ -234,60 +205,34 @@ export async function abrirCena(tela, qual) {
     app.setCanvasResolution(pc.RESOLUTION_AUTO);
     window.addEventListener('resize', () => { app.resizeCanvas(); acordar(); });
 
-    const [manchas, malha, caminho] = await Promise.all([
+    const [manchas, malha, fotografia, caminho] = await Promise.all([
         carregar(app, 'gsplat', dados.pasta + 'lod-meta.json'),
         carregar(app, 'container', dados.pasta + 'longe.glb'),
+        carregar(app, 'texture', dados.pasta + 'longe.webp'),
         fetch(dados.pasta + 'percurso.json')
             .then((r) => { if (!r.ok) throw new Error('percurso ' + r.status); return r.json(); })
             .then((j) => new Caminho(j.percurso.slice(PONTAS_DO_CAMINHO, -PONTAS_DO_CAMINHO)))
     ]);
 
     // ---- A malha, ao longe ----
-    //
-    // Desenha-se à parte, numa imagem pequena, e é essa imagem que o fundo
-    // desfoca.
-    const camadaLonge = new pc.Layer({ name: 'Longe' });
-    app.scene.layers.push(camadaLonge);
+    fotografia.resource.anisotropy = 4;
     const materialDaMalha = new pc.ShaderMaterial({
         uniqueName: 'CenaMalha',
         vertexGLSL: MALHA_VS,
         fragmentGLSL: MALHA_FS,
-        attributes: { vertex_position: pc.SEMANTIC_POSITION, vertex_color: pc.SEMANTIC_COLOR }
+        attributes: { vertex_position: pc.SEMANTIC_POSITION, vertex_texCoord0: pc.SEMANTIC_TEXCOORD0 }
     });
     materialDaMalha.cull = pc.CULLFACE_NONE;
-    materialDaMalha.setParameter('uCeuEmBaixo', CEU_EM_BAIXO);
+    materialDaMalha.setParameter('uFotografia', fotografia.resource);
     materialDaMalha.setParameter('uDesde', COMECA_A_MALHA);
     materialDaMalha.update();
     const entidadeDaMalha = malha.resource.instantiateRenderEntity();
     entidadeDaMalha.findComponents('render').forEach((r) => {
-        r.layers = [camadaLonge.id];
         r.meshInstances.forEach((m) => { m.material = materialDaMalha; });
     });
     app.root.addChild(entidadeDaMalha);
 
-    const imagemDaMalha = new pc.Texture(app.graphicsDevice, {
-        name: 'CenaLonge',
-        width: ALTURA_DA_MALHA * 2,
-        height: ALTURA_DA_MALHA,
-        format: pc.PIXELFORMAT_RGBA8,
-        mipmaps: true,
-        minFilter: pc.FILTER_LINEAR_MIPMAP_LINEAR,
-        magFilter: pc.FILTER_LINEAR,
-        addressU: pc.ADDRESS_CLAMP_TO_EDGE,
-        addressV: pc.ADDRESS_CLAMP_TO_EDGE
-    });
-    const alvoDaMalha = new pc.RenderTarget({ colorBuffer: imagemDaMalha, depth: true });
-    const camaraDaMalha = new pc.Entity('camara-da-malha');
-    camaraDaMalha.addComponent('camera', {
-        layers: [camadaLonge.id],
-        priority: -1,
-        clearColor: new pc.Color(0, 0, 0, 0),
-        nearClip: 1,
-        farClip: 80,
-        renderTarget: alvoDaMalha
-    });
-
-    // ---- O fundo: o céu e a malha desfocada ----
+    // ---- O fundo ----
     const materialDoFundo = new pc.ShaderMaterial({
         uniqueName: 'CenaFundo',
         vertexGLSL: FUNDO_VS,
@@ -297,7 +242,6 @@ export async function abrirCena(tela, qual) {
     materialDoFundo.cull = pc.CULLFACE_NONE;
     materialDoFundo.depthTest = false;
     materialDoFundo.depthWrite = false;
-    materialDoFundo.setParameter('uMalha', imagemDaMalha);
     materialDoFundo.setParameter('uCeuEmBaixo', CEU_EM_BAIXO);
     materialDoFundo.setParameter('uCeuEmCima', CEU_EM_CIMA);
     materialDoFundo.setParameter('uChaoAoLonge', CHAO_AO_LONGE);
@@ -307,6 +251,8 @@ export async function abrirCena(tela, qual) {
     folha.update();
     const pecaDoFundo = new pc.MeshInstance(folha, materialDoFundo);
     pecaDoFundo.cull = false;
+    // Antes de tudo o resto.
+    pecaDoFundo.drawBucket = 255;
     const fundo = new pc.Entity('fundo');
     fundo.addComponent('render', { meshInstances: [pecaDoFundo] });
     app.root.addChild(fundo);
@@ -314,7 +260,7 @@ export async function abrirCena(tela, qual) {
     // ---- As manchas, ao perto ----
     const materialDasManchas = app.scene.gsplat.material;
     materialDasManchas.getShaderChunks(pc.SHADERLANGUAGE_GLSL).set('gsplatModifyVS', MANCHAS_VS);
-    materialDasManchas.setParameter('uCenaFoco', [COMECA_O_DESFOQUE, COMECA_A_APAGAR, ATE_ONDE_SE_VE, DESFOQUE_DAS_MANCHAS]);
+    materialDasManchas.setParameter('uCenaPassagem', [COMECA_A_PASSAGEM, ATE_A_MALHA, 0, 0]);
     // O motor copia isto uma vez e fica com a mesma lista na mão: a cada
     // imagem muda-se o que está dentro dela, e nunca se lhe dá outra.
     const olhoDasManchas = new Float32Array(4);
@@ -328,9 +274,8 @@ export async function abrirCena(tela, qual) {
     app.root.addChild(entidadeDasManchas);
 
     const camara = new pc.Entity('camara');
-    camara.addComponent('camera', { nearClip: 0.08, farClip: 60, clearColor: new pc.Color(0.02, 0.02, 0.04, 1) });
+    camara.addComponent('camera', { nearClip: 0.08, farClip: 120, clearColor: new pc.Color(0.02, 0.02, 0.04, 1) });
     app.root.addChild(camara);
-    app.root.addChild(camaraDaMalha);
 
     // ---- Quem anda ----
     const partida = caminho.pontos[dados.partida];
@@ -388,16 +333,9 @@ export async function abrirCena(tela, qual) {
         const largura = tela.clientWidth / Math.max(1, tela.clientHeight);
         const abertura = largura < 1 ? 78 : 64;
         const cimaT = Math.tan(abertura * Math.PI / 360);
-        // A imagem da malha tem o feitio do ecrã, para o desfoque ser igual
-        // para todos os lados: num telemóvel ao alto, uma imagem deitada
-        // deixava riscas.
-        const larguraDaMalha = Math.max(32, Math.round(ALTURA_DA_MALHA * largura / 4) * 4);
-        if (alvoDaMalha.width !== larguraDaMalha) alvoDaMalha.resize(larguraDaMalha, ALTURA_DA_MALHA);
-        [camara, camaraDaMalha].forEach((c) => {
-            c.setPosition(sitio.x, sitio.y, sitio.z);
-            c.setEulerAngles(cabeca.altura * 180 / Math.PI, cabeca.volta * 180 / Math.PI, 0);
-            c.camera.fov = abertura;
-        });
+        camara.setPosition(sitio.x, sitio.y, sitio.z);
+        camara.setEulerAngles(cabeca.altura * 180 / Math.PI, cabeca.volta * 180 / Math.PI, 0);
+        camara.camera.fov = abertura;
         // O motor corrige as distâncias pela abertura da vista (a de
         // quarenta e cinco graus é a de referência); desfaz-se a conta, para as
         // manchas boas irem sempre até aos mesmos metros.
@@ -405,12 +343,9 @@ export async function abrirCena(tela, qual) {
         if (Math.abs(entidadeDasManchas.gsplat.lodBaseDistance - ateAoBom) > 0.01) {
             entidadeDasManchas.gsplat.lodBaseDistance = ateAoBom;
         }
-        camaraDaMalha.camera.aspectRatioMode = pc.ASPECT_MANUAL;
-        camaraDaMalha.camera.aspectRatio = largura;
         olhoDasManchas.set([sitio.x, sitio.y, sitio.z]);
         materialDaMalha.setParameter('uOlho', [sitio.x, sitio.y, sitio.z]);
         materialDoFundo.setParameter('uOlhar', [cimaT * largura, cimaT, Math.sin(cabeca.altura), Math.cos(cabeca.altura)]);
-        materialDoFundo.setParameter('uDesfoque', [DESFOQUE_DA_MALHA / largura, DESFOQUE_DA_MALHA]);
         // Parado, não se desenha: a imagem já lá está, e o aparelho descansa.
         if (performance.now() > acordadoAte) app.autoRender = false;
     });
