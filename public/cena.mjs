@@ -29,7 +29,7 @@ export const CENAS = {
 
 // São estes dois números que mandam no pormenor. Os outros saem deles.
 /** Até onde vão as manchas boas, em metros a contar dos olhos. */
-const DISTANCIA_LOD = 10;
+const DISTANCIA_LOD = 6;
 /** Quantas vezes mais longe do que as boas vão as manchas leves. */
 const MULTIPLICADOR_LOD = 3;
 
