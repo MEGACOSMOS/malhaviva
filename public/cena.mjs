@@ -13,8 +13,8 @@
  * `ATE_A_MALHA` as manchas vão-se desfazendo por cima da malha. A fotografia
  * da malha foi tirada às próprias manchas, para as cores serem as mesmas.
  *
- * Por cima de tudo há o desfoque de uma lente focada ao perto: nítido até
- * `NITIDO_ATE`, e daí para longe cada vez mais desfocado, até ao céu.
+ * Por cima de tudo há o desfoque de uma lente focada ao perto: começa em
+ * `COMECA_O_DESFOQUE` e cresce por igual a cada metro, até `DESFOQUE_TODO`.
  *
  * Os dois primeiros vêm no mesmo ficheiro partido aos pedaços (SOG em
  * fluxo, `lod-meta.json`), e o motor vai buscar só os pedaços de que
@@ -45,11 +45,13 @@ const ENTRA_A_MALHA = [COMECA_A_PASSAGEM * 1.25, COMECA_A_PASSAGEM * 1.25 + 0.2]
 /** Quanto deixa passar uma parede de manchas bem cheia (ver MANCHAS_VS). */
 const O_QUE_PASSA = 0.1;
 
-// E estes dois mandam no desfoque da lente.
-/** Até onde está tudo nítido, em metros a contar dos olhos. Ao dobro disto já se chegou a metade do desfoque; ao triplo, a dois terços. */
-const NITIDO_ATE = 6;
-/** O raio do desfoque no infinito, em partes da altura do ecrã. */
-const FORCA_DO_DESFOQUE = 0.016;
+// E estes três mandam no desfoque da lente.
+/** Onde começa o desfoque, em metros a contar dos olhos. Até aqui está tudo nítido. */
+const COMECA_O_DESFOQUE = 2;
+/** Onde o desfoque chega ao máximo. Entre um e outro, cada metro acrescenta o mesmo. */
+const DESFOQUE_TODO = 30;
+/** O raio do desfoque no máximo, em partes da altura do ecrã. */
+const FORCA_DO_DESFOQUE = 0.03;
 
 /** A altura dos olhos acima do chão, em metros. */
 const ALTURA_DOS_OLHOS = 1.6;
@@ -71,11 +73,12 @@ const CEU_EM_CIMA = [0.45, 0.62, 0.89];
 const CHAO_AO_LONGE = [0.58, 0.52, 0.46];
 
 // Cada coisa que se desenha deixa duas marcas: a cor e, à parte, quanto está
-// fora de foco — zero até onde se vê nítido, um no infinito. A conta é a de
-// uma lente: cresce depressa a seguir ao sítio do foco e depois devagar.
+// fora de foco, de zero a um. Numa lente a sério o desfoque cresce depressa a
+// seguir ao foco e depois quase pára; aqui cresce sempre ao mesmo passo, para
+// se dar por ele ao longo da rua toda.
 const LENTE = `
-float foraDeFoco(float longe, float nitidoAte) {
-    return 1.0 - nitidoAte / max(longe, nitidoAte);
+float foraDeFoco(float longe, vec2 lente) {
+    return clamp((longe - lente.x) / (lente.y - lente.x), 0.0, 1.0);
 }`;
 
 // Uma folha que tapa o ecrã todo: serve ao fundo e às contas do desfoque.
@@ -136,7 +139,7 @@ varying vec3 vSitio;
 uniform vec3 uOlho;
 uniform sampler2D uFotografia;
 uniform vec2 uEntra;
-uniform float uNitidoAte;
+uniform vec2 uLente;
 ${LENTE}
 void main(void) {
     float grao = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -144,7 +147,7 @@ void main(void) {
     bool chao = abs(virada.y) > 0.7 && vSitio.y - uOlho.y < -0.9;
     if (!chao && smoothstep(uEntra.x, uEntra.y, distance(vSitio, uOlho)) <= grao) discard;
     pcFragColor0 = vec4(texture2D(uFotografia, vUv).rgb, 1.0);
-    pcFragColor1 = vec4(foraDeFoco(distance(vSitio, uOlho), uNitidoAte), 0.0, 0.0, 1.0);
+    pcFragColor1 = vec4(foraDeFoco(distance(vSitio, uOlho), uLente), 0.0, 0.0, 1.0);
 }`;
 
 // As manchas desfazem-se por cima da malha entre os dois limites.
@@ -156,13 +159,14 @@ void main(void) {
 const MANCHAS_VS = `
 uniform vec4 uCenaOlho;
 uniform vec4 uCenaPassagem;
+uniform vec2 uCenaLente;
 varying mediump float vForaDeFoco;
 ${LENTE}
 void modifySplatCenter(inout vec3 center) {}
 void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {}
 void modifySplatColor(vec3 center, inout vec4 color) {
     float longe = distance(center, uCenaOlho.xyz);
-    vForaDeFoco = foraDeFoco(longe, uCenaPassagem.w);
+    vForaDeFoco = foraDeFoco(longe, uCenaLente);
     float fica = 1.0 - smoothstep(uCenaPassagem.x, uCenaPassagem.y, longe);
     if (fica >= 1.0) return;
     float passa = uCenaPassagem.z;
@@ -180,7 +184,7 @@ void modifySplatColor(vec2 gaussianUV, inout vec4 color) {
     pcFragColor1 = vec4(vForaDeFoco * conta, 0.0, 0.0, conta);
 }`;
 
-// O desfoque faz-se em três passos. Primeiro, a imagem reduzida a metade,
+// O desfoque faz-se em quatro passos. Primeiro, a imagem reduzida a metade,
 // com o fora de foco guardado no lugar da transparência. O que está nítido
 // fica de fora, que não se vai desfocar. Dos quatro pontos que passam a um,
 // vale a distância do que está mais à frente: é o que segura os cabos.
@@ -221,7 +225,7 @@ varying vec2 vPonto;
 uniform sampler2D uImagem;
 uniform vec2 uPonto;
 uniform float uRaio;
-const int AMOSTRAS = 44;
+const int AMOSTRAS = 56;
 void main(void) {
     vec2 uv = vPonto * 0.5 + 0.5;
     vec4 meio = texture2DLod(uImagem, uv, 0.0);
@@ -245,6 +249,32 @@ void main(void) {
     vec3 cor = atras.rgb / atras.a;
     if (frente.a > 0.0) cor = mix(cor, frente.rgb / frente.a, min(frente.a / float(AMOSTRAS), 1.0));
     gl_FragColor = vec4(sqrt(cor), meio.a);
+}`;
+
+// Num desfoque grande as amostras ficam longe umas das outras, e um poste
+// aparecia desdobrado em riscas. Um disco mais pequeno preenche o que ficou
+// entre elas, só com o que está à mesma distância ou para trás.
+const ALISA_FS = `
+precision highp float;
+varying vec2 vPonto;
+uniform sampler2D uImagem;
+uniform vec2 uPonto;
+uniform float uRaio;
+const int AMOSTRAS = 18;
+void main(void) {
+    vec2 uv = vPonto * 0.5 + 0.5;
+    vec4 meio = texture2DLod(uImagem, uv, 0.0);
+    float raio = meio.a * uRaio * 0.3;
+    vec4 soma = vec4(meio.rgb, 1.0);
+    vec2 lado = vec2(1.0, 0.0);
+    const mat2 volta = mat2(-0.73736888, 0.67549030, -0.67549030, -0.73736888);
+    for (int i = 0; i < AMOSTRAS; i++) {
+        lado = volta * lado;
+        float r = sqrt((float(i) + 0.5) / float(AMOSTRAS)) * raio;
+        vec4 ali = texture2DLod(uImagem, uv + lado * r * uPonto, 0.0);
+        soma += vec4(ali.rgb, 1.0) * smoothstep(r - 0.8, r + 0.4, ali.a * uRaio);
+    }
+    gl_FragColor = vec4(soma.rgb / soma.a, meio.a);
 }`;
 
 // Por fim, junta-se: o nítido onde está em foco, o desfocado onde não está.
@@ -383,7 +413,7 @@ export async function abrirCena(tela, qual) {
     materialDaMalha.cull = pc.CULLFACE_NONE;
     materialDaMalha.setParameter('uFotografia', fotografia.resource);
     materialDaMalha.setParameter('uEntra', ENTRA_A_MALHA);
-    materialDaMalha.setParameter('uNitidoAte', NITIDO_ATE);
+    materialDaMalha.setParameter('uLente', [COMECA_O_DESFOQUE, DESFOQUE_TODO]);
     materialDaMalha.update();
     const entidadeDaMalha = malha.resource.instantiateRenderEntity();
     entidadeDaMalha.findComponents('render').forEach((r) => {
@@ -434,7 +464,8 @@ export async function abrirCena(tela, qual) {
     const materialDasManchas = app.scene.gsplat.material;
     materialDasManchas.getShaderChunks(pc.SHADERLANGUAGE_GLSL).set('gsplatModifyVS', MANCHAS_VS);
     materialDasManchas.getShaderChunks(pc.SHADERLANGUAGE_GLSL).set('gsplatModifyPS', MANCHAS_FS);
-    materialDasManchas.setParameter('uCenaPassagem', [COMECA_A_PASSAGEM, ATE_A_MALHA, O_QUE_PASSA, NITIDO_ATE]);
+    materialDasManchas.setParameter('uCenaPassagem', [COMECA_A_PASSAGEM, ATE_A_MALHA, O_QUE_PASSA, 0]);
+    materialDasManchas.setParameter('uCenaLente', [COMECA_O_DESFOQUE, DESFOQUE_TODO]);
     // O motor copia isto uma vez e fica com a mesma lista na mão: a cada
     // imagem muda-se o que está dentro dela, e nunca se lhe dá outra.
     const olhoDasManchas = new Float32Array(4);
@@ -454,7 +485,7 @@ export async function abrirCena(tela, qual) {
     // ---- A lente ----
     //
     // A câmara não desenha no ecrã: desenha em duas imagens, a cor e o fora
-    // de foco. Os três passos do desfoque são três folhas, cada uma com a
+    // de foco. Os quatro passos do desfoque são quatro folhas, cada uma com a
     // sua câmara, e só a última chega ao ecrã.
     const imagem = (nome) => new pc.Texture(app.graphicsDevice, {
         name: nome,
@@ -471,9 +502,11 @@ export async function abrirCena(tela, qual) {
     const imagemForaDeFoco = imagem('CenaForaDeFoco');
     const imagemReduzida = imagem('CenaReduzida');
     const imagemDesfocada = imagem('CenaDesfocada');
+    const imagemLisa = imagem('CenaLisa');
     const alvoDaCena = new pc.RenderTarget({ colorBuffers: [imagemDaCor, imagemForaDeFoco], depth: true });
     const alvoReduzido = new pc.RenderTarget({ colorBuffer: imagemReduzida, depth: false });
     const alvoDesfocado = new pc.RenderTarget({ colorBuffer: imagemDesfocada, depth: false });
+    const alvoLiso = new pc.RenderTarget({ colorBuffer: imagemLisa, depth: false });
     camara.camera.renderTarget = alvoDaCena;
 
     /**
@@ -500,10 +533,12 @@ export async function abrirCena(tela, qual) {
     reduz.setParameter('uForaDeFoco', imagemForaDeFoco);
     const desfoca = porPasso('desfoca', DESFOCA_FS, 2, alvoDesfocado);
     desfoca.setParameter('uImagem', imagemReduzida);
-    const junta = porPasso('junta', JUNTA_FS, 3);
+    const alisa = porPasso('alisa', ALISA_FS, 3, alvoLiso);
+    alisa.setParameter('uImagem', imagemDesfocada);
+    const junta = porPasso('junta', JUNTA_FS, 4);
     junta.setParameter('uCor', imagemDaCor);
     junta.setParameter('uForaDeFoco', imagemForaDeFoco);
-    junta.setParameter('uDesfocada', imagemDesfocada);
+    junta.setParameter('uDesfocada', imagemLisa);
 
     /** As imagens da lente têm sempre o tamanho do ecrã, ou metade. */
     const acertarLente = () => {
@@ -514,10 +549,13 @@ export async function abrirCena(tela, qual) {
         alvoDaCena.resize(width, height);
         alvoReduzido.resize(metadeW, metadeH);
         alvoDesfocado.resize(metadeW, metadeH);
+        alvoLiso.resize(metadeW, metadeH);
         reduz.setParameter('uPonto', [1 / width, 1 / height]);
         reduz.setParameter('uRaio', FORCA_DO_DESFOQUE * height);
-        desfoca.setParameter('uPonto', [1 / metadeW, 1 / metadeH]);
-        desfoca.setParameter('uRaio', FORCA_DO_DESFOQUE * metadeH);
+        [desfoca, alisa].forEach((passo) => {
+            passo.setParameter('uPonto', [1 / metadeW, 1 / metadeH]);
+            passo.setParameter('uRaio', FORCA_DO_DESFOQUE * metadeH);
+        });
         junta.setParameter('uTamanho', [metadeW, metadeH]);
         junta.setParameter('uRaio', FORCA_DO_DESFOQUE * height);
     };
