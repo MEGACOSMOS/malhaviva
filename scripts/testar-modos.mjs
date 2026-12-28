@@ -10,7 +10,9 @@
  * que a escolha automática sobe com folga e desce com um peso artificial, sem
  * interromper ninguém; que mal se escolhe à mão o site deixa de escolher; que o
  * que se mediu fica para a visita seguinte; que as escolhas antigas (`auto` e
- * `max`) ainda se entendem; e que uma queda da placa gráfica desce um modo.
+ * `max`) ainda se entendem; que uma queda da placa gráfica desce um modo; e que
+ * os prédios à volta do bairro vêm ligados no Alto e no Médio e desligados no
+ * Baixo, onde só aparecem (e só se descarregam) se alguém os ligar.
  *
  *     bun scripts/testar-modos.mjs [http://localhost:8000] [--fotos=pasta]
  *
@@ -119,7 +121,10 @@ const estado = async () => JSON.parse(await avaliar(`(() => {
         botoes: [...document.querySelectorAll('input[name=quality]')].map((i) => i.value).join(' '),
         guardada: localStorage.getItem('quality'), medida: JSON.parse(localStorage.getItem('qualidade-medida') || 'null'),
         distancia: Math.round(window.distanciaDoDetalhe || 0), densidade: app.graphicsDevice.maxPixelRatio,
-        trocasSuaves: !!(inst && inst.trocasSuaves), finos, meios
+        trocasSuaves: !!(inst && inst.trocasSuaves), finos, meios,
+        caixaDosPredios: document.getElementById('edificios-ligados').checked,
+        predios: !!(window.edificios && window.edificios.entidade && window.edificios.entidade.enabled),
+        prediosPedidos: performance.getEntriesByType('resource').some((r) => r.name.includes('/edificios/edificios.bin'))
     });
 })()`));
 const carregar = (id) => avaliar(`document.getElementById('${id}').click(); 1`);
@@ -147,7 +152,8 @@ const rede = (mbit) => enviar('Network.emulateNetworkConditions', { offline: mbi
 await enviar('Network.enable');
 // Espera que o Alto esteja com o pormenor dele assente.
 const assente = () => esperar(`window.distanciaDoDetalhe >= 200 && (() => { for (const m of window.lodFoco.mapasMistos) { if (m.pending.size) return false; for (const n of m.nodeInfos) if (n.currentLod !== n.optimalLod || (n.currentLod >= 0 && !(n.vista >= 0.99))) return false; } return true; })()`, 240);
-const limpo = 'localStorage.removeItem("quality"); localStorage.removeItem("qualidade-medida")';
+const limpo = 'localStorage.removeItem("quality"); localStorage.removeItem("qualidade-medida"); localStorage.removeItem("edificios"); localStorage.removeItem("edificios-baixo")';
+const comPredios = `!!(window.edificios && window.edificios.entidade && window.edificios.entidade.enabled)`;
 // Alguém a mexer na câmara, devagar: com a câmara parada o bairro deixa de se
 // desenhar (desenho-quando-preciso.mjs), e a escolha automática só mede imagens
 // desenhadas.
@@ -161,6 +167,7 @@ let e = await estado();
 verificar('só há três modos no menu: Alto, Médio e Baixo', e.botoes === 'high med low' && await avaliar(`!document.getElementById('qualidade-automatica')`), e.botoes);
 verificar('um aparelho novo abre no Médio, escolhido pelo site', e.modo === 'med' && e.automatica && e.marcado === 'med' && e.misto, e);
 await por(-30, 25, 70, 10, 0, 10);
+verificar('no Médio os prédios à volta vêm ligados', await esperar(comPredios, 30) && (await estado()).caixaDosPredios, await estado());
 let antes = cargas;
 await avaliar(`window.__ecra = 0; new MutationObserver(() => { if (${ecraPosto}) window.__ecra++; }).observe(document.getElementById('loading-overlay'), { attributes: true, attributeFilter: ['class'] }); 1`);
 await mexer(true);
@@ -257,6 +264,17 @@ verificar('no Baixo não há manchas do bairro', e.malha && !e.misto && e.modo =
 await por(-30, 25, 70, 10, 0, 10);
 await dormir(3000);
 await foto('baixo');
+e = await estado();
+verificar('no Baixo os prédios à volta vêm desligados, e nem se descarregam', !e.caixaDosPredios && !e.predios && !e.prediosPedidos, e);
+await carregar('edificios-ligados');
+verificar('... mas ligam-se nas definições', await esperar(comPredios, 30) && (await estado()).caixaDosPredios, await estado());
+await dormir(3000);
+await foto('baixo-com-predios');
+await abrir();
+verificar('... e ficam ligados na visita seguinte', (await estado()).modo === 'low' && await esperar(comPredios, 30) && (await estado()).caixaDosPredios, await estado());
+await carregar('edificios-ligados');
+e = await estado();
+verificar('... até se desligarem', e.modo === 'low' && !e.caixaDosPredios && !e.predios, e);
 await carregar('radio-high');
 await dormir(2000);
 verificar('do Baixo para o Alto: abre de novo', await esperar(aberto, 240), null);
@@ -264,6 +282,8 @@ verificar('... já no Alto, com tudo assente', await assente(), await estado());
 await dormir(1000);
 e = await estado();
 verificar('... nada a chegar, tudo no nível certo', e.modo === 'high' && e.misto && e.aChegar === 0 && e.porAcertar === 0 && e.distancia >= 200 && e.densidade === 1 && e.trocasSuaves && !e.automatica, e);
+
+verificar('desligá-los no Baixo não os tira do Alto', e.caixaDosPredios && await esperar(comPredios, 30), await estado());
 
 // --- Desce com peso -------------------------------------------------------
 await abrir(limpo);
@@ -278,6 +298,7 @@ await mexer(false);
 await dormir(6000);
 e = await estado();
 verificar('desce sem recarregar, e todas as manchas passam a malha', cargas === antes && e.finos === 0 && e.meios === 0 && e.marcado === 'low' && e.automatica, e);
+verificar('... e os prédios à volta saem também', !e.caixaDosPredios && !e.predios, e);
 await foto('baixo-sem-recarregar');
 verificar('não volta a subir logo a seguir', !(await esperar(`window.actualQuality !== 'low'`, 25)), await estado());
 verificar('a visita seguinte abre no Baixo', await abrir() && (await estado()).malha, await estado());
@@ -340,6 +361,7 @@ await enviar('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoin
 await abrir(limpo);
 e = await estado();
 verificar('no telemóvel abre no Baixo, escolhido pelo site', e.modo === 'low' && e.malha && e.automatica, e);
+verificar('... sem os prédios à volta', !e.caixaDosPredios && !e.predios && !e.prediosPedidos, e);
 await dormir(20000);
 e = await estado();
 verificar('... e nunca guarda que pode subir', !e.medida || e.medida.modo === 'low', e);

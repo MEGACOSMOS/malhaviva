@@ -3753,7 +3753,8 @@
      *  - Médio: o mesmo, com o pormenor fino à volta de quem olha, um anel de
      *    pormenor médio a seguir, e a malha ao longe;
      *  - Baixo: o dos telemóveis — o bairro todo em malha, sem descarregar as
-     *    manchas.
+     *    manchas, e, de origem, sem os prédios à volta (ligam-se nas
+     *    definições: ver `acertarOsEdificios`).
      *
      * De origem é o site que escolhe, conforme a fluidez com que o bairro anda
      * neste aparelho (ver `escolha-de-qualidade.mjs` e `medirAFluidez`); o que
@@ -6539,7 +6540,7 @@
         import { criarAfinadorDaDistancia } from './distancia-pela-fluidez.mjs?v=1';
         import { criarModoVR } from './vr.mjs?v=19';
         import { ligarCeu } from './ceu.mjs?v=20';
-        import { ligarEdificios } from './edificios.mjs?v=7';
+        import { ligarEdificios } from './edificios.mjs?v=8';
         import { ligarBairroEmMalha } from './bairro-malha.mjs?v=28';
         import { ligarComando } from './comando.mjs?v=13';
         import { ligarOrdemAsFatias } from './ordem-as-fatias.mjs?v=1';
@@ -6861,6 +6862,7 @@
             modo = novo;
             window.actualQuality = novo;
             mostrarQualidade();
+            acertarOsEdificios();
 
             // Só se muda a densidade; o tamanho da tela acerta-o o próprio
             // motor no começo do desenho seguinte, mesmo antes de pintar.
@@ -7596,16 +7598,36 @@
         //
         // A maquete dos prédios à volta do bairro (edificios.mjs).
         // Desligada, o bairro volta a ficar sozinho até à paisagem — e quem
-        // a desliga antes de ela chegar já nem a descarrega. A escolha fica
-        // guardada, como as outras desta lista; os prédios só nascem mais
-        // abaixo, quando o motor estiver pronto, e leem esta caixa nessa
-        // altura.
+        // a desliga antes de ela chegar já nem a descarrega. Os prédios só
+        // nascem mais abaixo, quando o motor estiver pronto, e leem esta
+        // caixa nessa altura.
+        //
+        // No Alto e no Médio vêm ligados; no Baixo (e na poupança, que é um
+        // Baixo) vêm desligados, para aliviar os aparelhos fracos, e liga-os
+        // quem quiser. São duas escolhas, cada uma guardada à parte: ligá-los
+        // ou desligá-los no Baixo não mexe no que se vê nos outros modos, nem
+        // ao contrário.
         const caixaDosEdificios = document.getElementById('edificios-ligados');
+        // As escolhas desta visita, para o caso de o navegador não guardar nada.
+        const edificiosDaVisita = {};
+        const chaveDosEdificios = () => (modo === 'low' ? 'edificios-baixo' : 'edificios');
+
+        /** Põe a caixa e os prédios como se querem no modo em uso. */
+        function acertarOsEdificios() {
+            if (!caixaDosEdificios) return;
+            const chave = chaveDosEdificios();
+            const escolha = edificiosDaVisita[chave] || memoria.ler(chave);
+            caixaDosEdificios.checked = modo === 'low' ? escolha === 'on' : escolha !== 'off';
+            if (window.edificios) window.edificios.ligado(caixaDosEdificios.checked);
+        }
+        acertarOsEdificios();
+
         if (caixaDosEdificios) {
-            caixaDosEdificios.checked = memoria.ler('edificios') !== 'off';
             caixaDosEdificios.addEventListener('change', () => {
-                memoria.guardar('edificios', caixaDosEdificios.checked ? 'on' : 'off');
-                if (window.edificios) window.edificios.ligado(caixaDosEdificios.checked);
+                const chave = chaveDosEdificios();
+                edificiosDaVisita[chave] = caixaDosEdificios.checked ? 'on' : 'off';
+                memoria.guardar(chave, edificiosDaVisita[chave]);
+                acertarOsEdificios();
             });
         }
 

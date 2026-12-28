@@ -45,7 +45,8 @@ import { ROTACAO } from './endireitar.mjs?v=1';
  *
  * Só são trazidos depois de o bairro estar à vista, para não roubarem um
  * byte ao arranque — e só se estiverem ligados: quem os desligou nas
- * definições não os descarrega, a não ser que os volte a ligar.
+ * definições não os descarrega, a não ser que os volte a ligar. No modo de
+ * qualidade Baixo vêm desligados de origem (ver "Edifícios", no index.html).
  */
 
 const PASTA = '/edificios/';
@@ -80,6 +81,11 @@ export function ligarEdificios(app, { ligado: ligadoAoInicio = true } = {}) {
     let entidade = null;
     let mostrar = !!ligadoAoInicio;
     let aCaminho = null;
+
+    // Com a câmara parada o bairro não se desenha (desenho-quando-preciso.mjs):
+    // ligados nas definições, os prédios chegavam da internet e não se viam
+    // até alguém mexer no rato.
+    const redesenhar = () => { if (window.desenho) window.desenho.acordar(); };
 
     function quandoOBairroEstiverAVista() {
         const ecra = document.getElementById('loading-overlay');
@@ -240,6 +246,7 @@ fn getOpacity() {
         entidade.setLocalRotation(...ROTACAO);
         entidade.enabled = mostrar;
         app.root.addChild(entidade);
+        redesenhar();
     }
 
     /** Traz os prédios, uma vez só; se falhar, tenta-se de novo ao religar. */
@@ -257,9 +264,12 @@ fn getOpacity() {
 
     return {
         ligado(sim) {
+            if (mostrar === !!sim) return;
             mostrar = !!sim;
-            if (entidade) entidade.enabled = mostrar;
-            else if (mostrar) trazer();
+            if (entidade) {
+                entidade.enabled = mostrar;
+                redesenhar();
+            } else if (mostrar) trazer();
         },
         get entidade() {
             return entidade;
