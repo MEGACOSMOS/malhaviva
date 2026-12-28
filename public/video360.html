@@ -207,8 +207,7 @@
         /* Enquanto se pratica nas instruções, o filme espera parado, mas o
            botão da pausa não aparece: ficava no meio da imagem, por baixo
            do desenho do gesto, e era nele que se carregava em vez de na
-           imagem. As legendas também saem, para não espreitarem por trás
-           do cartão. */
+           imagem. As legendas também saem, para ficar só o desenho. */
         body.com-instrucoes #ui-layer.paused .big-play-btn,
         body.com-instrucoes .legenda-do-video {
             opacity: 0;
@@ -357,15 +356,12 @@
         }
 
         /* ─── Instruções do vídeo 360º ───
-           As mesmas do bairro (ver "As instruções" em index.html), para
-           praticar: cada gesto é desenhado por cima da própria imagem, a
-           convidar a fazê-lo, e o passo marca-se feito e avança sozinho
-           quando se faz (ou com a seta). Quem tem rato vê o rato, a roda e
-           o teclado; quem tem dedo vê o dedo e os dois dedos; quem tem a
-           rota a seguir o telemóvel vê só o telemóvel a virar. O texto vai
-           num cartão pequeno em baixo, vestido como os menus. Nada disto
-           tapa a imagem ao rato e aos dedos: só o cartão se carrega. O
-           vídeo espera parado enquanto se pratica. */
+           Um desenho só, ao meio do ecrã e por cima da própria imagem, a
+           convidar a deslizar: o cursor para quem tem rato, o dedo para
+           quem tem dedo, e o telemóvel para quem tem a rota a segui-lo.
+           Sem texto e sem cartão (pedido de quem fez o site). Nada disto
+           tapa a imagem ao rato e aos dedos, e o vídeo espera parado
+           enquanto se pratica. */
         #instrucoes {
             position: fixed;
             inset: 0;
@@ -383,16 +379,14 @@
         }
 
         /* ── Os gestos ──
-           Desenhados com as linhas brancas do site, no meio da imagem, sem
-           sombra nenhuma à volta (pedido de quem fez o site). */
-        /* O desenho fica ao meio do espaço que o cartão deixa livre por
-           cima dele (--livre, medido pelo código das instruções), e encolhe
-           para lá caber: o cartão nunca o tapa, seja qual for o ecrã. */
+           Desenhados com as linhas brancas do site, no meio do ecrã, sem
+           sombra nenhuma à volta (pedido de quem fez o site). Encolhem para
+           caber em qualquer ecrã. */
         #instrucoes .ins-gesto {
             position: absolute;
             left: 50%;
-            top: calc(var(--livre, 70vh) / 2);
-            width: min(360px, 80vw, calc(var(--livre, 70vh) * 0.86 * 300 / 180));
+            top: 50%;
+            width: min(360px, 80vw, calc(80vh * 300 / 180));
             transform: translate(-50%, -50%);
             opacity: 0;
             transition: opacity 0.35s ease;
@@ -423,11 +417,6 @@
             stroke-linecap: square;
             stroke-linejoin: miter;
         }
-        #instrucoes .ins-dedo {
-            fill: rgba(255, 255, 255, 0.9);
-            stroke: rgba(5, 5, 10, 0.6);
-            stroke-width: 1.5;
-        }
         #instrucoes .ins-seta-fina {
             opacity: 0.85;
         }
@@ -437,7 +426,7 @@
            com a imagem a rodar ao mesmo tempo e o cursor agarrado a ela.
            Quem mexe no cursor e no quadrado é o código das instruções. */
         #instrucoes .ins-olhar-mao {
-            transform: translate(150px, 96px);
+            transform: translate(150px, 72px);
         }
         #instrucoes .ins-olhar-anel {
             fill: none;
@@ -446,59 +435,11 @@
             opacity: 0;
         }
 
-        /* Aproximar e o teclado: nada pisca sozinho. A roda, os dedos do
-           trackpad, os dois dedos e as teclas mexem-se pelo código das
-           instruções, a par com a imagem (ver `mostrarOZoom` e
-           `mostrarAsTeclas`). As setas do aproximar viram-se: para cima
-           enquanto se aproxima, para baixo enquanto se afasta. */
-        #instrucoes .ins-trackpad {
-            fill: #05050a;
-            stroke: #ffffff;
-            stroke-width: 3;
-        }
-        #instrucoes .ins-trackpad-dedos {
-            transform: translateY(14px);
-        }
-        #instrucoes .ins-zoom-cima,
-        #instrucoes .ins-zoom-baixo {
-            transition: opacity 0.25s ease;
-        }
-        #instrucoes .ins-zoom-baixo {
-            opacity: 0;
-        }
-        #instrucoes .ins-pinca-a {
-            transform: translate(126px, 106px);
-        }
-        #instrucoes .ins-pinca-b {
-            transform: translate(174px, 74px);
-        }
-        #instrucoes .ins-tecla rect {
-            fill: transparent;
-            stroke: #ffffff;
-            stroke-width: 2.5;
-            transition: fill 0.15s ease;
-        }
-        #instrucoes .ins-tecla text {
-            fill: #ffffff;
-            font-family: 'Liberation Mono', 'Courier New', monospace;
-            font-size: 15px;
-            font-weight: 700;
-            text-anchor: middle;
-            dominant-baseline: central;
-            transition: fill 0.15s ease;
-        }
-        #instrucoes .ins-tecla.acesa rect {
-            fill: #ffffff;
-        }
-        #instrucoes .ins-tecla.acesa text {
-            fill: #05050a;
-        }
-
-        /* Mexer o telemóvel: o corpo escuro com o rebordo branco, como os
-           óculos, e o ecrã por dentro, quase até à beira, com o furo da
-           câmara em cima. Os cantos são redondos, ao contrário do resto do
-           site, porque os dos telemóveis de hoje o são. Quem o vira é o
-           código das instruções (ver `mostrarOMovimento`). */
+        /* Mexer o telemóvel: o corpo escuro com o rebordo branco, e o
+           ecrã por dentro, quase até à beira, com o furo da câmara em cima. Os cantos são redondos, ao contrário do resto do
+           site, porque os dos telemóveis de hoje o são. Quem o leva de um
+           lado para o outro é o código das instruções (ver
+           `mostrarOMovimento`). */
         #instrucoes .ins-telemovel-corpo {
             fill: rgba(5, 5, 10, 0.78);
             stroke: #ffffff;
@@ -524,170 +465,8 @@
             stroke-width: 2.5;
         }
 
-        /* Com óculos: os óculos a virar, como uma cabeça a olhar à volta. */
-        #instrucoes .ins-oculos {
-            transform-origin: 150px 90px;
-            animation: ins-oculos 4s ease-in-out infinite;
-        }
-        @keyframes ins-oculos {
-            0%, 10% { transform: rotate(0deg); }
-            35%, 50% { transform: translateX(-14px) rotate(-6deg); }
-            75%, 90% { transform: translateX(14px) rotate(6deg); }
-            100% { transform: rotate(0deg); }
-        }
-
-        /* ── O cartão ──
-           Pequeno, em baixo ao meio, por cima da barra de controlos. */
-        .instrucoes-cartao {
-            position: absolute;
-            left: 50%;
-            bottom: calc(112px + env(safe-area-inset-bottom, 0px));
-            transform: translateX(-50%);
-            width: min(400px, calc(100vw - 32px));
-            box-sizing: border-box;
-            padding: 14px 18px 6px;
-            background: linear-gradient(to bottom, rgba(255,255,255,0.05), transparent), #05050a;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
-            color: #ffffff;
-            pointer-events: auto;
-            outline: none;
-            transition: opacity 0.25s ease;
-        }
-        .instrucoes-cartao.a-trocar {
-            opacity: 0;
-        }
-        /* O fio de dois pontos e meio a toda a volta, como os menus. */
-        .instrucoes-cartao::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            border: 2.5px solid #505054;
-            pointer-events: none;
-            z-index: 10;
-        }
-        /* O cabeçalho do cartão, como o primeiro título dos menus, com o
-           passo em que se vai e espaço à direita para a cruz. */
-        .instrucoes-cabeca {
-            display: flex;
-            gap: 10px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: rgba(255, 255, 255, 0.7);
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            padding-right: 28px;
-            margin-bottom: 8px;
-        }
-        .instrucoes-cabeca .instrucoes-numero {
-            color: rgba(255, 255, 255, 0.45);
-        }
-        .instrucoes-fechar {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            width: 28px;
-            height: 28px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            /* A cruz sem caixa, como nos menus do site: só os dois traços,
-               numa cor opaca, para o cruzamento não ficar mais claro. */
-            background: transparent;
-            border: none;
-            color: #8e8e91;
-            cursor: pointer;
-            padding: 0;
-            z-index: 11;
-            transition: color 0.15s ease;
-        }
-        .instrucoes-fechar:hover {
-            color: #ffffff;
-        }
-        .instrucoes-titulo {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin: 0 0 6px;
-            font-size: 0.95rem;
-            font-weight: 600;
-            letter-spacing: -0.01em;
-            color: #ffffff;
-        }
-        /* O visto que se desenha quando o gesto foi feito. */
-        .instrucoes-certo {
-            width: 18px;
-            height: 18px;
-            flex: none;
-            fill: none;
-            stroke: #ffffff;
-            stroke-width: 3;
-            stroke-linecap: square;
-            stroke-linejoin: miter;
-            stroke-dasharray: 24;
-            stroke-dashoffset: 24;
-            opacity: 0;
-        }
-        .instrucoes-cartao.feito .instrucoes-certo {
-            opacity: 1;
-            stroke-dashoffset: 0;
-            transition: stroke-dashoffset 0.4s ease, opacity 0.1s ease;
-        }
-        .instrucoes-texto {
-            margin: 0;
-            min-height: 3em;
-            font-size: 0.82rem;
-            line-height: 1.5;
-            color: rgba(255, 255, 255, 0.7);
-        }
-        /* Em baixo: a seta para trás, os passos em quadradinhos (cheio o
-           que se está a ver, meio cheios os que já se fizeram) e a seta
-           para a frente — que no último passo é a cruz de saída. */
-        .instrucoes-navegacao {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin: 6px -10px 0;
-        }
-        .instrucoes-pontos {
-            display: flex;
-            justify-content: center;
-            gap: 8px;
-        }
-        .instrucoes-pontos button {
-            position: relative;
-            width: 8px;
-            height: 8px;
-            padding: 0;
-            background: transparent;
-            border: 1.5px solid rgba(255, 255, 255, 0.45);
-            border-radius: 0;
-            cursor: pointer;
-            transition: background 0.2s ease, border-color 0.2s ease;
-        }
-        .instrucoes-pontos button::after {
-            content: "";
-            position: absolute;
-            inset: -8px -4px;
-        }
-        .instrucoes-pontos button:hover {
-            border-color: #ffffff;
-        }
-        .instrucoes-pontos button:focus {
-            outline: none;
-        }
-        .instrucoes-pontos button:focus-visible {
-            outline: 2px solid rgba(255, 255, 255, 0.9);
-            outline-offset: 3px;
-        }
-        .instrucoes-pontos button.visto {
-            background: rgba(255, 255, 255, 0.45);
-        }
-        .instrucoes-pontos button.atual {
-            background: #ffffff;
-            border-color: #ffffff;
-        }
         /* O que se anuncia a quem ouve a página, e não se vê. */
-        .instrucoes-anuncio {
+        #instrucoes-anuncio {
             position: absolute;
             top: 0;
             left: 0;
@@ -697,89 +476,6 @@
             overflow: hidden;
             clip: rect(0 0 0 0);
             white-space: nowrap;
-        }
-        /* As setas, como as do ecrã dos vídeos: só o bico, sem caixa. */
-        .instrucoes-seta {
-            width: 44px;
-            height: 44px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0;
-            border: none;
-            background: transparent;
-            color: rgba(255, 255, 255, 0.55);
-            cursor: pointer;
-            transition: color 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
-        }
-        .instrucoes-seta svg {
-            width: 30px;
-            height: 30px;
-        }
-        .instrucoes-seta:hover {
-            color: #ffffff;
-            transform: scale(1.18);
-        }
-        .instrucoes-seta:focus {
-            outline: none;
-        }
-        .instrucoes-seta:focus-visible {
-            outline: 2px solid rgba(255, 255, 255, 0.9);
-            outline-offset: -4px;
-        }
-        .instrucoes-seta.escondida {
-            visibility: hidden;
-        }
-        /* Num gesto ainda por fazer, a seta da direita é saltar: fica mais
-           apagada, para o convite ser o gesto e não a seta. */
-        .instrucoes-cartao.a-espera .instrucoes-seta.direita {
-            color: rgba(255, 255, 255, 0.35);
-        }
-
-        /* Os telemóveis: o cartão mais perto da beira, e o desenho mais
-           acima, para o dedo ter onde praticar. */
-        @media (max-width: 640px) {
-            .instrucoes-cartao {
-                padding: 12px 14px 4px;
-                bottom: calc(106px + env(safe-area-inset-bottom, 0px));
-            }
-        }
-        /* Num leitor baixo — o telemóvel deitado — o cartão encolhe as
-           folgas e a letra, e encosta-se à beira de baixo. */
-        @media (max-height: 460px) {
-            .instrucoes-cartao {
-                bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-                padding: 8px 12px 2px;
-                width: min(360px, calc(100vw - 24px));
-            }
-            .instrucoes-cabeca {
-                font-size: 0.72rem;
-                margin-bottom: 4px;
-            }
-            .instrucoes-fechar {
-                top: 4px;
-                right: 6px;
-            }
-            .instrucoes-titulo {
-                font-size: 0.85rem;
-                margin-bottom: 2px;
-            }
-            .instrucoes-texto {
-                min-height: 0;
-                font-size: 0.74rem;
-                line-height: 1.4;
-            }
-            .instrucoes-navegacao {
-                margin-top: 0;
-            }
-            .instrucoes-seta {
-                width: 36px;
-                height: 36px;
-            }
-            .instrucoes-seta svg {
-                width: 24px;
-                height: 24px;
-            }
         }
 
         /* Quem pediu menos movimento no aparelho vê os desenhos parados. */
@@ -1214,23 +910,22 @@
     </div>
 
     <!-- As instruções de como se vê um vídeo 360º, na primeira rota que se
-         abrir: o mesmo cartão das instruções do bairro. -->
-    <!-- As instruções, para praticar: os gestos desenhados por cima da
-         própria imagem, a convidar a fazê-los, e o cartão do texto em
-         baixo (ver "As instruções de como se vê um vídeo 360º", no código
-         lá em baixo). Quem tem rato vê os desenhos do rato; quem tem dedo,
-         os do dedo; e quem tem a rota a seguir o telemóvel, só o do
-         telemóvel. -->
+         abrir: um desenho só, ao meio do ecrã e por cima da própria imagem,
+         sem texto (ver "As instruções de como se vê um vídeo 360º", no
+         código lá em baixo). Quem tem rato vê o cursor; quem tem dedo, o
+         dedo; e quem tem a rota a seguir o telemóvel, o telemóvel. Os
+         desenhos estão centrados no seu quadro, a toda a volta: quem mudar
+         um, volte a centrá-lo. -->
     <div id="instrucoes" hidden>
-        <!-- Olhar à volta: o cursor (ou o dedo) parado, depois carrega-se e
+        <!-- Deslizar: o cursor (ou o dedo) parado, depois carrega-se e
              arrasta-se para os lados, e a imagem roda com ele. O quadrado
              à volta é o botão em baixo, do princípio ao fim do arrasto.
-             Mexe-lhes o código das instruções (ver `olharNaCamara`). -->
+             Mexe-lhes o código das instruções (ver `mostrarOOlhar`). -->
         <div class="ins-gesto" data-gesto="olhar" aria-hidden="true">
             <svg viewBox="0 0 300 180">
-                <path class="ins-traco ins-seta-fina" d="M86 132H214"></path>
-                <polyline class="ins-traco ins-seta-fina" points="98 120 86 132 98 144"></polyline>
-                <polyline class="ins-traco ins-seta-fina" points="202 120 214 132 202 144"></polyline>
+                <path class="ins-traco ins-seta-fina" d="M86 108H214"></path>
+                <polyline class="ins-traco ins-seta-fina" points="98 96 86 108 98 120"></polyline>
+                <polyline class="ins-traco ins-seta-fina" points="202 96 214 108 202 120"></polyline>
                 <g class="ins-olhar-mao">
                     <rect class="ins-olhar-anel" x="-14" y="-14" width="28" height="28"></rect>
                     <path class="so-rato" fill="#ffffff" stroke="#05050a" stroke-width="1.2" stroke-linejoin="round" d="M0 0L0 22L6 16.6L10.4 26L14.3 24.2L10 15.1L17 15.1Z"></path>
@@ -1239,66 +934,13 @@
             </svg>
         </div>
 
-        <!-- Aproximar com o rato: a roda a rodar e, ao lado, dois dedos a
-             deslizar num trackpad, com as setas para cima e depois para
-             baixo — e a imagem aproxima-se e afasta-se com eles. -->
-        <div class="ins-gesto" data-gesto="zoom-roda" aria-hidden="true">
-            <svg viewBox="0 0 300 180">
-                <g transform="translate(66 52)">
-                    <rect x="0" y="0" width="48" height="76" fill="#05050a" stroke="#ffffff" stroke-width="3"></rect>
-                    <line x1="0" y1="30" x2="48" y2="30" stroke="#ffffff" stroke-width="2.5"></line>
-                    <line x1="24" y1="0" x2="24" y2="30" stroke="#ffffff" stroke-width="2.5"></line>
-                    <clipPath id="ins-roda-recorte"><rect x="21.25" y="7.75" width="5.5" height="16.5"></rect></clipPath><rect x="20.5" y="7" width="7" height="18" fill="#05050a" stroke="#ffffff" stroke-width="1.5"></rect><g clip-path="url(#ins-roda-recorte)"><g class="ins-roda" stroke="#ffffff" stroke-width="1.2"><line x1="21" y1="1" x2="27" y2="1"></line><line x1="21" y1="5" x2="27" y2="5"></line><line x1="21" y1="9" x2="27" y2="9"></line><line x1="21" y1="13" x2="27" y2="13"></line><line x1="21" y1="17" x2="27" y2="17"></line><line x1="21" y1="21" x2="27" y2="21"></line><line x1="21" y1="25" x2="27" y2="25"></line><line x1="21" y1="29" x2="27" y2="29"></line><line x1="21" y1="33" x2="27" y2="33"></line></g></g>
-                </g>
-                <g class="ins-zoom-cima">
-                    <path class="ins-traco ins-seta-fina" d="M90 42V20"></path>
-                    <polyline class="ins-traco ins-seta-fina" points="81 29 90 20 99 29"></polyline>
-                    <path class="ins-traco ins-seta-fina" d="M214 42V20"></path>
-                    <polyline class="ins-traco ins-seta-fina" points="205 29 214 20 223 29"></polyline>
-                </g>
-                <g class="ins-zoom-baixo">
-                    <path class="ins-traco ins-seta-fina" d="M90 20V42"></path>
-                    <polyline class="ins-traco ins-seta-fina" points="81 33 90 42 99 33"></polyline>
-                    <path class="ins-traco ins-seta-fina" d="M214 20V42"></path>
-                    <polyline class="ins-traco ins-seta-fina" points="205 33 214 42 223 33"></polyline>
-                </g>
-                <rect class="ins-trackpad" x="164" y="52" width="100" height="76"></rect>
-                <g class="ins-trackpad-dedos">
-                    <rect class="ins-dedo" x="194" y="82" width="16" height="16"></rect>
-                    <rect class="ins-dedo" x="218" y="82" width="16" height="16"></rect>
-                </g>
-            </svg>
-        </div>
-
-        <!-- Aproximar com os dedos: dois dedos que se afastam e voltam a
-             juntar-se, e a imagem aproxima-se e afasta-se com eles. -->
-        <div class="ins-gesto" data-gesto="zoom-dedos" aria-hidden="true">
-            <svg viewBox="0 0 300 180">
-                <g class="ins-pinca-a"><g transform="rotate(45)"><path fill="#ffffff" d="M-9 -7H9L10 50H-10Z"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-10 50L-9 -7H9L10 50"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-5.5 -3.5H5.5V8H-5.5Z"></path><path fill="none" stroke="#05050a" stroke-width="1" d="M-7.5 27H8"></path></g></g>
-                <g class="ins-pinca-b"><g transform="rotate(-135)"><path fill="#ffffff" d="M-9 -7H9L10 50H-10Z"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-10 50L-9 -7H9L10 50"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-5.5 -3.5H5.5V8H-5.5Z"></path><path fill="none" stroke="#05050a" stroke-width="1" d="M-7.5 27H8"></path></g></g>
-            </svg>
-        </div>
-
-        <!-- O teclado: o W, o S, o A e o D, um de cada vez, e a imagem olha
-             para cima, para baixo, para a esquerda e para a direita com eles. -->
-        <div class="ins-gesto" data-gesto="teclado" aria-hidden="true">
-            <svg viewBox="0 0 300 180">
-                <g>
-                    <g class="ins-tecla" data-tecla="w"><rect x="130" y="44" width="40" height="40"></rect><text x="150" y="64">W</text></g>
-                    <g class="ins-tecla" data-tecla="a"><rect x="84" y="92" width="40" height="40"></rect><text x="104" y="112">A</text></g>
-                    <g class="ins-tecla" data-tecla="s"><rect x="130" y="92" width="40" height="40"></rect><text x="150" y="112">S</text></g>
-                    <g class="ins-tecla" data-tecla="d"><rect x="176" y="92" width="40" height="40"></rect><text x="196" y="112">D</text></g>
-                </g>
-            </svg>
-        </div>
-
-        <!-- Mexer o telemóvel: um telemóvel visto de frente, que vira para
-             um lado e para o outro (estreita-se, como quem o vê de lado), e
-             a imagem roda com ele. Mexe-lhe o código das instruções (ver
-             `mostrarOMovimento`). -->
+        <!-- Mexer o telemóvel: um telemóvel visto de frente, que anda para
+             um lado e para o outro, sempre do mesmo tamanho e do mesmo
+             feitio, e a imagem roda com ele. Mexe-lhe o código das
+             instruções (ver `mostrarOMovimento`). -->
         <div class="ins-gesto" data-gesto="movimento" aria-hidden="true">
             <svg viewBox="0 0 300 180">
-                <g class="ins-telemovel" transform="translate(150 70)">
+                <g class="ins-telemovel" transform="translate(150 72)">
                     <!-- Os botões do lado: o volume e o de ligar. -->
                     <path class="ins-telemovel-botao" d="M34.5 -27V-10M34.5 -3V6" vector-effect="non-scaling-stroke"></path>
                     <rect class="ins-telemovel-corpo" x="-32" y="-52" width="64" height="104" rx="11" vector-effect="non-scaling-stroke"></rect>
@@ -1306,42 +948,16 @@
                     <circle class="ins-telemovel-camara" cx="0" cy="-39.5" r="2.8"></circle>
                     <path class="ins-telemovel-barra" d="M-9 41.5H9" vector-effect="non-scaling-stroke"></path>
                 </g>
-                <path class="ins-traco ins-seta-fina" d="M86 146H214"></path>
-                <polyline class="ins-traco ins-seta-fina" points="98 134 86 146 98 158"></polyline>
-                <polyline class="ins-traco ins-seta-fina" points="202 134 214 146 202 158"></polyline>
+                <path class="ins-traco ins-seta-fina" d="M86 148H214"></path>
+                <polyline class="ins-traco ins-seta-fina" points="98 136 86 148 98 160"></polyline>
+                <polyline class="ins-traco ins-seta-fina" points="202 136 214 148 202 160"></polyline>
             </svg>
-        </div>
-
-        <!-- Com óculos: o mesmo desenho do botão, a virar como uma cabeça. -->
-        <div class="ins-gesto" data-gesto="oculos" aria-hidden="true">
-            <svg viewBox="0 0 300 180">
-                <g class="ins-oculos">
-                    <path transform="translate(90 30) scale(5)" fill="rgba(5,5,10,0.78)" fill-rule="evenodd" stroke="#ffffff" stroke-width="0.5" stroke-linejoin="miter" d="M2 5h20v14h-6l-2-4h-4l-2 4H2z M4 8h6v5H4z M14 8h6v5h-6z"></path>
-                </g>
-            </svg>
-        </div>
-
-        <!-- O cartão do texto. -->
-        <div class="instrucoes-cartao" role="dialog" aria-modal="false" aria-labelledby="instrucoes-titulo" aria-describedby="instrucoes-texto" tabindex="-1">
-            <button type="button" class="instrucoes-fechar" aria-label="Fechar as instruções" title="Fechar as instruções" data-i18n-aria="ins.fechar" data-i18n-title="ins.fechar">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
-                    <line x1="5" y1="5" x2="19" y2="19"></line>
-                    <line x1="19" y1="5" x2="5" y2="19"></line>
-                </svg>
-            </button>
-            <div class="instrucoes-cabeca"><span data-i18n="v360.insTitulo">Como ver um vídeo 360º</span><span class="instrucoes-numero"></span></div>
-            <h2 class="instrucoes-titulo" id="instrucoes-titulo"><span class="instrucoes-nome"></span><svg class="instrucoes-certo" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 12.5 10 18.5 20 6.5"></polyline></svg></h2>
-            <p class="instrucoes-texto" id="instrucoes-texto"></p>
-            <div class="instrucoes-navegacao">
-                <button type="button" class="instrucoes-seta esquerda" aria-label="Anterior" title="Anterior" data-i18n-aria="palco.anterior" data-i18n-title="palco.anterior">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
-                </button>
-                <div class="instrucoes-pontos"></div>
-                <button type="button" class="instrucoes-seta direita" aria-label="Seguinte" title="Seguinte" data-i18n-aria="palco.seguinte" data-i18n-title="palco.seguinte"></button>
-            </div>
-            <p class="instrucoes-anuncio" aria-live="polite"></p>
         </div>
     </div>
+    <!-- O que se diz das instruções a quem ouve a página, e não se vê. Fica
+         fora delas, sempre na página, para o leitor de ecrã dar pela
+         mudança. -->
+    <p id="instrucoes-anuncio" aria-live="polite"></p>
 
     <script type="module">
         import { fontesDeVideo, previaDe, olharInicialDe, ABERTURA_INICIAL, eOriginal, e360 } from './videos.mjs?v=10';
@@ -2529,9 +2145,9 @@
         // chegam sempre juntas ao ecrã, sem uma imagem de atraso entre
         // elas.
         let maosJuntas = false;
-        // As instruções, quando estão a mostrar o "olhar à volta", entram
-        // aqui também, por cima das duas mãos (ver "As instruções de como
-        // se vê um vídeo 360º", mais abaixo).
+        // As instruções, enquanto mostram o gesto, entram aqui também, por
+        // cima das duas mãos (ver "As instruções de como se vê um vídeo
+        // 360º", mais abaixo).
         let instrucoesNaCamara = null;
         const juntarAsDuasMaos = () => {
             const olhar = cameraEl.components && cameraEl.components['look-controls'];
@@ -2835,50 +2451,43 @@
 
         // ---- As instruções de como se vê um vídeo 360º ----
         //
-        // As mesmas do bairro (ver "As instruções", em index.html), para
-        // praticar: cada gesto é desenhado por cima da própria imagem, a
-        // convidar a fazê-lo; quem o faz vê o visto no título, o desenho
-        // apaga-se e passa-se sozinho ao seguinte. A seta da direita salta
-        // o passo; no último é a cruz que fecha. A cruz do canto fecha a
-        // qualquer altura, e o Escape também, enquanto o cartão tiver o
-        // foco.
+        // Um desenho só, sem texto nenhum, ao meio do ecrã e por cima da
+        // própria imagem, a convidar a deslizar: quem o faz vê o desenho
+        // apagar-se e o filme seguir. (Já tiveram caixa de texto, e passos
+        // para aproximar e para o teclado: saíram a pedido de quem fez o
+        // site.)
         //
-        // Há três versões, cada uma com os seus passos, desenhos e frases:
-        // a do rato (computadores) — olhar à volta com o rato, aproximar
-        // com a roda ou o trackpad, olhar com o W A S D — e a do dedo
-        // (telemóveis e tablets) — olhar à volta com um dedo, aproximar com
-        // dois. Os óculos, nas duas, só a quem os tem. A terceira é a do
-        // movimento: num telemóvel ou num tablet em que a rota segue o
-        // aparelho (ver "Olhar à volta mexendo o telemóvel"), um passo só
-        // — virar o telemóvel — no lugar de todos os outros. Quem desligou
-        // o movimento na roda dentada volta a ver a do dedo.
+        // Há dois desenhos, e cada pessoa vê um. O do deslize: o cursor
+        // do rato num computador, um dedo num telemóvel ou num tablet. E o
+        // do movimento: onde a rota segue o aparelho (ver "Olhar à volta
+        // mexendo o telemóvel"), um telemóvel a andar de um lado para o
+        // outro. Quem desligou o movimento na roda dentada vê o do dedo.
         //
-        // No "olhar à volta" o desenho mostra o gesto a acontecer: o
-        // cursor (ou o dedo) fica parado um instante, depois carrega — o
-        // quadrado à volta — e arrasta para um lado e para o outro, e a
-        // imagem roda com ele, com o cursor agarrado ao sítio da imagem que
-        // estava debaixo dele quando carregou. Corre dentro da própria
-        // cena, quando ela vira a câmara e antes de a imagem ser desenhada
-        // (ver juntarAsDuasMaos), para o cursor e a imagem serem sempre da
+        // No deslize o desenho mostra o gesto a acontecer: o cursor (ou o
+        // dedo) fica parado um instante, depois carrega — o quadrado à
+        // volta — e arrasta para um lado e para o outro, e a imagem roda
+        // com ele, com o cursor agarrado ao sítio da imagem que estava
+        // debaixo dele quando carregou. Corre dentro da própria cena,
+        // quando ela vira a câmara e antes de a imagem ser desenhada (ver
+        // juntarAsDuasMaos), para o cursor e a imagem serem sempre da
         // mesma imagem. Essa volta é uma terceira mão, por cima das outras
         // duas, que não conta como gesto de quem está a ver.
         //
         // Aparecem uma vez só, na primeira rota que se abrir, pouco depois
-        // de o filme começar a andar. O filme espera parado enquanto se
-        // pratica, e segue ao fechar, com a vista outra vez direita para a
-        // Esvarena. Fechadas, fica escrito no navegador e não voltam.
+        // de o filme começar a andar. O filme espera parado, e segue quando
+        // elas saem, com a vista outra vez direita para a Esvarena. Como
+        // não têm cruz de fechar, saem de quatro maneiras: com o gesto
+        // feito, com um toque ou um clique na imagem, com o Escape ou
+        // pondo o filme a andar, e sozinhas ao fim de três voltas do
+        // desenho, para ninguém ficar preso a um filme parado. Fechadas,
+        // fica escrito no navegador e não voltam.
         const instrucoes = (() => {
             const caixa = document.getElementById('instrucoes');
-            // Com nome novo desde que passaram a ser para praticar: quem viu
-            // as antigas, só de ler, vê estas uma vez.
+            const anuncio = document.getElementById('instrucoes-anuncio');
             const CHAVE = 'instrucoes360-praticar';
             const CHAVE_DO_MOVIMENTO_VISTO = 'instrucoes360-movimento';
             const t = (chave) => (window.Idiomas && window.Idiomas.t(chave)) || '';
-            const traduzir = (el) => { if (window.Idiomas) window.Idiomas.aplicar(el); };
             const RAD = Math.PI / 180;
-
-            const SETA_DIREITA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>';
-            const CRUZ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M7 7L17 17M17 7L7 17"></path></svg>';
 
             // Dedo em vez de rato: os telemóveis e tablets (pela mesma regra
             // que dá ao mapa a câmara deles) e qualquer ecrã cujo apontador
@@ -2890,53 +2499,37 @@
             caixa.classList.toggle('por-toque', porToque);
             const menosMovimento = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-            const cartao = caixa.querySelector('.instrucoes-cartao');
-            const nomeEl = cartao.querySelector('.instrucoes-nome');
-            const textoEl = cartao.querySelector('.instrucoes-texto');
-            const numeroEl = cartao.querySelector('.instrucoes-numero');
-            const pontos = cartao.querySelector('.instrucoes-pontos');
-            const anuncio = cartao.querySelector('.instrucoes-anuncio');
-            const esquerda = cartao.querySelector('.instrucoes-seta.esquerda');
-            const direita = cartao.querySelector('.instrucoes-seta.direita');
-            const fecharBotao = cartao.querySelector('.instrucoes-fechar');
             const desenhos = {};
             caixa.querySelectorAll('.ins-gesto').forEach((d) => { desenhos[d.dataset.gesto] = d; });
 
-            // Os passos de cada versão. `gesto` é o que se espera que se
-            // faça; um passo sem gesto (os óculos) só se lê.
-            const PASSOS_DO_RATO = [
-                { titulo: 'ins.olharTitulo', texto: 'v360.olharRato', gesto: 'olhar', desenho: 'olhar' },
-                { titulo: 'ins.zoomTitulo', texto: 'v360.zoomRato', gesto: 'zoom', desenho: 'zoom-roda' },
-                { titulo: 'v360.tecladoTitulo', texto: 'v360.teclado', gesto: 'teclado', desenho: 'teclado' },
-                { titulo: 'video.oculos', texto: 'v360.oculos', desenho: 'oculos', so: 'oculos' }
-            ];
-            const PASSOS_DO_DEDO = [
-                { titulo: 'ins.olharTitulo', texto: 'v360.olharToque', gesto: 'olhar', desenho: 'olhar' },
-                { titulo: 'ins.zoomTitulo', texto: 'v360.zoomToque', gesto: 'zoom', desenho: 'zoom-dedos' },
-                { titulo: 'video.oculos', texto: 'v360.oculos', desenho: 'oculos', so: 'oculos' }
-            ];
-            const PASSOS_DO_MOVIMENTO = [
-                { titulo: 'v360.movimentoTitulo', texto: 'v360.movimento', gesto: 'movimento', desenho: 'movimento' }
-            ];
-            // A do movimento, onde a rota segue mesmo o telemóvel: o aparelho
+            // O desenho não se lê em voz alta: isto é o que se diz a quem
+            // ouve a página, e não se vê.
+            const FRASES = {
+                olhar: ['ins.olharTitulo', porToque ? 'v360.olharToque' : 'v360.olharRato'],
+                movimento: ['v360.movimentoTitulo', 'v360.movimento']
+            };
+            // O do movimento, onde a rota segue mesmo o telemóvel: o aparelho
             // tem o sensor, quem vê não o desligou, e a licença (no iPhone)
             // não foi recusada.
             const comMovimento = () => haMovimento && querMovimento && licencaDoMovimento !== 'recusada';
 
-            let passos = [];
-            let atual = 0;
+            // Uma volta dos desenhos, e ao fim de quanto saem sozinhos: no
+            // fim de uma volta, com a imagem no sítio, para nada saltar.
+            const CICLO = 4400;
+            const SAEM_SOZINHAS = CICLO * 3;
+
+            let gesto = 'olhar';     // o desenho que se está a ver
             let aberta = false;
+            let feito = false;
             let comecouEm = 0;
-            let relogioDoFeito = null;
-            let relogioDaTroca = null;
-            const feitos = new Set();
+            let relogio = null;
+            let sensorLido = false;
             // Se foram elas a parar o filme, são elas que o põem a andar.
             let pararamOFilme = false;
 
-            // Para saber se quem está a ver olhou ou aproximou: onde estava
-            // a mão de cima e o ângulo pedido quando o passo começou.
+            // Para saber se quem está a ver já deslizou: onde estava a mão
+            // de cima quando o desenho apareceu.
             const OLHOU = 5 * RAD;
-            const APROXIMOU = 1;
             // O telemóvel na mão nunca está parado de todo: só conta uma
             // volta a sério, e não o tremer da mão.
             const MEXEU = 15 * RAD;
@@ -2947,23 +2540,33 @@
                 const virado = olhar && olhar.magicWindowDeltaEuler;
                 return virado ? { volta: virado.y, inclinacao: virado.x } : { volta: 0, inclinacao: 0 };
             };
-            let referencia = { volta: 0, inclinacao: 0, angulo: ANGULO_LARGO, telemovel: { volta: 0, inclinacao: 0 } };
+            let referencia = { volta: 0, inclinacao: 0, telemovel: { volta: 0, inclinacao: 0 } };
             const lerReferencia = () => {
                 const olhar = olharDaCena();
                 referencia = {
                     volta: olhar ? olhar.yawObject.rotation.y : 0,
                     inclinacao: olhar ? olhar.pitchObject.rotation.x : 0,
-                    angulo: anguloPedido,
                     telemovel: viradoPeloTelemovel(olhar)
                 };
             };
 
-            // ── O "olhar à volta" mostrado ──
-            const OLHAR_CICLO = 4400;
+            const suave = (a) => (a <= 0 ? 0 : a >= 1 ? 1 : a * a * (3 - 2 * a));
+            const entre = (f, de, ate) => suave((f - de) / (ate - de));
+            const alturaDoCiclo = () => ((performance.now() - comecouEm) % CICLO) / CICLO;
+            // Para que lado vai o desenho a uma altura do ciclo: 0 no meio,
+            // −1 todo para a esquerda, 1 todo para a direita.
+            const ladoEm = (f) => {
+                if (f < 0.27) return 0;
+                if (f < 0.45) return -entre(f, 0.27, 0.45);
+                if (f < 0.71) return -1 + 2 * entre(f, 0.45, 0.71);
+                return 1 - entre(f, 0.71, 0.86);
+            };
+
+            // ── O deslize mostrado ──
             // Quanto o sítio agarrado anda para cada lado, em unidades do
             // desenho (as setas vão de 86 a 214).
             const OLHAR_ALCANCE = 60;
-            const OLHAR_MEIO = { x: 150, y: 96 };
+            const OLHAR_MEIO = { x: 150, y: 72 };
             // Quando o botão desce (o quadrado aparece).
             const OLHAR_CARREGA = 0.23;
             const olharSvg = desenhos.olhar.querySelector('svg');
@@ -2973,18 +2576,8 @@
             // sítio agarrado, a partir da câmara.
             // `fica` é o sítio a que o cursor continua agarrado depois de a
             // mostra acabar, enquanto o desenho se apaga.
-            const mostra = { desde: -1, direcao: null, amplitude: 0, volta: 0, fica: null };
+            const mostra = { direcao: null, amplitude: 0, volta: 0, fica: null };
 
-            const suave = (a) => (a <= 0 ? 0 : a >= 1 ? 1 : a * a * (3 - 2 * a));
-            const entre = (f, de, ate) => suave((f - de) / (ate - de));
-            // Para que lado vai a imagem a uma altura do ciclo: 0 no meio,
-            // −1 todo para a esquerda, 1 todo para a direita.
-            const ladoEm = (f) => {
-                if (f < 0.27) return 0;
-                if (f < 0.45) return -entre(f, 0.27, 0.45);
-                if (f < 0.71) return -1 + 2 * entre(f, 0.45, 0.71);
-                return 1 - entre(f, 0.71, 0.86);
-            };
             // ── Agarrados à imagem ──
             // Um dedo (ou o cursor) que está a carregar não escorrega: fica
             // sempre por cima do mesmo sítio da imagem, quer seja o desenho a
@@ -3033,279 +2626,21 @@
             };
 
             // A volta do desenho passa para a mão de cima, sem a imagem
-            // mexer: quando o gesto é feito, quando se muda de passo ou se
-            // fecha, a vista fica onde está.
-            const largarAMostra = () => {
+            // mexer: quando o gesto é feito, ou se fecha, a vista fica onde
+            // está.
+            const largarOOlhar = () => {
                 const olhar = olharDaCena();
                 if (mostra.volta && olhar) olhar.yawObject.rotation.y += mostra.volta;
                 if (mostra.direcao) mostra.fica = mostra.direcao;
                 mostra.volta = 0;
                 mostra.direcao = null;
-                mostra.desde = -1;
             };
-
-            // Quem está a ver olhou ou aproximou? Vê-se a cada imagem.
-            const vigiar = () => {
-                const passo = passos[atual];
-                if (!passo || feitos.has(atual)) return;
-                if (passo.gesto === 'olhar') {
-                    const olhar = olharDaCena();
-                    if (olhar && Math.abs(olhar.yawObject.rotation.y - referencia.volta) +
-                        Math.abs(olhar.pitchObject.rotation.x - referencia.inclinacao) > OLHOU) {
-                        gestoFeito('olhar');
-                    }
-                } else if (passo.gesto === 'zoom' && Math.abs(anguloPedido - referencia.angulo) > APROXIMOU) {
-                    gestoFeito('zoom');
-                } else if (passo.gesto === 'movimento') {
-                    const agora = viradoPeloTelemovel(olharDaCena());
-                    if (Math.abs(faltaParaOAlvo(agora.volta, referencia.telemovel.volta)) +
-                        Math.abs(agora.inclinacao - referencia.telemovel.inclinacao) > MEXEU) {
-                        gestoFeito('movimento');
-                    }
-                }
-            };
-
-            /**
-             * A cada imagem, logo depois de a cena virar a câmara (ver
-             * juntarAsDuasMaos): vê se o gesto foi feito e, no "olhar à
-             * volta", roda a imagem e põe o cursor sobre o sítio agarrado.
-             *
-             * @param {THREE.Object3D} camara - A câmara da cena.
-             */
-            // ── O "aproximar" mostrado ──
-            // Os dedos (ou a roda e o trackpad) ficam parados um instante;
-            // depois a roda roda para cima, os dedos do trackpad sobem (ou os
-            // dois dedos afastam-se) e a imagem aproxima-se; pára, e tudo
-            // volta para trás até onde estava. A abertura da câmara muda na
-            // própria cena, antes de a imagem ser desenhada, e os desenhos
-            // seguem a mesma curva. Não mexe no ângulo pedido, que é o de
-            // quem está a ver — é por ele que se sabe se aproximou.
-            const ZOOM_CICLO = 5200;
-            // Quanto a abertura fecha, no mais perto.
-            const ZOOM_APERTO = 0.45;
-            let zoomAMostrar = false;
-            const zoomRoda = desenhos['zoom-roda'];
-            const rodaRisca = zoomRoda.querySelector('.ins-roda');
-
-            // A roda não sai do sítio: gira. As estrias andam por dentro dela,
-            // para cima enquanto se aproxima e para baixo enquanto se afasta,
-            // e como se repetem de 4 em 4 parecem não acabar. Uma aproximação
-            // inteira são seis estrias.
-            const giroDaRoda = (k) => -((k * 24) % 4);
-            const trackpadDedos = zoomRoda.querySelector('.ins-trackpad-dedos');
-            const setasCima = zoomRoda.querySelector('.ins-zoom-cima');
-            const setasBaixo = zoomRoda.querySelector('.ins-zoom-baixo');
-            const pincaA = desenhos['zoom-dedos'].querySelector('.ins-pinca-a');
-            const pincaB = desenhos['zoom-dedos'].querySelector('.ins-pinca-b');
-            const pincaSvg = desenhos['zoom-dedos'].querySelector('svg');
-            // Onde os dois dedos pousam, e os sítios da imagem que agarram:
-            // daí em diante vão com eles, e afastam-se exatamente o que a
-            // imagem cresce.
-            const PINCA_A = { x: 126, y: 106 };
-            const PINCA_B = { x: 174, y: 74 };
-            const dedos = { desde: -1, a: null, b: null };
-            const porOsDedos = (a, b) => {
-                if (a) pincaA.style.transform = 'translate(' + a.x.toFixed(2) + 'px, ' + a.y.toFixed(2) + 'px)';
-                if (b) pincaB.style.transform = 'translate(' + b.x.toFixed(2) + 'px, ' + b.y.toFixed(2) + 'px)';
-            };
-            const agarrarOsDedos = (m) => {
-                dedos.a = agarrar(m, PINCA_A);
-                dedos.b = agarrar(m, PINCA_B);
-            };
-            const osDedosVaoComAImagem = (m) => {
-                if (m && dedos.a) porOsDedos(ondeEsta(m, dedos.a), ondeEsta(m, dedos.b));
-            };
-            // Quão perto se está a uma altura do ciclo: 0 onde se começou,
-            // 1 o mais perto.
-            const pertoEm = (f) => {
-                if (f < 0.2) return 0;
-                if (f < 0.45) return entre(f, 0.2, 0.45);
-                if (f < 0.55) return 1;
-                if (f < 0.8) return 1 - entre(f, 0.55, 0.8);
-                return 0;
-            };
-            // A abertura volta a ser a de quem está a ver.
-            const largarOZoom = () => {
-                if (!zoomAMostrar) return;
-                zoomAMostrar = false;
-                const lente = cameraEl.getObject3D('camera');
-                if (lente) {
-                    lente.fov = angulo;
-                    lente.updateProjectionMatrix();
-                }
-            };
-            const mostrarOZoom = (camara) => {
-                const f = menosMovimento ? 0.5 : ((performance.now() - comecouEm) % ZOOM_CICLO) / ZOOM_CICLO;
-                const k = menosMovimento ? 0 : pertoEm(f);
-                const ver = menosMovimento ? 1 : Math.min(entre(f, 0, 0.06), 1 - entre(f, 0.92, 1));
-                const aAfastar = !menosMovimento && f >= 0.5;
-                rodaRisca.style.transform = 'translateY(' + giroDaRoda(k).toFixed(2) + 'px)';
-                trackpadDedos.style.transform = 'translateY(' + (14 - 28 * k).toFixed(2) + 'px)';
-                trackpadDedos.style.opacity = ver.toFixed(3);
-                setasCima.style.opacity = aAfastar ? '0' : '1';
-                setasBaixo.style.opacity = aAfastar ? '1' : '0';
-                pincaA.style.opacity = ver.toFixed(3);
-                pincaB.style.opacity = ver.toFixed(3);
-                // Passo mostrado de novo, ou um ciclo novo: os dedos voltam
-                // ao princípio, parados e ainda sem agarrar nada.
-                if (dedos.desde !== comecouEm || menosMovimento || f < 0.2) {
-                    dedos.desde = comecouEm;
-                    dedos.a = dedos.b = null;
-                    porOsDedos(PINCA_A, PINCA_B);
-                }
-                const lente = cameraEl.getObject3D('camera');
-                if (!lente || menosMovimento) return;
-                const m = passos[atual].desenho === 'zoom-dedos' ? medir(pincaSvg) : null;
-                if (m && f >= 0.2 && !dedos.a) {
-                    // Os dedos pousam: agarram o que têm por baixo.
-                    lente.fov = angulo;
-                    lente.updateProjectionMatrix();
-                    agarrarOsDedos(m);
-                }
-                lente.fov = angulo * (1 - ZOOM_APERTO * k);
-                lente.updateProjectionMatrix();
-                zoomAMostrar = true;
-                if (!m) return;
-                // A imagem cresce a partir do meio dos dois dedos, e não do
-                // meio do ecrã: a vista inclina-se o bastante para esse
-                // sítio não sair de onde está.
-                const acima = m.tela.top + m.tela.height / 2 -
-                    (m.quadro.top + (PINCA_A.y + PINCA_B.y) / 2 * m.escala);
-                const focal = (abertura) => m.tela.height / 2 / Math.tan(abertura * RAD / 2);
-                camara.rotation.x = Math.max(-INCLINACAO_MAXIMA, Math.min(INCLINACAO_MAXIMA,
-                    camara.rotation.x + Math.atan(acima / focal(angulo)) - Math.atan(acima / focal(lente.fov))));
-                osDedosVaoComAImagem(m);
-            };
-
-            // ── O teclado mostrado ──
-            // O W acende-se e a imagem olha para cima; o S, e volta; o A, e
-            // olha para a esquerda; o D, e volta. Cada tecla fica acesa só
-            // enquanto a imagem anda com ela. A volta é uma mão por cima das
-            // outras, como a do "olhar à volta".
-            const TECLAS_CICLO = 6400;
-            const TECLAS_SUBIR = 10 * RAD;
-            const TECLAS_VIRAR = 16 * RAD;
-            const ORDEM_DAS_TECLAS = ['w', 's', 'a', 'd'];
-            const teclasDesenhadas = {};
-            desenhos.teclado.querySelectorAll('.ins-tecla').forEach((t) => { teclasDesenhadas[t.dataset.tecla] = t; });
-            const teclasMostra = { subida: 0, volta: 0 };
-            // A volta das teclas passa para a mão de cima, sem a imagem
-            // mexer, e as teclas apagam-se.
-            const largarAsTeclas = () => {
-                const olhar = olharDaCena();
-                if (olhar) {
-                    olhar.yawObject.rotation.y += teclasMostra.volta;
-                    olhar.pitchObject.rotation.x += teclasMostra.subida;
-                }
-                teclasMostra.volta = 0;
-                teclasMostra.subida = 0;
-                Object.keys(teclasDesenhadas).forEach((k) => teclasDesenhadas[k].classList.remove('acesa'));
-            };
-            const mostrarAsTeclas = (camara) => {
-                if (menosMovimento) return;
-                const f = ((performance.now() - comecouEm) % TECLAS_CICLO) / TECLAS_CICLO;
-                // Quatro vezes, uma por tecla, entre 0,08 e 0,92 do ciclo.
-                const vez = Math.floor((f - 0.08) / 0.21);
-                const dentro = ((f - 0.08) - vez * 0.21) / 0.21;
-                const acesa = f >= 0.08 && f < 0.92 && dentro < 0.8 ? ORDEM_DAS_TECLAS[vez] : null;
-                Object.keys(teclasDesenhadas).forEach((k) => teclasDesenhadas[k].classList.toggle('acesa', k === acesa));
-                // Quanto se subiu e virou: o W sobe, o S desce de volta, o A
-                // vira para a esquerda, o D volta.
-                const andou = (i) => (f < 0.08 + i * 0.21 ? 0 : entre(Math.min(1, ((f - 0.08) - i * 0.21) / 0.21), 0, 0.8));
-                teclasMostra.subida = TECLAS_SUBIR * (andou(0) - andou(1));
-                teclasMostra.volta = TECLAS_VIRAR * (andou(2) - andou(3));
-                camara.rotation.x += teclasMostra.subida;
-                camara.rotation.y += teclasMostra.volta;
-            };
-
-            // ── O "mexer o telemóvel" mostrado ──
-            // O telemóvel desenhado fica de frente um instante; depois vira
-            // para a esquerda, para a direita e volta ao meio — pela mesma
-            // curva do "olhar à volta" — e a imagem roda com ele, para o
-            // mesmo lado. Virar é estreitá-lo e levá-lo para esse lado, como
-            // quem o vê rodar de cima. A volta é uma mão por cima das outras,
-            // como a do teclado.
-            const MOVIMENTO_CICLO = 4400;
-            const MOVIMENTO_VIRAR = 32 * RAD;
-            // Quanto o telemóvel desenhado anda para o lado quando vira.
-            const MOVIMENTO_RAIO = 46;
-            const telemovelDesenhado = desenhos.movimento.querySelector('.ins-telemovel');
-            const movimentoMostra = { volta: 0 };
-            const porOTelemovel = (angulo) => {
-                const largura = Math.cos(angulo);
-                const lado = MOVIMENTO_RAIO * Math.sin(angulo);
-                telemovelDesenhado.setAttribute('transform',
-                    'translate(' + (150 + lado).toFixed(2) + ' 70) scale(' + largura.toFixed(4) + ' 1)');
-            };
-            // A volta do desenho passa para a mão de cima, sem a imagem
-            // mexer, e o telemóvel desenhado volta a ficar de frente.
-            const largarOMovimento = () => {
-                const olhar = olharDaCena();
-                if (olhar && movimentoMostra.volta) olhar.yawObject.rotation.y += movimentoMostra.volta;
-                movimentoMostra.volta = 0;
-                porOTelemovel(0);
-            };
-            const mostrarOMovimento = (camara) => {
-                if (menosMovimento) return;
-                const f = ((performance.now() - comecouEm) % MOVIMENTO_CICLO) / MOVIMENTO_CICLO;
-                const angulo = MOVIMENTO_VIRAR * ladoEm(f);
-                porOTelemovel(angulo);
-                // Virar o telemóvel para a direita olha para a direita: a
-                // câmara roda ao contrário do sentido dos ângulos da cena.
-                movimentoMostra.volta = -angulo;
-                camara.rotation.y += movimentoMostra.volta;
-            };
-
-            const olharNaCamara = (camara) => {
-                if (caixa.hidden) return;
-                if (aberta) {
-                    // Se o gesto foi feito agora, a volta que o desenho dava
-                    // acabou de passar para a mão de cima: conta já nesta
-                    // imagem, senão a vista dava um salto de uma imagem.
-                    const olhar = olharDaCena();
-                    const antes = olhar ? [olhar.yawObject.rotation.y, olhar.pitchObject.rotation.x] : null;
-                    vigiar();
-                    if (antes) {
-                        camara.rotation.y += olhar.yawObject.rotation.y - antes[0];
-                        camara.rotation.x += olhar.pitchObject.rotation.x - antes[1];
-                    }
-                }
-                const passo = passos[atual];
-                const aMostrar = aberta && passo && !feitos.has(atual) ? passo.desenho : '';
-                // Um desenho que se está a apagar continua agarrado à
-                // imagem: quem está a ver já a anda a mexer, e o dedo não pode
-                // ficar para trás, a escorregar por cima dela.
-                if (aMostrar !== 'olhar' && mostra.fica) {
-                    const m = medir(olharSvg);
-                    const aqui = m && ondeEsta(m, mostra.fica);
-                    if (aqui) porOCursor(aqui.x, aqui.y, 0.86, Number(olharMao.style.opacity), Number(olharAnel.style.opacity));
-                }
-                if (aMostrar !== 'zoom-dedos' && dedos.a) osDedosVaoComAImagem(medir(pincaSvg));
-                if (!aMostrar) return;
-                if (passo.desenho === 'zoom-roda' || passo.desenho === 'zoom-dedos') {
-                    mostrarOZoom(camara);
-                    return;
-                }
-                if (passo.desenho === 'teclado') {
-                    mostrarAsTeclas(camara);
-                    return;
-                }
-                if (passo.desenho === 'movimento') {
-                    mostrarOMovimento(camara);
-                    return;
-                }
-                if (passo.desenho !== 'olhar') return;
+            const mostrarOOlhar = (camara) => {
                 if (menosMovimento) {
                     porOCursor(OLHAR_MEIO.x, OLHAR_MEIO.y, 0.86, 1, 1);
                     return;
                 }
-                // Passo mostrado de novo: o ciclo volta ao princípio.
-                if (mostra.desde !== comecouEm) {
-                    largarAMostra();
-                    mostra.fica = null;
-                    mostra.desde = comecouEm;
-                }
-                const f = ((performance.now() - comecouEm) % OLHAR_CICLO) / OLHAR_CICLO;
+                const f = alturaDoCiclo();
                 const cursor = Math.min(entre(f, 0, 0.06), 1 - entre(f, 0.92, 1));
                 const quadrado = Math.min(entre(f, OLHAR_CARREGA, OLHAR_CARREGA + 0.03), 1 - entre(f, 0.86, 0.89));
                 const encolhe = 1 - 0.14 * quadrado;
@@ -3333,182 +2668,168 @@
                 const aqui = ondeEsta(m, mostra.direcao) || OLHAR_MEIO;
                 porOCursor(aqui.x, aqui.y, encolhe, cursor, quadrado);
             };
-            instrucoesNaCamara = olharNaCamara;
 
-            const nomearPontos = () => {
-                Array.from(pontos.children).forEach((ponto, i) => {
-                    const nome = t('ins.passo').replace('{n}', i + 1).replace('{total}', passos.length);
-                    ponto.setAttribute('aria-label', nome);
-                    ponto.title = nome;
-                });
+            // ── O "mexer o telemóvel" mostrado ──
+            // O telemóvel desenhado fica ao meio um instante; depois anda
+            // para a esquerda, para a direita e volta ao meio — pela mesma
+            // curva do deslize — e a imagem roda com ele, para o mesmo
+            // lado. Tem sempre o mesmo tamanho e o mesmo feitio: só anda,
+            // nunca se estreita nem se estica (pedido de quem fez o site).
+            // A volta é uma mão por cima das outras.
+            const MOVIMENTO_VIRAR = 32 * RAD;
+            // Quanto anda para cada lado, em unidades do desenho.
+            const MOVIMENTO_ALCANCE = 40;
+            const telemovelDesenhado = desenhos.movimento.querySelector('.ins-telemovel');
+            const movimentoMostra = { volta: 0 };
+            const porOTelemovel = (lado) => {
+                telemovelDesenhado.setAttribute('transform',
+                    'translate(' + (150 + MOVIMENTO_ALCANCE * lado).toFixed(2) + ' 72)');
+            };
+            // A volta do desenho passa para a mão de cima, sem a imagem
+            // mexer; o telemóvel desenhado apaga-se onde está.
+            const largarOMovimento = () => {
+                const olhar = olharDaCena();
+                if (olhar && movimentoMostra.volta) olhar.yawObject.rotation.y += movimentoMostra.volta;
+                movimentoMostra.volta = 0;
+            };
+            const mostrarOMovimento = (camara) => {
+                if (menosMovimento) return;
+                const lado = ladoEm(alturaDoCiclo());
+                porOTelemovel(lado);
+                // Virar o telemóvel para a direita olha para a direita: a
+                // câmara roda ao contrário do sentido dos ângulos da cena.
+                movimentoMostra.volta = -MOVIMENTO_VIRAR * lado;
+                camara.rotation.y += movimentoMostra.volta;
             };
 
-            // Os passos que servem a este aparelho. Escolhidos ao abrir, e
-            // não antes: o botão dos óculos só aparece um pouco depois de a
-            // página abrir, quando se sabe se os há.
-            const escolherPassos = () => {
-                const temOculos = vrBtn.style.display !== 'none';
-                passos = comMovimento() ? PASSOS_DO_MOVIMENTO
-                    : (porToque ? PASSOS_DO_DEDO : PASSOS_DO_RATO).filter((p) => p.so !== 'oculos' || temOculos);
-                // Com um passo só não há passos a contar nem para onde ir:
-                // fica só a cruz, para fechar.
-                const umSo = passos.length < 2;
-                pontos.style.display = umSo ? 'none' : '';
-                numeroEl.style.display = umSo ? 'none' : '';
-                // Um quadradinho por passo; carregar num leva a esse passo.
-                pontos.innerHTML = '';
-                passos.forEach((passo, i) => {
-                    const ponto = document.createElement('button');
-                    ponto.type = 'button';
-                    ponto.addEventListener('click', () => { if (i !== atual) trocar(() => mostrar(i)); });
-                    pontos.appendChild(ponto);
-                });
-                nomearPontos();
-                traduzir(caixa);
+            // Quem está a ver já deslizou, ou já virou o telemóvel? Vê-se a
+            // cada imagem. Onde o desenho é o do telemóvel, deslizar com o
+            // dedo também serve.
+            const vigiar = () => {
+                const olhar = olharDaCena();
+                if (feito || !olhar || performance.now() - comecouEm < 350) return;
+                const deslizou = Math.abs(olhar.yawObject.rotation.y - referencia.volta) +
+                    Math.abs(olhar.pitchObject.rotation.x - referencia.inclinacao) > OLHOU;
+                // A primeira leitura do sensor não é um movimento: é a posição
+                // em que o telemóvel já estava. É a partir dela que se conta
+                // — no iPhone só chega depois de dada a licença, com o
+                // desenho já à vista.
+                const sensor = olhar.magicWindowControls && olhar.magicWindowControls.enabled &&
+                    olhar.magicWindowControls.deviceOrientation;
+                if (!sensorLido && sensor && typeof sensor.alpha === 'number') {
+                    sensorLido = true;
+                    referencia.telemovel = viradoPeloTelemovel(olhar);
+                }
+                const agora = viradoPeloTelemovel(olhar);
+                const virou = sensorLido && gesto === 'movimento' &&
+                    Math.abs(faltaParaOAlvo(agora.volta, referencia.telemovel.volta)) +
+                    Math.abs(agora.inclinacao - referencia.telemovel.inclinacao) > MEXEU;
+                if (deslizou || virou) gestoFeito();
             };
 
-            const escrever = () => {
-                const passo = passos[atual];
-                nomeEl.textContent = t(passo.titulo);
-                textoEl.textContent = t(passo.texto);
-                numeroEl.textContent = (atual + 1) + ' / ' + passos.length;
-            };
-            const anunciar = () => {
-                // Com um passo só, não se diz "passo 1 de 1".
-                const contagem = passos.length < 2 ? ''
-                    : t('ins.passo').replace('{n}', atual + 1).replace('{total}', passos.length) + '. ';
-                anuncio.textContent = contagem + nomeEl.textContent + '. ' + textoEl.textContent;
-            };
-
-            const mostrar = (n) => {
-                clearTimeout(relogioDoFeito);
-                largarAMostra();
-                largarOZoom();
-                largarAsTeclas();
-                largarOMovimento();
-                atual = Math.max(0, Math.min(passos.length - 1, n));
-                const passo = passos[atual];
-                comecouEm = performance.now();
-                lerReferencia();
-                const gesto = !!passo.gesto;
-                const feito = feitos.has(atual);
-                Object.keys(desenhos).forEach((k) => {
-                    desenhos[k].classList.toggle('ativo', passo.desenho === k && !feito);
-                    desenhos[k].classList.remove('feito');
-                });
-                cartao.classList.toggle('a-espera', gesto && !feito);
-                cartao.classList.toggle('feito', gesto && feito);
-                Array.from(pontos.children).forEach((ponto, i) => {
-                    ponto.classList.toggle('atual', i === atual);
-                    ponto.classList.toggle('visto', i !== atual && (feitos.has(i) || i < atual));
-                    if (i === atual) ponto.setAttribute('aria-current', 'step');
-                    else ponto.removeAttribute('aria-current');
-                });
-
-                // No primeiro não há para onde voltar.
-                const primeiro = atual === 0;
-                esquerda.classList.toggle('escondida', primeiro);
-                esquerda.tabIndex = primeiro ? -1 : 0;
-
-                // No último, a seta da direita passa a ser a cruz de saída.
-                const ultimo = atual === passos.length - 1;
-                direita.innerHTML = ultimo ? CRUZ : SETA_DIREITA;
-                const chave = ultimo ? 'ins.fechar' : 'palco.seguinte';
-                direita.setAttribute('data-i18n-aria', chave);
-                direita.setAttribute('data-i18n-title', chave);
-                // A tradução procura dentro do que se lhe dá: vai-se ao pai.
-                traduzir(direita.parentNode);
-
-                escrever();
-                anunciar();
-                arrumarDesenhos();
+            /**
+             * A cada imagem, logo depois de a cena virar a câmara (ver
+             * juntarAsDuasMaos): vê se o gesto foi feito e, enquanto não,
+             * roda a imagem com o desenho.
+             *
+             * @param {THREE.Object3D} camara - A câmara da cena.
+             */
+            instrucoesNaCamara = (camara) => {
+                if (caixa.hidden) return;
+                if (aberta) {
+                    // Se o gesto foi feito agora, a volta que o desenho dava
+                    // acabou de passar para a mão de cima: conta já nesta
+                    // imagem, senão a vista dava um salto de uma imagem.
+                    const olhar = olharDaCena();
+                    const antes = olhar ? [olhar.yawObject.rotation.y, olhar.pitchObject.rotation.x] : null;
+                    vigiar();
+                    if (antes) {
+                        camara.rotation.y += olhar.yawObject.rotation.y - antes[0];
+                        camara.rotation.x += olhar.pitchObject.rotation.x - antes[1];
+                    }
+                }
+                if (aberta && !feito) {
+                    if (gesto === 'movimento') mostrarOMovimento(camara);
+                    else mostrarOOlhar(camara);
+                    return;
+                }
+                // Um desenho que se está a apagar continua agarrado à
+                // imagem: quem está a ver já a anda a mexer, e o dedo não pode
+                // ficar para trás, a escorregar por cima dela.
+                if (mostra.fica) {
+                    const m = medir(olharSvg);
+                    const aqui = m && ondeEsta(m, mostra.fica);
+                    if (aqui) porOCursor(aqui.x, aqui.y, 0.86, Number(olharMao.style.opacity), Number(olharAnel.style.opacity));
+                }
             };
 
-            // O espaço livre por cima do cartão, onde vai o desenho do gesto.
-            // Mede-se a cada passo (o texto muda a altura do cartão) e
-            // sempre que o ecrã muda de tamanho ou de posição.
-            function arrumarDesenhos() {
-                if (!aberta) return;
-                const topo = cartao.getBoundingClientRect().top;
-                caixa.style.setProperty('--livre', Math.max(60, topo - 12).toFixed(0) + 'px');
-            }
-            window.addEventListener('resize', arrumarDesenhos);
-
-            // Troca de passo com o cartão a esbater-se e a voltar.
-            const trocar = (fazer) => {
-                clearTimeout(relogioDaTroca);
-                cartao.classList.add('a-trocar');
-                relogioDaTroca = setTimeout(() => {
-                    fazer();
-                    cartao.classList.remove('a-trocar');
-                }, 220);
-            };
-
-            const seguinte = () => {
-                if (atual >= passos.length - 1) fechar();
-                else trocar(() => mostrar(atual + 1));
-            };
-            const anterior = () => { if (atual > 0) trocar(() => mostrar(atual - 1)); };
-
-            // O gesto feito: visto no título, o desenho apaga-se, e passa-se
-            // ao seguinte um instante depois.
-            function gestoFeito(nome) {
-                if (!aberta) return;
-                const passo = passos[atual];
-                if (!passo || passo.gesto !== nome || feitos.has(atual)) return;
-                if (performance.now() - comecouEm < 350) return;
+            // O gesto feito: o desenho apaga-se, e um instante depois o
+            // filme segue.
+            function gestoFeito() {
                 // O desenho vai apagar-se com a imagem já a mexer: se ainda
-                // não tinha agarrado nada, agarra agora (ver `olharNaCamara`).
-                if (passo.desenho === 'olhar' && !mostra.direcao) {
+                // não tinha agarrado nada, agarra agora.
+                if (gesto === 'olhar' && !mostra.direcao) {
                     const m = medir(olharSvg);
                     if (m) mostra.fica = agarrar(m, OLHAR_MEIO);
                 }
-                if (passo.desenho === 'zoom-dedos' && !dedos.a) {
-                    const m = medir(pincaSvg);
-                    if (m) agarrarOsDedos(m);
-                }
-                largarAMostra();
-                largarOZoom();
-                largarAsTeclas();
+                largarOOlhar();
                 largarOMovimento();
-                feitos.add(atual);
-                cartao.classList.remove('a-espera');
-                cartao.classList.add('feito');
-                const desenho = desenhos[passo.desenho];
-                if (desenho) desenho.classList.add('feito');
+                feito = true;
+                desenhos[gesto].classList.add('feito');
                 anuncio.textContent = t('ins.feito');
-                const este = atual;
-                relogioDoFeito = setTimeout(() => { if (aberta && atual === este) seguinte(); }, 1400);
+                clearTimeout(relogio);
+                relogio = setTimeout(acabar, 1400);
             }
 
-            // O W, o A, o S e o D (quem os trata é o ficheiro do comando).
-            window.addEventListener('keydown', (e) => {
-                if (!aberta || e.altKey || e.ctrlKey || e.metaKey) return;
-                if (/^[wasd]$/i.test(e.key)) gestoFeito('teclado');
-            }, true);
+            // Fecha, mas não a meio de um arrasto: a vista endireita-se ao
+            // fechar, e isso arrancava a imagem de debaixo do dedo.
+            function acabar() {
+                const olhar = olharDaCena();
+                if (olhar && (olhar.mouseDown || olhar.touchStarted)) {
+                    relogio = setTimeout(acabar, 200);
+                    return;
+                }
+                fechar();
+            }
+
+            // Enquanto o iPhone pergunta se pode ler o sensor, esperam.
+            const sairSozinhas = () => {
+                if (licencaDoMovimento === 'a pedir') relogio = setTimeout(sairSozinhas, SAEM_SOZINHAS);
+                else acabar();
+            };
 
             // As do movimento têm memória à parte: quem já tinha visto as do
             // dedo vê esta uma vez — é coisa nova.
-            const chaveDasVistas = () => (comMovimento() ? CHAVE_DO_MOVIMENTO_VISTO : CHAVE);
             const jaVistas = () => {
-                try { return localStorage.getItem(chaveDasVistas()) === 'vistas'; } catch (e) { return false; }
+                const chave = comMovimento() ? CHAVE_DO_MOVIMENTO_VISTO : CHAVE;
+                try { return localStorage.getItem(chave) === 'vistas'; } catch (e) { return false; }
             };
             const guardarVistas = () => {
-                // Guarda-se a da versão que esteve aberta.
-                const chave = passos === PASSOS_DO_MOVIMENTO ? CHAVE_DO_MOVIMENTO_VISTO : CHAVE;
+                // Guarda-se a do desenho que esteve à vista.
+                const chave = gesto === 'movimento' ? CHAVE_DO_MOVIMENTO_VISTO : CHAVE;
                 try { localStorage.setItem(chave, 'vistas'); } catch (e) { /* sem memória: voltam da próxima vez */ }
             };
 
             const abrir = () => {
                 if (aberta) return;
                 aberta = true;
-                feitos.clear();
-                escolherPassos();
+                feito = false;
+                sensorLido = false;
+                gesto = comMovimento() ? 'movimento' : 'olhar';
+                mostra.fica = null;
+                porOTelemovel(0);
+                comecouEm = performance.now();
+                lerReferencia();
+                Object.keys(desenhos).forEach((k) => {
+                    desenhos[k].classList.toggle('ativo', k === gesto);
+                    desenhos[k].classList.remove('feito');
+                });
                 caixa.hidden = false;
                 document.body.classList.add('com-instrucoes');
-                mostrar(0);
                 requestAnimationFrame(() => requestAnimationFrame(() => caixa.classList.add('aberta')));
-                try { cartao.focus({ preventScroll: true }); } catch (e) { cartao.focus(); }
+                anuncio.textContent = FRASES[gesto].map(t).join('. ');
+                clearTimeout(relogio);
+                relogio = setTimeout(sairSozinhas, SAEM_SOZINHAS);
                 // O filme espera por quem está a praticar.
                 if (!video.paused) {
                     pararamOFilme = true;
@@ -3519,15 +2840,11 @@
             const fechar = () => {
                 if (!aberta) return;
                 aberta = false;
-                clearTimeout(relogioDoFeito);
-                clearTimeout(relogioDaTroca);
-                cartao.classList.remove('a-trocar');
-                largarAMostra();
-                largarOZoom();
-                largarAsTeclas();
+                clearTimeout(relogio);
+                largarOOlhar();
                 largarOMovimento();
                 guardarVistas();
-                if (caixa.contains(document.activeElement)) document.activeElement.blur();
+                anuncio.textContent = '';
                 caixa.classList.remove('aberta');
                 document.body.classList.remove('com-instrucoes');
                 setTimeout(() => { if (!aberta) caixa.hidden = true; }, 350);
@@ -3538,34 +2855,32 @@
                 pararamOFilme = false;
             };
 
-            direita.addEventListener('click', seguinte);
-            esquerda.addEventListener('click', anterior);
-            fecharBotao.addEventListener('click', fechar);
+            // Um toque ou um clique na imagem, sem arrastar, dispensa-as
+            // (ver handleInteractionEnd). Menos o toque que está a pedir a
+            // licença do sensor ao iPhone: esse é para poder praticar.
+            const dispensar = () => {
+                if (performance.now() - comecouEm < 350 || licencaDoMovimento === 'a pedir') return;
+                fechar();
+            };
 
-            // As teclas ficam para o cartão enquanto o foco lá estiver: as
-            // setas não saltam no filme nem mudam de paragem lá fora, e o
-            // Escape não fecha a janela da rota. O Espaço e o Enter num
-            // botão do cartão carregam nesse botão, e não pausam o filme.
-            caixa.addEventListener('keydown', (e) => {
-                if (!aberta) return;
-                if (e.key === 'ArrowRight') { seguinte(); }
-                else if (e.key === 'ArrowLeft') { anterior(); }
-                else if (e.key === 'Escape') { fechar(); }
-                else {
-                    if ((e.key === ' ' || e.key === 'Enter') && e.target.closest('button')) e.stopPropagation();
-                    return;
-                }
+            // O Escape fecha-as a elas, e não a janela da rota: apanha-se
+            // antes de ir para o mapa (ver comando-paginas.js).
+            window.addEventListener('keydown', (e) => {
+                if (!aberta || e.key !== 'Escape') return;
                 e.preventDefault();
-                e.stopPropagation();
-            });
+                e.stopImmediatePropagation();
+                fechar();
+            }, true);
 
-            window.addEventListener('idiomamudou', () => {
-                nomearPontos();
-                if (aberta) { escrever(); anunciar(); }
+            // Quem põe o filme a andar, com o Espaço ou no botão, já não
+            // quer praticar. (Uma troca de qualidade também o põe a andar, e
+            // essa não conta.)
+            video.addEventListener('play', () => {
+                if (aberta && !aTrocarDeVersao()) fechar();
             });
 
             // Só nas rotas: uma entrevista em ecrã plano não tem volta a
-            // dar. E não dentro dos óculos, onde o cartão não se vê.
+            // dar. E não dentro dos óculos, onde o desenho não se vê.
             const podem = () => !jaVistas() && !ecraPlano && !pedidoDeVR && !scene.is('vr-mode');
 
             // Pouco depois de o filme começar a andar — com a imagem já no
@@ -3577,7 +2892,7 @@
             if (cortinaAberta) quandoOFilmeAnda();
             else document.addEventListener('filme360aAndar', quandoOFilmeAnda, { once: true });
 
-            return { abrir, fechar };
+            return { abrir, fechar, dispensar };
         })();
 
         // ---- Dentro dos óculos, o sensor de movimento manda sempre ----
@@ -3613,13 +2928,16 @@
 
         const handleInteractionEnd = (clientX, clientY, target, porToque) => {
             if (target.closest('.video-controls') || target.closest('#play-overlay') || target.closest('.big-play-btn')) return;
-            // Enquanto se pratica, o filme espera parado: um toque na imagem
-            // não o põe a andar por baixo dos desenhos.
-            if (document.body.classList.contains('com-instrucoes')) return;
-
             const dx = clientX - mousedownPos.x;
             const dy = clientY - mousedownPos.y;
             const dist = Math.sqrt(dx*dx + dy*dy);
+
+            // Enquanto se pratica o filme espera parado: um toque na imagem,
+            // sem arrastar, dispensa as instruções, e o filme segue.
+            if (document.body.classList.contains('com-instrucoes')) {
+                if (dist < 10 && target.tagName.toLowerCase() === 'canvas') instrucoes.dispensar();
+                return;
+            }
 
             if (dist < 10 && target.tagName.toLowerCase() === 'canvas') {
                 if (porToque && noPalco) {
