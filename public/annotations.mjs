@@ -1468,15 +1468,16 @@ AnnotationController.prototype.initialize = function() {
                 <div class="marker-label">${ann.label}</div>
             `;
         } else if (ann.cena) {
-            // A cena: um cubo só com as arestas, visto de lado — a face da
-            // frente, a de trás e as quatro que as ligam. As mesmas medidas
-            // dos outros desenhos: 20 de largura e o mesmo traço.
+            // A cena: um cubo só com as arestas, visto de lado — o contorno,
+            // de uma vez, e as arestas de dentro a acabar nele. Estas não
+            // têm a ponta quadrada dos outros desenhos: nos cantos ela saía
+            // para fora do cubo. As mesmas medidas: 20 de largura e o mesmo
+            // traço.
             el.innerHTML = `
                 <div class="marker-dot ${isViewed ? 'viewed' : ''}">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
-                        <rect x="2" y="8" width="14" height="14"></rect>
-                        <rect x="8" y="2" width="14" height="14"></rect>
-                        <path d="M2 8 8 2 M16 8 22 2 M16 22 22 16 M2 22 8 16"></path>
+                        <polygon points="2 8, 8 2, 22 2, 22 16, 16 22, 2 22"></polygon>
+                        <path stroke-linecap="butt" d="M2 8H16V22 M16 8 22 2 M8 2V16H22 M8 16 2 22"></path>
                     </svg>
                 </div>
                 <div class="marker-label">${ann.label}</div>

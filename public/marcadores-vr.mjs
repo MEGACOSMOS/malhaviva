@@ -76,14 +76,16 @@ function desenharPlaca(ann, nome, visto) {
     const Y = (v) => qy + margem + v * u;
     c.beginPath();
     if (ann.cena) {
-        // O cubo da cena, só com as arestas: a face da frente, a de trás e
-        // as quatro que as ligam.
-        c.rect(X(2), Y(8), 14 * u, 14 * u);
-        c.rect(X(8), Y(2), 14 * u, 14 * u);
-        c.moveTo(X(2), Y(8)); c.lineTo(X(8), Y(2));
+        // O cubo da cena, só com as arestas: o contorno e, sem a ponta
+        // quadrada, que saía para fora dele, as arestas de dentro.
+        c.lineCap = 'butt';
+        c.moveTo(X(2), Y(8)); c.lineTo(X(8), Y(2)); c.lineTo(X(22), Y(2));
+        c.lineTo(X(22), Y(16)); c.lineTo(X(16), Y(22)); c.lineTo(X(2), Y(22));
+        c.closePath();
+        c.moveTo(X(2), Y(8)); c.lineTo(X(16), Y(8)); c.lineTo(X(16), Y(22));
         c.moveTo(X(16), Y(8)); c.lineTo(X(22), Y(2));
-        c.moveTo(X(16), Y(22)); c.lineTo(X(22), Y(16));
-        c.moveTo(X(2), Y(22)); c.lineTo(X(8), Y(16));
+        c.moveTo(X(8), Y(2)); c.lineTo(X(8), Y(16)); c.lineTo(X(22), Y(16));
+        c.moveTo(X(8), Y(16)); c.lineTo(X(2), Y(22));
     } else if (!ann.is360) {
         // A câmara do testemunho, vista de lado: o corpo e a objectiva.
         c.rect(X(2), Y(6), 13 * u, 12 * u);

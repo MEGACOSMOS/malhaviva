@@ -4893,9 +4893,8 @@
         <li class="legenda-linha" data-tipo="cena">
             <span class="legenda-marcador cena" aria-hidden="true">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter">
-                    <rect x="2" y="8" width="14" height="14"></rect>
-                    <rect x="8" y="2" width="14" height="14"></rect>
-                    <path d="M2 8 8 2 M16 8 22 2 M16 22 22 16 M2 22 8 16"></path>
+                    <polygon points="2 8, 8 2, 22 2, 22 16, 16 22, 2 22"></polygon>
+                    <path stroke-linecap="butt" d="M2 8H16V22 M16 8 22 2 M8 2V16H22 M8 16 2 22"></path>
                 </svg>
             </span>
             <span data-i18n="def.cenas">Cenas</span>
@@ -6403,7 +6402,7 @@
         <pc-asset id="splat-scene" src="splat_v2/lod-meta.json" type="gsplat"></pc-asset>
         <pc-asset id="camera-controls-script" src="./camera-controls.mjs?v=64" type="script"></pc-asset>
         <pc-asset id="camera-coords-script" src="./coords.mjs?v=7" type="script"></pc-asset>
-        <pc-asset id="annotations-script" src="./annotations.mjs?v=134" type="script"></pc-asset>
+        <pc-asset id="annotations-script" src="./annotations.mjs?v=135" type="script"></pc-asset>
         <pc-asset id="measure-script" src="./measure.mjs?v=1" type="script"></pc-asset>
         <pc-asset id="escala-script" src="./escala.mjs?v=3" type="script"></pc-asset>
         <pc-asset id="compass-script" src="./compass.mjs?v=3" type="script"></pc-asset>
@@ -6538,7 +6537,7 @@
         import { criarAfinadorDeFluidez, construirEscada } from './fluidez.mjs?v=2';
         import { criarEscolhaDeModo } from './escolha-de-qualidade.mjs?v=5';
         import { criarAfinadorDaDistancia } from './distancia-pela-fluidez.mjs?v=1';
-        import { criarModoVR } from './vr.mjs?v=18';
+        import { criarModoVR } from './vr.mjs?v=19';
         import { ligarCeu } from './ceu.mjs?v=20';
         import { ligarEdificios } from './edificios.mjs?v=7';
         import { ligarBairroEmMalha } from './bairro-malha.mjs?v=28';
