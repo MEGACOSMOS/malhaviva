@@ -13,6 +13,11 @@
  * malha as manchas vão-se desfazendo por cima dela. A fotografia da malha foi
  * tirada às próprias manchas, para as cores serem as mesmas.
  *
+ * As manchas não tapam tudo: por entre elas vê-se um pouco do que está atrás.
+ * Por isso a malha só aparece onde faz falta: ao longe e, ao perto, no chão
+ * do meio da rua; nunca atrás de outra parede, nem para lá das pontas da rua,
+ * onde ela são cacos e ficam sempre as manchas.
+ *
  * Até onde vão as manchas boas não é fixo: começa em `DISTANCIA_LOD` metros e
  * afina-se pela fluidez, com o mesmo afinador do bairro (ver
  * distancia-pela-fluidez.mjs). Um aparelho folgado acaba com a rua toda no
@@ -58,6 +63,34 @@ const passagemParaAMalha = (distancia) => {
     const comeca = acaba / 2;
     return { comeca, acaba, entra: [comeca * 1.25, comeca * 1.25 + 0.2] };
 };
+/**
+ * Ao perto, da malha só se desenha o chão do meio da rua, onde as manchas são
+ * ralas: até estes metros para cada lado da linha do meio, ou até às paredes,
+ * onde a rua é mais estreita. Mais para fora as manchas já tapam tudo, e está
+ * lá o chão de dentro das casas, que se via através das paredes.
+ */
+const MEIO_DA_RUA = 4;
+/** Desfaz-se antes de lá chegar, aos poucos, na cor do fundo: a partir desta parte da largura. */
+const MEIO_DA_RUA_INTEIRO = 0.7;
+/** Quanto antes de uma parede acaba, em metros. */
+const FOLGA_DAS_PAREDES = 0.3;
+/** Quanto continua para lá das pontas do caminho, se não houver lá uma parede, em metros: dali ainda se vê o chão. */
+const CHAO_ALEM_DAS_PONTAS = 9;
+/** E só o que está à altura do chão, a menos destes metros dele: acima são degraus, caixotes, soleiras. */
+const ALTURA_DO_CHAO = 0.3;
+/**
+ * Para lá das pontas do caminho não houve câmara, e a malha são cacos: entre
+ * estes metros depois de cada ponta ela some, e daí para lá ficam sempre as
+ * manchas, por mais longe que estejam. Só o chão da rua continua.
+ */
+const SO_MANCHAS = [1, 3];
+/**
+ * Da malha só se vê a primeira superfície: o que está mais do que isto atrás
+ * dela, em metros, não se desenha (ver `medirPrimeiraSuperficie`).
+ */
+const ATRAS_DE_OUTRA = 0.3;
+/** A beira de uma parede, em metros, onde não se esconde o que está por trás: a malha e as manchas não acabam no mesmo sítio, e ficava uma risca de céu entre elas. */
+const BEIRA_DAS_PAREDES = 0.08;
 /** Quanto deixa passar uma parede de manchas bem cheia (ver MANCHAS_VS). */
 const O_QUE_PASSA = 0.1;
 
@@ -96,19 +129,38 @@ void main(void) {
     gl_Position = vec4(vertex_position.xy, 0.0, 1.0);
 }`;
 
-// O fundo: o céu e, abaixo do horizonte, a cor do chão ao longe.
+// A cor do fundo, conforme a altura para onde se olha: o céu e, abaixo do
+// horizonte, a cor do chão ao longe.
+const COR_DO_FUNDO = `
+uniform vec3 uCeuEmBaixo;
+uniform vec3 uCeuEmCima;
+uniform vec3 uChaoAoLonge;
+vec3 corDoFundo(float alto) {
+    vec3 ceu = mix(uCeuEmBaixo, uCeuEmCima, smoothstep(0.0, 0.75, alto));
+    return mix(ceu, uChaoAoLonge, smoothstep(0.02, -0.12, alto));
+}`;
+
 const FUNDO_FS = `
 precision highp float;
 varying vec2 vPonto;
 uniform vec4 uOlhar;
-uniform vec3 uCeuEmBaixo;
-uniform vec3 uCeuEmCima;
-uniform vec3 uChaoAoLonge;
+${COR_DO_FUNDO}
 void main(void) {
     vec3 raio = vec3(vPonto * uOlhar.xy, -1.0);
     float alto = (raio.y * uOlhar.w + uOlhar.z) / length(raio);
-    vec3 ceu = mix(uCeuEmBaixo, uCeuEmCima, smoothstep(0.0, 0.75, alto));
-    gl_FragColor = vec4(mix(ceu, uChaoAoLonge, smoothstep(0.02, -0.12, alto)), 1.0);
+    gl_FragColor = vec4(corDoFundo(alto), 1.0);
+}`;
+
+// Se um sítio está para lá de uma das pontas do caminho (ver SO_MANCHAS): 0
+// na rua, 1 lá fora. De cada ponta: para onde a rua continuava, em x e z, e
+// a que distância fica ela nessa direção.
+const ALEM_DAS_PONTAS = `
+uniform vec3 uPontaA;
+uniform vec3 uPontaB;
+float alemDasPontas(vec3 sitio) {
+    float a = dot(sitio.xz, uPontaA.xy) - uPontaA.z;
+    float b = dot(sitio.xz, uPontaB.xy) - uPontaB.z;
+    return smoothstep(${SO_MANCHAS[0].toFixed(1)}, ${SO_MANCHAS[1].toFixed(1)}, max(a, b));
 }`;
 
 // A malha fica um metro e vinte atrás de onde está, só para as contas de
@@ -117,15 +169,18 @@ void main(void) {
 const MALHA_VS = `
 attribute vec3 vertex_position;
 attribute vec2 vertex_texCoord0;
+attribute vec2 vertex_texCoord1;
 uniform mat4 matrix_model;
 uniform mat4 matrix_viewProjection;
 uniform vec3 uOlho;
 varying vec2 vUv;
+varying vec2 vNaRua;
 varying vec3 vSitio;
 void main(void) {
     vec4 sitio = matrix_model * vec4(vertex_position, 1.0);
     vSitio = sitio.xyz;
     vUv = vertex_texCoord0;
+    vNaRua = vertex_texCoord1;
     gl_Position = matrix_viewProjection * sitio;
     vec3 raio = sitio.xyz - uOlho;
     vec4 atras = matrix_viewProjection * vec4(sitio.xyz + normalize(raio) * 1.2, 1.0);
@@ -134,22 +189,71 @@ void main(void) {
 
 // A malha entra ponto a ponto, num grão fino, enquanto as manchas ainda a
 // tapam: assim a linha onde ela começa não fica marcada nas paredes. Ao
-// perto só se desenha o chão (o que está deitado, abaixo da cintura): as
-// manchas dele são ralas nalguns sítios, e o que passa por entre elas é o
-// próprio chão.
+// perto só se desenha o chão do meio da rua (ver MEIO_DA_RUA): as manchas
+// dele são ralas, e o que passa por entre elas é o próprio chão. Nas beiras
+// desfaz-se liso, na cor do fundo: ali não há manchas que tapem o grão.
+//
+// E nunca se desenha o que está atrás de outra parede da malha, mesmo que
+// essa, por estar perto, não se desenhe: as manchas dela deixam passar um
+// pouco, e viam-se nela os triângulos do que está dentro das casas.
 const MALHA_FS = `
 precision highp float;
 varying vec2 vUv;
+varying vec2 vNaRua;
 varying vec3 vSitio;
 uniform vec3 uOlho;
 uniform sampler2D uFotografia;
 uniform vec2 uEntra;
+uniform vec2 uMeioDaRua;
+uniform sampler2D uPrimeira;
+uniform vec4 uTela;
+uniform vec2 uEscondido;
+${COR_DO_FUNDO}
+${ALEM_DAS_PONTAS}
+float primeira(vec2 onde) {
+    vec4 lido = texture2D(uPrimeira, onde);
+    return (lido.r * 255.0 * 256.0 + lido.g * 255.0) / 65536.0 * 128.0;
+}
+bool escondido(float longe) {
+    vec2 aqui = gl_FragCoord.xy * uTela.xy;
+    float frente = primeira(aqui);
+    float limite = longe - uEscondido.x;
+    if (frente >= limite) return false;
+    vec2 beira = uTela.zw * uEscondido.y / max(frente, 0.3);
+    return primeira(aqui + vec2(beira.x, 0.0)) < limite && primeira(aqui - vec2(beira.x, 0.0)) < limite
+        && primeira(aqui + vec2(0.0, beira.y)) < limite && primeira(aqui - vec2(0.0, beira.y)) < limite;
+}
 void main(void) {
     float grao = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-    vec3 virada = normalize(cross(dFdx(vSitio), dFdy(vSitio)));
-    bool chao = abs(virada.y) > 0.7 && vSitio.y - uOlho.y < -0.9;
-    if (!chao && smoothstep(uEntra.x, uEntra.y, distance(vSitio, uOlho)) <= grao) discard;
-    gl_FragColor = vec4(texture2D(uFotografia, vUv).rgb, 1.0);
+    float meio = abs(vNaRua.y) < uMeioDaRua.y ? 1.0 - smoothstep(uMeioDaRua.x, 1.0, abs(vNaRua.x)) : 0.0;
+    float longe = distance(vSitio, uOlho);
+    bool aoLonge = smoothstep(uEntra.x, uEntra.y, longe) * (1.0 - alemDasPontas(vSitio)) > grao;
+    if ((!aoLonge && meio <= 0.0) || escondido(longe)) discard;
+    vec3 cor = texture2D(uFotografia, vUv).rgb;
+    if (!aoLonge) cor = mix(corDoFundo((vSitio.y - uOlho.y) / longe), cor, meio);
+    gl_FragColor = vec4(cor, 1.0);
+}`;
+
+// A que distância está a primeira superfície da malha: não é para se ver, é
+// para a malha se medir por ela. Vai em dois bytes, até 128 metros.
+const PRIMEIRA_VS = `
+attribute vec3 vertex_position;
+uniform mat4 matrix_model;
+uniform mat4 matrix_viewProjection;
+varying vec3 vSitio;
+void main(void) {
+    vec4 sitio = matrix_model * vec4(vertex_position, 1.0);
+    vSitio = sitio.xyz;
+    gl_Position = matrix_viewProjection * sitio;
+}`;
+
+const PRIMEIRA_FS = `
+precision highp float;
+varying vec3 vSitio;
+uniform vec3 uOlho;
+void main(void) {
+    float longe = min(distance(vSitio, uOlho) / 128.0, 0.9999) * 256.0;
+    gl_FragColor = vec4(floor(longe) / 255.0, floor(fract(longe) * 256.0) / 255.0, 0.0, 1.0);
 }`;
 
 // As manchas desfazem-se por cima da malha entre os dois limites.
@@ -161,10 +265,12 @@ void main(void) {
 const MANCHAS_VS = `
 uniform vec4 uCenaOlho;
 uniform vec4 uCenaPassagem;
+${ALEM_DAS_PONTAS}
 void modifySplatCenter(inout vec3 center) {}
 void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {}
 void modifySplatColor(vec3 center, inout vec4 color) {
     float fica = 1.0 - smoothstep(uCenaPassagem.x, uCenaPassagem.y, distance(center, uCenaOlho.xyz));
+    fica = max(fica, alemDasPontas(center));
     if (fica >= 1.0) return;
     float passa = uCenaPassagem.z;
     float quanto = log(1.0 - fica * (1.0 - passa)) / log(passa);
@@ -244,10 +350,10 @@ class Caminho {
      *
      * @param {number} x - O ponto, em x.
      * @param {number} z - O ponto, em z.
-     * @returns {{x: number, z: number, chao: number, longe: number, metros: number}} O sítio, a altura do chão lá, a que distância fica, e quantos metros são até lá desde o princípio da rua.
+     * @returns {{x: number, z: number, chao: number, longe: number, lado: number, troco: number, metros: number}} O sítio, a altura do chão lá, a que distância fica, de que lado do caminho está o ponto (1 ou -1), em que troço dele, e quantos metros são até lá desde o princípio da rua.
      */
     maisPerto(x, z) {
-        let melhor = { x, z, chao: 0, longe: Infinity, metros: 0 };
+        let melhor = { x, z, chao: 0, longe: Infinity, lado: 1, troco: 0, metros: 0 };
         for (let i = 1; i < this.pontos.length; i++) {
             const a = this.pontos[i - 1];
             const b = this.pontos[i];
@@ -263,6 +369,8 @@ class Caminho {
                     z: pz,
                     chao: a[1] + (b[1] - a[1]) * t,
                     longe,
+                    lado: dx * (z - pz) - dz * (x - px) < 0 ? -1 : 1,
+                    troco: t < 0.5 ? i - 1 : i,
                     metros: this.metros[i - 1] + (this.metros[i] - this.metros[i - 1]) * t
                 };
             }
@@ -286,6 +394,177 @@ class Caminho {
 }
 
 /**
+ * O chão do meio da rua: a linha por onde se andou, prolongada nas pontas, e
+ * em cada ponto dela quanto há de rua livre para cada lado.
+ *
+ * @param {number[][]} percurso - A linha toda, com as pontas: x, altura do chão, z.
+ * @param {function(pc.Vec3, pc.Vec3): number} bate - Onde bate um raio na malha (ver `prepararMalha`).
+ * @returns {{linha: Caminho, larguras: number[][]}} A linha, e a largura de cada ponto para o lado de -1 e para o de 1.
+ */
+function medirOChaoDaRua(percurso, bate) {
+    const de = new pc.Vec3();
+    const para = new pc.Vec3();
+    const prolongar = (ponta, antes) => {
+        const novos = [];
+        let [x, chao, z] = ponta;
+        const tamanho = Math.hypot(x - antes[0], z - antes[2]) || 1;
+        const dx = (x - antes[0]) / tamanho;
+        const dz = (z - antes[2]) / tamanho;
+        const livre = bate(de.set(x, chao + 1, z), para.set(dx, 0, dz)) - FOLGA_DAS_PAREDES;
+        for (let m = 0.6; m <= Math.min(CHAO_ALEM_DAS_PONTAS, livre); m += 0.6) {
+            x += dx * 0.6;
+            z += dz * 0.6;
+            // A altura do chão lá; se der um salto, é outra coisa.
+            const alto = chao + 1.6 - bate(de.set(x, chao + 1.6, z), para.set(0, -1, 0));
+            if (Math.abs(alto - chao) < ALTURA_DO_CHAO) chao = alto;
+            novos.push([x, chao, z]);
+        }
+        return novos;
+    };
+    const fim = percurso.length - 1;
+    const pontos = [
+        ...prolongar(percurso[0], percurso[4]).reverse(),
+        ...percurso,
+        ...prolongar(percurso[fim], percurso[fim - 4])
+    ];
+    const larguras = pontos.map(([x, chao, z], i) => {
+        const a = pontos[Math.max(0, i - 1)];
+        const b = pontos[Math.min(pontos.length - 1, i + 1)];
+        const tamanho = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
+        return [-1, 1].map((lado) => {
+            para.set(-(b[2] - a[2]) / tamanho * lado, 0, (b[0] - a[0]) / tamanho * lado);
+            const livre = Math.min(...[0.5, 1].map((alto) => bate(de.set(x, chao + alto, z), para)));
+            return Math.max(0.4, Math.min(MEIO_DA_RUA, livre - FOLGA_DAS_PAREDES));
+        });
+    });
+    // Entre dois pontos medidos pode haver uma esquina: vale o mais estreito dos vizinhos.
+    const estreitas = larguras.map((_, i) => [0, 1].map((lado) => Math.min(
+        ...larguras.slice(Math.max(0, i - 1), i + 2).map((l) => l[lado]))));
+    return { linha: new Caminho(pontos), larguras: estreitas };
+}
+
+/**
+ * Junta a cada canto da malha o sítio dele na rua: a que parte da largura da
+ * rua está, a contar da linha do meio (1 é a beira; negativo, de um dos
+ * lados: assim um triângulo que a atravesse passa mesmo pelo zero), e a que
+ * altura do chão. É por aí que se sabe o que é o chão do meio da rua (ver
+ * MALHA_FS).
+ *
+ * @param {pc.Application} app - A aplicação 3D.
+ * @param {pc.MeshInstance} peca - A malha, já no sítio. Fica com uma igual, mais isto.
+ * @param {{linha: Caminho, larguras: number[][]}} chaoDaRua - O chão do meio da rua (ver `medirOChaoDaRua`).
+ */
+function situarNaRua(app, peca, { linha, larguras }) {
+    const posicoes = [];
+    const fotografia = [];
+    const indices = [];
+    peca.mesh.getPositions(posicoes);
+    peca.mesh.getUvs(0, fotografia);
+    peca.mesh.getIndices(indices);
+    // O ficheiro guarda-as em números inteiros, até 65535.
+    const inteiros = peca.mesh.vertexBuffer.format.elements.some((e) => e.name === pc.SEMANTIC_TEXCOORD0 && e.normalize);
+    const naRua = new Float32Array(posicoes.length / 3 * 2);
+    const lugar = peca.node.getWorldTransform();
+    const ponto = new pc.Vec3();
+    for (let i = 0, k = 0; i < posicoes.length; i += 3) {
+        lugar.transformPoint(ponto.set(posicoes[i], posicoes[i + 1], posicoes[i + 2]), ponto);
+        const perto = linha.maisPerto(ponto.x, ponto.z);
+        naRua[k++] = perto.longe * perto.lado / larguras[perto.troco][perto.lado < 0 ? 0 : 1];
+        naRua[k++] = ponto.y - perto.chao;
+    }
+    const malha = new pc.Mesh(app.graphicsDevice);
+    malha.setPositions(posicoes);
+    malha.setUvs(0, inteiros ? fotografia.map((n) => n / 65535) : fotografia);
+    malha.setUvs(1, naRua);
+    malha.setIndices(indices);
+    malha.update();
+    peca.mesh = malha;
+}
+
+/**
+ * Antes de cada imagem, mede a que distância está a primeira superfície da
+ * malha em cada ponto do ecrã, com uma câmara à parte e metade da resolução.
+ *
+ * @param {pc.Application} app - A aplicação 3D.
+ * @param {pc.MeshInstance[]} pecas - As peças da malha.
+ * @param {pc.Entity} camara - A câmara por onde se vê.
+ * @param {pc.ShaderMaterial} material - O material da malha, que se guia por esta medida.
+ * @returns {function(number[]): void} A chamar a cada imagem, com o sítio dos olhos, já com a câmara no lugar.
+ */
+function medirPrimeiraSuperficie(app, pecas, camara, material) {
+    const medida = new pc.ShaderMaterial({
+        uniqueName: 'CenaPrimeira',
+        vertexGLSL: PRIMEIRA_VS,
+        fragmentGLSL: PRIMEIRA_FS,
+        attributes: { vertex_position: pc.SEMANTIC_POSITION }
+    });
+    medida.cull = pc.CULLFACE_NONE;
+    medida.update();
+    const camada = new pc.Layer({ name: 'primeira-superficie' });
+    app.scene.layers.push(camada);
+
+    const tela = app.graphicsDevice;
+    const metade = () => [Math.max(1, Math.ceil(tela.width / 2)), Math.max(1, Math.ceil(tela.height / 2))];
+    const [largura, altura] = metade();
+    const imagem = new pc.Texture(tela, {
+        name: 'primeira-superficie',
+        width: largura,
+        height: altura,
+        format: pc.PIXELFORMAT_RGBA8,
+        mipmaps: false,
+        minFilter: pc.FILTER_NEAREST,
+        magFilter: pc.FILTER_NEAREST,
+        addressU: pc.ADDRESS_CLAMP_TO_EDGE,
+        addressV: pc.ADDRESS_CLAMP_TO_EDGE
+    });
+    const alvo = new pc.RenderTarget({ name: 'primeira-superficie', colorBuffer: imagem, depth: true });
+    material.setParameter('uPrimeira', imagem);
+    material.setParameter('uEscondido', [ATRAS_DE_OUTRA, BEIRA_DAS_PAREDES]);
+
+    pecas.forEach((m) => {
+        const copia = new pc.Entity('primeira-superficie');
+        copia.addComponent('render', {
+            meshInstances: [new pc.MeshInstance(m.mesh, medida)],
+            layers: [camada.id],
+            castShadows: false,
+            receiveShadows: false
+        });
+        // À parte, e não dentro da malha: quem clica para ir faz a conta com
+        // tudo o que lá estiver dentro (ver `prepararMalha`).
+        copia.setPosition(m.node.getPosition());
+        copia.setRotation(m.node.getRotation());
+        copia.setLocalScale(m.node.getWorldTransform().getScale());
+        app.root.addChild(copia);
+    });
+    const { nearClip, farClip } = camara.camera;
+    const olho = new pc.Entity('camara-da-primeira-superficie');
+    olho.addComponent('camera', {
+        layers: [camada.id],
+        priority: -1,
+        renderTarget: alvo,
+        clearColor: new pc.Color(1, 1, 1, 1),
+        nearClip,
+        farClip,
+        aspectRatioMode: pc.ASPECT_MANUAL
+    });
+    camara.addChild(olho);
+
+    return (sitio) => {
+        const [l, a] = metade();
+        if (l !== alvo.width || a !== alvo.height) alvo.resize(l, a);
+        const { fov } = camara.camera;
+        const forma = tela.width / Math.max(1, tela.height);
+        olho.camera.fov = fov;
+        olho.camera.aspectRatio = forma;
+        medida.setParameter('uOlho', sitio);
+        // De pontos do ecrã para a imagem da medida; e o tamanho de um metro,
+        // visto a um metro.
+        const metro = 0.5 / Math.tan(fov * Math.PI / 360);
+        material.setParameter('uTela', [1 / tela.width, 1 / tela.height, metro / forma, metro]);
+    };
+}
+
+/**
  * Abre uma cena numa tela.
  *
  * @param {HTMLCanvasElement} tela - Onde desenhar.
@@ -304,14 +583,15 @@ export async function abrirCena(tela, qual) {
     app.setCanvasResolution(pc.RESOLUTION_AUTO);
     window.addEventListener('resize', () => { app.resizeCanvas(); acordar(); });
 
-    const [manchas, malha, fotografia, caminho] = await Promise.all([
+    const [manchas, malha, fotografia, percurso] = await Promise.all([
         carregar(app, 'gsplat', dados.pasta + 'lod-meta.json'),
         carregar(app, 'container', dados.pasta + 'longe.glb'),
         carregar(app, 'texture', dados.pasta + 'longe.webp'),
         fetch(dados.pasta + 'percurso.json')
             .then((r) => { if (!r.ok) throw new Error('percurso ' + r.status); return r.json(); })
-            .then((j) => new Caminho(j.percurso.slice(PONTAS_DO_CAMINHO, -PONTAS_DO_CAMINHO)))
+            .then((j) => j.percurso)
     ]);
+    const caminho = new Caminho(percurso.slice(PONTAS_DO_CAMINHO, -PONTAS_DO_CAMINHO));
 
     // ---- A malha, ao longe ----
     fotografia.resource.anisotropy = 4;
@@ -319,16 +599,42 @@ export async function abrirCena(tela, qual) {
         uniqueName: 'CenaMalha',
         vertexGLSL: MALHA_VS,
         fragmentGLSL: MALHA_FS,
-        attributes: { vertex_position: pc.SEMANTIC_POSITION, vertex_texCoord0: pc.SEMANTIC_TEXCOORD0 }
+        attributes: { vertex_position: pc.SEMANTIC_POSITION, vertex_texCoord0: pc.SEMANTIC_TEXCOORD0, vertex_texCoord1: pc.SEMANTIC_TEXCOORD1 }
     });
     materialDaMalha.cull = pc.CULLFACE_NONE;
     materialDaMalha.setParameter('uFotografia', fotografia.resource);
+    const pontas = [[0, 4], [-1, -5]].map(([ponta, antes]) => {
+        const p = caminho.pontos.at(ponta);
+        const a = caminho.pontos.at(antes);
+        const tamanho = Math.hypot(p[0] - a[0], p[2] - a[2]) || 1;
+        const x = (p[0] - a[0]) / tamanho;
+        const z = (p[2] - a[2]) / tamanho;
+        return new Float32Array([x, z, p[0] * x + p[2] * z]);
+    });
+    const porPontas = (material) => {
+        material.setParameter('uPontaA', pontas[0]);
+        material.setParameter('uPontaB', pontas[1]);
+    };
+    const porCorDoFundo = (material) => {
+        material.setParameter('uCeuEmBaixo', CEU_EM_BAIXO);
+        material.setParameter('uCeuEmCima', CEU_EM_CIMA);
+        material.setParameter('uChaoAoLonge', CHAO_AO_LONGE);
+    };
+    porPontas(materialDaMalha);
+    porCorDoFundo(materialDaMalha);
+    materialDaMalha.setParameter('uMeioDaRua', [MEIO_DA_RUA_INTEIRO, ALTURA_DO_CHAO]);
     materialDaMalha.update();
     const entidadeDaMalha = malha.resource.instantiateRenderEntity();
+    const bateNaMalha = prepararMalha(entidadeDaMalha);
+    const chaoDaRua = medirOChaoDaRua(percurso, bateNaMalha);
     entidadeDaMalha.findComponents('render').forEach((r) => {
-        r.meshInstances.forEach((m) => { m.material = materialDaMalha; });
+        r.meshInstances.forEach((m) => {
+            situarNaRua(app, m, chaoDaRua);
+            m.material = materialDaMalha;
+        });
     });
     app.root.addChild(entidadeDaMalha);
+    const pecasDaMalha = entidadeDaMalha.findComponents('render').flatMap((r) => r.meshInstances);
 
     // ---- O fundo ----
     const materialDoFundo = new pc.ShaderMaterial({
@@ -340,9 +646,7 @@ export async function abrirCena(tela, qual) {
     materialDoFundo.cull = pc.CULLFACE_NONE;
     materialDoFundo.depthTest = false;
     materialDoFundo.depthWrite = false;
-    materialDoFundo.setParameter('uCeuEmBaixo', CEU_EM_BAIXO);
-    materialDoFundo.setParameter('uCeuEmCima', CEU_EM_CIMA);
-    materialDoFundo.setParameter('uChaoAoLonge', CHAO_AO_LONGE);
+    porCorDoFundo(materialDoFundo);
     materialDoFundo.update();
     const folha = new pc.Mesh(app.graphicsDevice);
     folha.setPositions([-1, -1, 0, 3, -1, 0, -1, 3, 0]);
@@ -364,6 +668,7 @@ export async function abrirCena(tela, qual) {
     const olhoDasManchas = new Float32Array(4);
     materialDasManchas.setParameter('uCenaPassagem', passagemDasManchas);
     materialDasManchas.setParameter('uCenaOlho', olhoDasManchas);
+    porPontas(materialDasManchas);
     materialDasManchas.update();
     const entidadeDasManchas = new pc.Entity('manchas');
     entidadeDasManchas.addComponent('gsplat', { asset: manchas, unified: true });
@@ -375,6 +680,7 @@ export async function abrirCena(tela, qual) {
     const camara = new pc.Entity('camara');
     camara.addComponent('camera', { nearClip: 0.08, farClip: 120, clearColor: new pc.Color(0.02, 0.02, 0.04, 1) });
     app.root.addChild(camara);
+    const medirPrimeira = medirPrimeiraSuperficie(app, pecasDaMalha, camara, materialDaMalha);
 
     // ---- Quem anda ----
     const partida = caminho.pontos[dados.partida];
@@ -387,7 +693,7 @@ export async function abrirCena(tela, qual) {
     const acordar = () => { acordadoAte = Math.max(acordadoAte, performance.now() + 700); app.autoRender = true; };
 
     // ---- Clicar para ir ----
-    const mira = prepararMira(camara.camera, prepararMalha(entidadeDaMalha));
+    const mira = prepararMira(camara.camera, bateNaMalha);
     const piramide = new Piramide(app, camara.camera);
     let rato = null;
     let apontado = null;
@@ -577,6 +883,7 @@ export async function abrirCena(tela, qual) {
         if (piramide.mostrar(dt, viagem ? viagem.visto : apontado, tela.clientHeight)) acordar();
         olhoDasManchas.set([sitio.x, sitio.y, sitio.z]);
         materialDaMalha.setParameter('uOlho', [sitio.x, sitio.y, sitio.z]);
+        medirPrimeira([sitio.x, sitio.y, sitio.z]);
         materialDoFundo.setParameter('uOlhar', [cimaT * largura, cimaT, Math.sin(cabeca.altura), Math.cos(cabeca.altura)]);
         // Parado, não se desenha: a imagem já lá está, e o aparelho descansa.
         if (performance.now() > acordadoAte) app.autoRender = false;
