@@ -1,8 +1,8 @@
 /**
  * Prova de "Quem as ignora" (as instruções do bairro, em public/index.html),
  * num Chrome à parte, com perfil limpo: quem anda à vontade ou abre uma
- * anotação fica sem instruções, de vez; quem faz o que elas pedem, quem só
- * falha o gesto, e quem as pediu nos Controlos continua a tê-las.
+ * anotação fica sem instruções, de vez; quem só falha o gesto, e quem as
+ * pediu nos Controlos, continua a tê-las.
  *
  * Uso, com o site a correr (`bun run dev`):
  *   bun scripts/testar-instrucoes-ignoradas.mjs
@@ -64,7 +64,6 @@ await enviar('Emulation.setFocusEmulationEnabled', { enabled: true });
 const resultados = [];
 const prova = (nome, ok, detalhe = '') => { resultados.push(ok); console.log(`${ok ? '  ok  ' : ' FALHA'}  ${nome}${ok ? '' : '   ' + detalhe}`); };
 const aberta = () => avaliar(`document.getElementById('instrucoes').classList.contains('aberta')`);
-const numero = () => avaliar(`document.querySelector('#instrucoes .instrucoes-numero').textContent`);
 const guardadas = () => avaliar(`localStorage.getItem('instrucoes') === 'vistas'`);
 
 // Uma visita nova, com as instruções abertas e prontas.
@@ -81,11 +80,6 @@ const visita = async (caminho = '/') => {
     }
     await dormir(1600);
 };
-const passo = async (n, ms = 5000) => {
-    const fim = Date.now() + ms;
-    while (Date.now() < fim) { if ((await numero()).startsWith(n + ' ')) { await dormir(1200); return true; } await dormir(120); }
-    return false;
-};
 
 const mx = L / 2, my = A * 0.42;
 const rato = (type, x, y, extra = {}) => enviar('Input.dispatchMouseEvent', { type, x, y, ...extra });
@@ -96,20 +90,7 @@ const arrastar = async (dx, dy = 0, n = 8) => {
     await rato('mouseReleased', mx + dx, my + dy, { button: 'left', buttons: 0, clickCount: 1 });
     await dormir(500);
 };
-const clicar = async (x = mx, y = my) => {
-    await rato('mouseMoved', x, y);
-    await rato('mousePressed', x, y, { button: 'left', buttons: 1, clickCount: 1 });
-    await dormir(40);
-    await rato('mouseReleased', x, y, { button: 'left', buttons: 0, clickCount: 1 });
-    await dormir(2200);
-};
 const toque = (type, pontos) => enviar('Input.dispatchTouchEvent', { type, touchPoints: pontos.map(([x, y], i) => ({ x, y, id: i + 1, radiusX: 4, radiusY: 4, force: 1 })) });
-const umDedo = async (dx, dy) => {
-    await toque('touchStart', [[mx, my]]);
-    for (let i = 1; i <= 12; i++) { await toque('touchMove', [[mx + dx * i / 12, my + dy * i / 12]]); await dormir(25); }
-    await toque('touchEnd', []);
-    await dormir(700);
-};
 const doisDedos = async (abre, sobe) => {
     await toque('touchStart', [[mx - 50, my]]);
     await toque('touchStart', [[mx - 50, my], [mx + 50, my]]);
@@ -131,7 +112,7 @@ const aVista = () => avaliar(`(() => { const c = document.getElementById('instru
 if (!telemovel) {
     await visita();
     await arrastar(160); await arrastar(-160);
-    prova('olhar à volta duas vezes no passo 1 ainda não as manda embora', await aberta());
+    prova('olhar à volta duas vezes ainda não as manda embora', await aberta());
     await arrastar(160);
     prova('à terceira vão-se embora, e fica guardado', !(await aberta()) && await guardadas());
     await dormir(600);
@@ -142,7 +123,7 @@ if (!telemovel) {
 
     await visita();
     for (let i = 0; i < 4; i++) await arrastar(14, 0, 3);
-    prova('cliques que escorregam uns pontos não contam', await aberta(), await numero());
+    prova('cliques que escorregam uns pontos não contam', await aberta());
 
     await visita();
     await enviar('Input.dispatchKeyEvent', { type: 'keyDown', key: 'w', code: 'KeyW', windowsVirtualKeyCode: 87 });
@@ -152,12 +133,12 @@ if (!telemovel) {
 
     await visita();
     for (let i = 0; i < 3; i++) { await rato('mouseWheel', mx, my, { deltaX: 0, deltaY: 100 }); await dormir(1000); }
-    prova('afastar três vezes com a roda no passo 1 manda-as embora', !(await aberta()));
+    prova('afastar três vezes com a roda manda-as embora', !(await aberta()));
 
     await visita();
     await abrirMarcador('.annotation-marker[data-tipo="testemunho"]');
     await dormir(150);
-    prova('abrir um testemunho no passo 1: somem logo, sem se esbaterem por cima dele', !(await aberta()) && !(await aVista()));
+    prova('abrir um testemunho: somem logo, sem se esbaterem por cima dele', !(await aberta()) && !(await aVista()));
     await dormir(800);
     await fecharJanela();
     prova('e fechado o testemunho não voltam', !(await aberta()) && !(await aVista()) && await guardadas());
@@ -165,62 +146,27 @@ if (!telemovel) {
     await visita();
     await abrirMarcador('.annotation-marker[data-tipo="360"]:not(.marcador-do-ceu)');
     await dormir(500);
-    prova('abrir uma rota no passo 1 manda-as embora', !(await aberta()));
+    prova('abrir uma rota manda-as embora', !(await aberta()));
 
     await visita();
     await abrirMarcador('.annotation-marker.marcador-do-ceu');
     await dormir(500);
-    prova('abrir uma do céu no passo 1 manda-as embora', !(await aberta()));
-
-    await visita();
-    await clicar();
-    prova('clicar (o que o passo 1 pede) passa ao passo 2', await passo(2), await numero());
-    // Nem todo o clique acerta no bairro: contam os que levam a câmara.
-    await avaliar(`window.idas = 0; window.addEventListener('gestoNoBairro', e => { if (e.detail.gesto === 'ir') window.idas++; }); 1`);
-    let antesDaTerceira = true;
-    for (let i = 0; i < 10 && await avaliar('window.idas') < 3; i++) {
-        if (!(await aberta())) antesDaTerceira = false;
-        await clicar(mx + (i % 2 ? 260 : -260), my + 60 + 70 * (i % 3));
-    }
-    prova('continuar a clicar no passo 2 manda-as embora, à terceira e não antes', antesDaTerceira && !(await aberta()), 'idas ' + await avaliar('window.idas'));
-
-    await visita();
-    await clicar();
-    await passo(2);
-    await arrastar(160);
-    prova('arrastar passa ao passo 3', await passo(3), await numero());
-    await rato('mouseWheel', mx, my, { deltaX: 0, deltaY: -100 });
-    prova('a roda passa ao passo 4, e continuam abertas', await passo(4) && await aberta(), await numero());
-    await abrirMarcador('.annotation-marker[data-tipo="testemunho"]');
-    await dormir(700);
-    prova('abrir um testemunho no passo que o convida: esperam escondidas', await aberta() && !(await aVista()));
-    await fecharJanela();
-    prova('e voltam quando ele fecha, no mesmo passo', await aberta() && await aVista() && (await numero()).startsWith('4 '));
-    for (let i = 0; i < 5; i++) await arrastar(i % 2 ? 90 : -90);
-    prova('andar à vontade num passo de ler manda-as embora, à quinta', !(await aberta()));
+    prova('abrir uma do céu manda-as embora', !(await aberta()));
 
     await visita('/?instrucoes');
-    for (let i = 0; i < 6; i++) await arrastar(i % 2 ? 160 : -160);
+    for (let i = 0; i < 5; i++) await arrastar(i % 2 ? 160 : -160);
     prova('pedidas nos Controlos, andar à vontade não as fecha', await aberta());
     await abrirMarcador('.annotation-marker[data-tipo="testemunho"]');
     await dormir(700);
+    prova('nem abrir um testemunho: esperam escondidas', await aberta() && !(await aVista()));
     await fecharJanela();
-    prova('nem abrir um testemunho', await aberta() && await aVista());
+    prova('e voltam quando ele fecha', await aberta() && await aVista());
 } else {
     await visita();
-    await umDedo(-70, 60);
-    prova('mover com um dedo passa ao passo 2', await passo(2), await numero());
-    await umDedo(70, -60); await umDedo(-70, 60);
-    prova('mover mais duas vezes ainda não as manda embora', await aberta());
-    await umDedo(70, -60);
-    prova('à terceira vão-se embora, e fica guardado', !(await aberta()) && await guardadas());
-
-    await visita();
-    for (let i = 0; i < 4 && !(await numero()).startsWith('2 '); i++) { await umDedo(-70, 60); await passo(2); }
-    for (let i = 0; i < 4; i++) await doisDedos(0, i % 2 ? 90 : -90);
-    prova('falhar o gesto de dois dedos não as manda embora', await aberta());
+    await doisDedos(60, 0); await doisDedos(60, 0);
+    prova('aproximar duas vezes ainda não as manda embora', await aberta());
     await doisDedos(60, 0);
-    prova('e fazê-lo passa ao passo 3', await passo(3), await numero());
+    prova('à terceira vão-se embora, e fica guardado', !(await aberta()) && await guardadas());
 
     await visita();
     await abrirMarcador('.annotation-marker[data-tipo="testemunho"]');

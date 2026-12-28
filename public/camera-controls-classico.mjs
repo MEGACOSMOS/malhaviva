@@ -474,44 +474,6 @@ class CameraControls extends Script {
     _viagem = null;
 
     /**
-     * Se havia um botão do rato em baixo na última imagem (ver
-     * `voltaDasInstrucoes`).
-     *
-     * @type {boolean}
-     * @private
-     */
-    _botaoEmBaixo = false;
-
-    /**
-     * Quem mostra o "olhar à volta" nas instruções (ver "As instruções", no
-     * index.html) põe aqui uma função, e a câmara pergunta-lhe a cada
-     * imagem quantos graus rodar — para a esquerda, o rumo a crescer. A
-     * volta entra na própria atualização da câmara, sem amortecer e sem
-     * sair do sítio, antes de os marcadores das anotações se porem no
-     * ecrã: assim o bairro, os marcadores e o cursor desenhado andam
-     * juntos. Recebe se pode rodar: não pode se alguém estiver de facto a
-     * carregar ou se a câmara for a meio de uma viagem — e aí não conta a
-     * volta como dada. Não conta como gesto feito.
-     *
-     * @type {((podeRodar: boolean) => number)|null}
-     */
-    voltaDasInstrucoes = null;
-
-    /**
-     * Quem mostra o "aproximar" nas instruções (ver "As instruções", no
-     * index.html) põe aqui uma função, e a câmara pergunta-lhe a cada
-     * imagem quantos metros andar para a frente — para onde a vista olha;
-     * negativo é para trás. Entra na própria atualização da câmara, antes
-     * de os marcadores se porem no ecrã, para tudo andar junto. Recebe se
-     * pode mexer: não pode se alguém estiver de facto a mexer nela ou se
-     * for a meio de uma viagem — e aí não conta o passo como dado. Não
-     * conta como gesto feito.
-     *
-     * @type {((podeMexer: boolean) => number)|null}
-     */
-    avancoDasInstrucoes = null;
-
-    /**
      * O leitor de profundidade que diz em que sítio do bairro se carregou.
      * Nasce no primeiro clique.
      *
@@ -2720,7 +2682,6 @@ class CameraControls extends Script {
         // levar a câmara (a navegação, quando ela segue a seta de quem anda:
         // ver navegacao-3d.mjs), para a largar.
         const botaoEmBaixo = this._state.mouse.some(b => b > 0);
-        this._botaoEmBaixo = botaoEmBaixo || this._state.touches > 0;
         const pegou = this._state.axis.lengthSq() > 0 ||
             this._setas.lengthSq() > 0 ||
             wheel[0] !== 0 ||
@@ -3057,30 +3018,6 @@ class CameraControls extends Script {
             }
             if (viagem.t >= 1) {
                 this._viagem = null;
-            }
-        }
-
-        // --- A volta das instruções (ver `voltaDasInstrucoes`) ---
-        if (this.voltaDasInstrucoes) {
-            const podeRodar = this._mode === 'fly' && !this._botaoEmBaixo && !this._viagem;
-            const graus = this.voltaDasInstrucoes(podeRodar);
-            if (podeRodar && Number.isFinite(graus) && graus !== 0) {
-                this._pose.angles.y += graus;
-                this._controller.attach(this._pose, false);
-            }
-        }
-
-        // --- O avanço das instruções (ver `avancoDasInstrucoes`) ---
-        if (this.avancoDasInstrucoes) {
-            const podeMexer = this._mode === 'fly' && !this._botaoEmBaixo && !this._viagem;
-            const metros = this.avancoDasInstrucoes(podeMexer);
-            if (podeMexer && Number.isFinite(metros) && metros !== 0) {
-                const inclinacao = this._pose.angles.x * math.DEG_TO_RAD;
-                const rumo = this._pose.angles.y * math.DEG_TO_RAD;
-                this._pose.position.x += -Math.sin(rumo) * Math.cos(inclinacao) * metros;
-                this._pose.position.y += Math.sin(inclinacao) * metros;
-                this._pose.position.z += -Math.cos(rumo) * Math.cos(inclinacao) * metros;
-                this._controller.attach(this._pose, false);
             }
         }
 

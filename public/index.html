@@ -2769,15 +2769,12 @@
         }
 
         /* ─── As instruções ───
-           Na primeira visita (e quando se pedem, em Controlos), por cima
-           do próprio bairro. Primeiro os gestos: cada um é desenhado no
-           meio do ecrã, a convidar a fazê-lo no bairro que está por baixo,
-           e o passo avança sozinho quando se faz (ou com a seta). Depois um
-           foco sobre as peças do site — os marcadores, o céu, a pesquisa,
-           os controlos —, com o resto do ecrã a escurecer e um fio branco a
-           ligá-las ao cartão do texto. O texto vai
-           num cartão pequeno, vestido como os menus. Nada disto tapa o
-           bairro ao rato e aos dedos: só o cartão se carrega. */
+           Na primeira visita (e quando se pedem, em Controlos), um desenho
+           só, ao meio do ecrã e por cima do próprio bairro, a convidar ao
+           primeiro gesto: clicar num sítio, que leva lá a câmara, ou, nos
+           telemóveis e tablets, puxar o bairro com o dedo. Sem texto e sem
+           cartão (pedido de quem fez o site). Nada disto tapa o bairro ao
+           rato e aos dedos. */
         #instrucoes {
             position: fixed;
             inset: 0;
@@ -2792,8 +2789,8 @@
         #instrucoes.aberta {
             opacity: 1;
         }
-        /* Com um vídeo ou uma paragem aberta por cima, as instruções
-           esperam escondidas, e voltam quando ela fechar. */
+        /* Com um vídeo ou uma paragem aberta por cima, o desenho espera
+           escondido, e volta quando ela fechar. */
         #instrucoes.de-lado {
             opacity: 0;
             visibility: hidden;
@@ -2802,44 +2799,19 @@
             display: none !important;
         }
 
-        /* O véu dos passos com foco: escurece tudo menos as peças de que se
-           fala, que ficam num quadrado branco a pulsar. */
-        #instrucoes .ins-veu {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            opacity: 0;
-            transition: opacity 0.4s ease;
-        }
-        #instrucoes.com-foco .ins-veu {
-            opacity: 1;
-        }
-        #instrucoes .ins-sombra {
-            fill: rgba(5, 5, 10, 0.62);
-        }
-        #instrucoes .ins-moldura {
-            fill: none;
-            stroke: #ffffff;
-            stroke-width: 2.5;
-        }
-        #instrucoes .ins-poste {
-            stroke: #ffffff;
-            stroke-width: 2;
-        }
-
         /* ── Os gestos ──
-           Desenhados com as linhas brancas do site, no meio do bairro, sem
-           sombra nenhuma à volta (pedido de quem fez o site). Só se
-           desenha o rato a quem tem rato, e o dedo a quem tem dedo —
-           um dedo desenhado, branco com o contorno escuro como a seta do
-           rato, com a unha na ponta e a ponta no sítio onde toca. Só linhas
-           direitas, sem curvas, como o resto do site. */
+           Desenhados com as linhas brancas do site, no meio do ecrã, sem
+           sombra nenhuma à volta (pedido de quem fez o site). Encolhem para
+           caber em qualquer ecrã. Só se desenha o rato a quem tem rato, e o
+           dedo a quem tem dedo — um dedo desenhado, branco com o contorno
+           escuro como a seta do rato, com a unha na ponta e a ponta no
+           sítio onde toca. Só linhas direitas, sem curvas, como o resto do
+           site. */
         #instrucoes .ins-gesto {
             position: absolute;
             left: 50%;
-            top: 44%;
-            width: min(380px, 84vw);
+            top: 50%;
+            width: min(380px, 84vw, calc(80vh * 300 / 180));
             transform: translate(-50%, -50%);
             opacity: 0;
             transition: opacity 0.35s ease;
@@ -2868,11 +2840,6 @@
             stroke-linecap: square;
             stroke-linejoin: miter;
         }
-        #instrucoes .ins-dedo {
-            fill: rgba(255, 255, 255, 0.9);
-            stroke: rgba(5, 5, 10, 0.6);
-            stroke-width: 1.5;
-        }
         /* O quadrado que se abre onde se carrega. */
         #instrucoes .ins-anel {
             fill: none;
@@ -2883,19 +2850,19 @@
             opacity: 0;
         }
 
-        /* Mover: carrega-se, puxa-se para baixo (anda-se para a frente),
-           larga-se — e fica o rasto. */
+        /* Mover (telemóveis e tablets): carrega-se, puxa-se para baixo
+           (anda-se para a frente), larga-se — e fica o rasto. */
         #instrucoes .ins-mover-mao {
-            transform: translate(150px, 44px);
+            transform: translate(150px, 26px);
             animation: ins-mover-mao 2.8s ease-in-out infinite;
         }
         @keyframes ins-mover-mao {
-            0% { transform: translate(150px, 44px); opacity: 0; }
-            10% { transform: translate(150px, 44px); opacity: 1; }
-            20% { transform: translate(150px, 44px) scale(0.86); }
-            68% { transform: translate(150px, 140px) scale(0.86); }
-            76% { transform: translate(150px, 140px) scale(1); opacity: 1; }
-            92%, 100% { transform: translate(150px, 140px); opacity: 0; }
+            0% { transform: translate(150px, 26px); opacity: 0; }
+            10% { transform: translate(150px, 26px); opacity: 1; }
+            20% { transform: translate(150px, 26px) scale(0.86); }
+            68% { transform: translate(150px, 122px) scale(0.86); }
+            76% { transform: translate(150px, 122px) scale(1); opacity: 1; }
+            92%, 100% { transform: translate(150px, 122px); opacity: 0; }
         }
         #instrucoes .ins-mover-anel {
             animation: ins-mover-anel 2.8s ease-out infinite;
@@ -2917,19 +2884,19 @@
             94%, 100% { stroke-dashoffset: 0; opacity: 0; }
         }
 
-        /* Ir até um sítio (a câmara clássica): o rato vem, clica, e o
-           quadrado abre-se onde clicou. */
+        /* Ir até um sítio (computadores): o rato vem, clica, e o quadrado
+           abre-se onde clicou — que é o meio do ecrã. */
         #instrucoes .ins-ir-mao {
-            transform: translate(70px, 150px);
+            transform: translate(70px, 130px);
             animation: ins-ir-mao 2.8s ease-in-out infinite;
         }
         @keyframes ins-ir-mao {
-            0% { transform: translate(70px, 150px); opacity: 0; }
-            10% { transform: translate(70px, 150px); opacity: 1; }
-            40% { transform: translate(150px, 110px); }
-            46% { transform: translate(150px, 110px) scale(0.86); }
-            52% { transform: translate(150px, 110px) scale(1); opacity: 1; }
-            86%, 100% { transform: translate(150px, 110px); opacity: 0; }
+            0% { transform: translate(70px, 130px); opacity: 0; }
+            10% { transform: translate(70px, 130px); opacity: 1; }
+            40% { transform: translate(150px, 90px); }
+            46% { transform: translate(150px, 90px) scale(0.86); }
+            52% { transform: translate(150px, 90px) scale(1); opacity: 1; }
+            86%, 100% { transform: translate(150px, 90px); opacity: 0; }
         }
         #instrucoes .ins-ir-anel {
             animation: ins-ir-anel 2.8s ease-out infinite;
@@ -2940,325 +2907,28 @@
             68%, 100% { opacity: 0; transform: scale(1.6); }
         }
 
-        /* Aproximar (a câmara clássica): a roda do rato a rodar e dois
-           dedos a subir num trackpad, cada um com a seta para cima. */
-        #instrucoes .ins-roda-seta {
-            opacity: 0.85;
-        }
-        #instrucoes .ins-trackpad {
-            fill: #05050a;
-            stroke: #ffffff;
-            stroke-width: 3;
-        }
-        #instrucoes .ins-trackpad-dedos {
-            transform: translateY(14px);
-        }
-
-        /* Andar com o teclado (a câmara clássica): as quatro teclas, e o W
-           e o D a serem carregados, um a seguir ao outro. */
-        #instrucoes .ins-tecla-fixa rect {
-            fill: transparent;
-            stroke: #ffffff;
-            stroke-width: 2.5;
-        }
-        #instrucoes .ins-tecla-fixa text {
-            fill: #ffffff;
-            font-family: var(--font-main);
-            font-size: 15px;
-            font-weight: 700;
-            text-anchor: middle;
-            dominant-baseline: central;
-        }
-        #instrucoes .ins-andar-w rect,
-        #instrucoes .ins-andar-w text { animation-duration: 3.2s; }
-        #instrucoes .ins-andar-d rect,
-        #instrucoes .ins-andar-d text { animation-duration: 3.2s; animation-delay: 1.6s; }
-
-        /* Olhar à volta (a câmara clássica): o cursor parado, depois o
-           botão em baixo (o quadrado) e o arrasto para um lado e para o
-           outro, com a vista do bairro a rodar ao mesmo tempo. Quem mexe no
-           cursor e no quadrado é o código das instruções, não a folha de
-           estilos: tem de ir a par com a câmara. */
-        #instrucoes .ins-olhar-mao {
-            transform: translate(150px, 96px);
-        }
-        #instrucoes .ins-olhar-seta {
-            opacity: 0.85;
-        }
-        #instrucoes .ins-olhar-anel {
-            fill: none;
-            stroke: #ffffff;
-            stroke-width: 2.5;
-            opacity: 0;
-        }
-
-        /* Aproximar: quadrados a crescer a partir do sítio para onde se
-           vai, e a roda do rato a rodar (ou dois dedos a afastar). */
-        /* O aproximar: a roda, os dedos do trackpad e os dois dedos mexem-se
-           pelo código das instruções, a par com a câmara (ver
-           `zoomNoMotor`). As setas viram-se: para cima enquanto se
-           aproxima, para baixo enquanto se afasta. */
-        #instrucoes .ins-pinca-a {
-            transform: translate(132px, 102px);
-        }
-        #instrucoes .ins-pinca-b {
-            transform: translate(168px, 78px);
-        }
-        #instrucoes .ins-zoom-cima,
-        #instrucoes .ins-zoom-baixo {
-            transition: opacity 0.25s ease;
-        }
-        #instrucoes .ins-zoom-baixo {
-            opacity: 0;
-        }
-
-        /* Rodar e inclinar: o Ctrl carregado e o rato a fazer o arco (ou
-           dois dedos a rodar e depois a subir juntos). */
-        #instrucoes .ins-tecla rect {
-            fill: transparent;
-            stroke: #ffffff;
-            stroke-width: 2.5;
-            animation: ins-tecla 2.8s ease infinite;
-        }
-        #instrucoes .ins-tecla text {
-            fill: #ffffff;
-            font-family: var(--font-main);
-            font-size: 15px;
-            font-weight: 700;
-            text-anchor: middle;
-            dominant-baseline: central;
-            animation: ins-letra 2.8s ease infinite;
-        }
-        @keyframes ins-tecla {
-            0%, 8% { fill: transparent; }
-            14%, 80% { fill: #ffffff; }
-            88%, 100% { fill: transparent; }
-        }
-        @keyframes ins-letra {
-            0%, 8% { fill: #ffffff; }
-            14%, 80% { fill: #05050a; }
-            88%, 100% { fill: #ffffff; }
-        }
-        #instrucoes .ins-rodar-mao {
-            transform: translate(110px, 128px);
-            animation: ins-rodar-mao 2.8s ease-in-out infinite;
-        }
-        @keyframes ins-rodar-mao {
-            0%, 16% { transform: translate(110px, 128px); opacity: 0; }
-            22% { transform: translate(110px, 128px); opacity: 1; }
-            32% { transform: translate(129px, 136px); }
-            42% { transform: translate(151px, 139px); }
-            52% { transform: translate(174px, 134px); }
-            62% { transform: translate(196px, 120px); }
-            78% { transform: translate(196px, 86px); opacity: 1; }
-            92%, 100% { transform: translate(196px, 86px); opacity: 0; }
-        }
-        #instrucoes .ins-rodar-dedos {
-            transform-box: view-box;
-            transform-origin: 150px 92px;
-            animation: ins-rodar-dedos 3s ease-in-out infinite;
-        }
-        @keyframes ins-rodar-dedos {
-            0%, 10% { transform: rotate(0deg); opacity: 0; }
-            16% { transform: rotate(0deg); opacity: 1; }
-            46%, 54% { transform: rotate(50deg); opacity: 1; }
-            80% { transform: translateY(-34px) rotate(50deg); opacity: 1; }
-            92%, 100% { transform: translateY(-34px) rotate(50deg); opacity: 0; }
-        }
-        #instrucoes .ins-seta-curva,
-        #instrucoes .ins-seta-cima {
-            opacity: 0.85;
-        }
-
-        /* ── O cartão ──
-           Pequeno, em baixo ao meio nos gestos; ao pé da peça, ligado a
-           ela pelo fio, nos passos com foco. */
-        #instrucoes .instrucoes-cartao {
-            position: absolute;
-            left: 50%;
-            bottom: calc(28px + env(safe-area-inset-bottom, 0px));
-            transform: translateX(-50%);
-            width: min(400px, calc(100vw - 32px));
-            box-sizing: border-box;
-            padding: 14px 18px 6px;
-            background: linear-gradient(to bottom, rgba(255,255,255,0.05), transparent), #05050a;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
-            color: var(--color-text);
-            pointer-events: auto;
-            outline: none;
-            transition: opacity 0.25s ease;
-        }
-        #instrucoes .instrucoes-cartao.ao-pe {
-            bottom: auto;
-            transform: none;
-        }
-        #instrucoes .instrucoes-cartao.a-trocar {
-            opacity: 0;
-        }
-
-        /* O cabeçalho do cartão, como o primeiro título dos menus, com o
-           passo em que se vai e espaço à direita para a cruz. */
-        .instrucoes-cabeca {
-            display: flex;
-            gap: 10px;
-            padding-right: 28px;
-            margin-bottom: 8px;
-        }
-        .instrucoes-cabeca .instrucoes-numero {
-            color: rgba(255, 255, 255, 0.45);
-        }
-
-        .instrucoes-titulo {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin: 0 0 6px;
-            font-size: 0.95rem;
-            font-weight: 600;
-            letter-spacing: -0.01em;
-            color: var(--color-text);
-        }
-        /* O visto que se desenha quando o gesto foi feito. */
-        .instrucoes-certo {
-            width: 18px;
-            height: 18px;
-            flex: none;
-            fill: none;
-            stroke: #ffffff;
-            stroke-width: 3;
-            stroke-linecap: square;
-            stroke-linejoin: miter;
-            stroke-dasharray: 24;
-            stroke-dashoffset: 24;
-            opacity: 0;
-        }
-        #instrucoes .instrucoes-cartao.feito .instrucoes-certo {
-            opacity: 1;
-            stroke-dashoffset: 0;
-            transition: stroke-dashoffset 0.4s ease, opacity 0.1s ease;
-        }
-
-        .instrucoes-texto {
-            margin: 0;
-            min-height: 3em;
-            font-size: 0.82rem;
-            line-height: 1.5;
-            color: var(--color-text-muted);
-        }
-        /* Em baixo: a seta para trás, os passos em quadradinhos (cheio o
-           que se está a ver, meio cheios os que já se fizeram) e a seta
-           para a frente — que no último passo é a cruz de saída. */
-        .instrucoes-navegacao {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin: 6px -10px 0;
-        }
-        .instrucoes-pontos {
-            display: flex;
-            justify-content: center;
-            gap: 8px;
-        }
-        .instrucoes-pontos button {
-            position: relative;
-            width: 8px;
-            height: 8px;
-            padding: 0;
-            background: transparent;
-            border: 1.5px solid rgba(255, 255, 255, 0.45);
-            border-radius: 0;
-            cursor: pointer;
-            transition: background 0.2s ease, border-color 0.2s ease;
-        }
-        /* Uma área maior à volta, para o dedo e o rato acertarem. */
-        .instrucoes-pontos button::after {
-            content: "";
-            position: absolute;
-            inset: -8px -4px;
-        }
-        .instrucoes-pontos button:hover {
-            border-color: #ffffff;
-        }
-        .instrucoes-pontos button:focus {
-            outline: none;
-        }
-        .instrucoes-pontos button:focus-visible {
-            outline: 2px solid rgba(255, 255, 255, 0.9);
-            outline-offset: 3px;
-        }
-        .instrucoes-pontos button.visto {
-            background: rgba(255, 255, 255, 0.45);
-        }
-        .instrucoes-pontos button.atual {
-            background: #ffffff;
-            border-color: #ffffff;
-        }
-
         /* O que se anuncia a quem ouve a página, e não se vê. */
-        .instrucoes-anuncio {
+        #instrucoes-anuncio {
             position: absolute;
             width: 1px;
             height: 1px;
+            margin: 0;
             overflow: hidden;
             clip: rect(0 0 0 0);
             white-space: nowrap;
         }
 
-        /* As setas, como as do ecrã dos vídeos: só o bico, sem caixa, que
-           acende e cresce um nada com o rato em cima. */
-        .instrucoes-seta {
-            width: 44px;
-            height: 44px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0;
-            border: none;
-            background: transparent;
-            color: rgba(255, 255, 255, 0.55);
-            cursor: pointer;
-            transition: color 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
-        }
-        .instrucoes-seta svg {
-            width: 30px;
-            height: 30px;
-        }
-        .instrucoes-seta:hover {
-            color: #ffffff;
-            transform: scale(1.18);
-        }
-        .instrucoes-seta:focus {
-            outline: none;
-        }
-        .instrucoes-seta:focus-visible {
-            outline: 2px solid rgba(255, 255, 255, 0.9);
-            outline-offset: -4px;
-        }
-        .instrucoes-seta.escondida {
-            visibility: hidden;
-        }
-        /* Num gesto ainda por fazer, a seta da direita é saltar: fica mais
-           apagada, para o convite ser o gesto e não a seta. */
-        .instrucoes-cartao.a-espera .instrucoes-seta.direita {
-            color: rgba(255, 255, 255, 0.35);
-        }
-
-        @media (max-width: 640px) {
-            #instrucoes .instrucoes-cartao {
-                padding: 12px 14px 4px;
-                bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-            }
-            #instrucoes .ins-gesto {
-                top: 40%;
-            }
-        }
-
-        /* Quem pediu ao sistema menos movimento vê cada gesto parado, no
-           meio do caminho. */
+        /* Quem pediu ao sistema menos movimento vê o gesto parado, no
+           momento em que se carrega. */
         @media (prefers-reduced-motion: reduce) {
-            #instrucoes svg *,
             #instrucoes .ins-gesto * {
                 animation: none !important;
+            }
+            #instrucoes .ins-anel {
+                opacity: 1;
+            }
+            #instrucoes .ins-ir-mao {
+                transform: translate(150px, 90px);
             }
             #instrucoes .ins-mover-rasto {
                 stroke-dashoffset: 0;
@@ -3379,14 +3049,14 @@
            Um fio de dois pontos e meio a toda a volta, de um só tom — o mais escuro do
            degradé que aqui houve — pousado sobre o fundo escuro do site. */
         #coordinates-info, #camera-info,
-        #definicoes-menu, #dev-menu, #idioma-menu, #info-menu, #camera-stuck-popup, #arranque-popup, #ecra-iphone-popup, #partilhar-menu, .instrucoes-cartao {
+        #definicoes-menu, #dev-menu, #idioma-menu, #info-menu, #camera-stuck-popup, #arranque-popup, #ecra-iphone-popup, #partilhar-menu {
             /* Sem rebordo nenhum, nem invisível: um rebordo invisível fica
                por fora do fio e deixa ver o fundo escuro por baixo dele,
                como um segundo fio, preto, a toda a volta. */
             border: 0 !important;
         }
         #coordinates-info::after, #camera-info::after,
-        #definicoes-menu::after, #dev-menu::after, #idioma-menu::after, #info-menu::after, #camera-stuck-popup::after, #arranque-popup::after, #ecra-iphone-popup::after, #partilhar-menu::after, .instrucoes-cartao::after {
+        #definicoes-menu::after, #dev-menu::after, #idioma-menu::after, #info-menu::after, #camera-stuck-popup::after, #arranque-popup::after, #ecra-iphone-popup::after, #partilhar-menu::after {
             content: "";
             position: absolute;
             inset: 0;
@@ -4951,86 +4621,17 @@
         </svg>
     </button>
 
-    <!-- As instruções: os gestos desenhados por cima do bairro, a convidar
-         a fazê-los, e depois um foco sobre as peças do site (ver "As
-         instruções", na folha de estilos, e o código logo a seguir). -->
+    <!-- As instruções: um desenho só, ao meio do ecrã e por cima do bairro,
+         a convidar ao primeiro gesto (ver "As instruções", na folha de
+         estilos, e o código logo a seguir). Cada pessoa vê um dos dois. Os
+         desenhos estão centrados no seu quadro: quem mudar um, volte a
+         centrá-lo. -->
     <div id="instrucoes" hidden>
-        <!-- O véu dos passos com foco: escuro, com um buraco por cada peça
-             de que se fala, e o fio que liga a peça ao cartão. -->
-        <svg class="ins-veu" aria-hidden="true" focusable="false">
-            <defs>
-                <mask id="ins-buracos" maskUnits="userSpaceOnUse">
-                    <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"></rect>
-                    <g class="ins-buracos"></g>
-                </mask>
-            </defs>
-            <rect class="ins-sombra" x="0" y="0" width="100%" height="100%" mask="url(#ins-buracos)"></rect>
-            <g class="ins-molduras"></g>
-            <line class="ins-poste" x1="0" y1="0" x2="0" y2="0" visibility="hidden"></line>
-        </svg>
-
-        <!-- 1 · Mover o mapa: carrega-se e puxa-se o chão para baixo, para
-             andar para a frente. -->
-        <div class="ins-gesto" data-gesto="mover" aria-hidden="true">
-            <svg viewBox="0 0 300 180">
-                <path class="ins-traco ins-mover-rasto" d="M150 44L150 140"></path>
-                <rect class="ins-anel ins-mover-anel" x="138" y="32" width="24" height="24"></rect>
-                <g class="ins-mover-mao">
-                    <path class="so-rato" fill="#ffffff" stroke="#05050a" stroke-width="1.2" stroke-linejoin="round" d="M0 0L0 22L6 16.6L10.4 26L14.3 24.2L10 15.1L17 15.1Z"></path>
-                    <g class="so-toque" transform="rotate(-18)"><path fill="#ffffff" d="M-9 -7H9L10 50H-10Z"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-10 50L-9 -7H9L10 50"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-5.5 -3.5H5.5V8H-5.5Z"></path><path fill="none" stroke="#05050a" stroke-width="1" d="M-7.5 27H8"></path></g>
-                </g>
-            </svg>
-        </div>
-
-        <!-- 2 · Aproximar e afastar: dois dedos que se afastam e voltam a
-             juntar-se, e o bairro aproxima-se e afasta-se com eles (mexe-lhes
-             o código das instruções: ver `zoomNoMotor`). -->
-        <div class="ins-gesto" data-gesto="zoom" aria-hidden="true">
-            <svg viewBox="0 0 300 180">
-                <g class="so-rato">
-                    <path fill="#ffffff" stroke="#05050a" stroke-width="1.2" stroke-linejoin="round" transform="translate(150 92)" d="M0 0L0 22L6 16.6L10.4 26L14.3 24.2L10 15.1L17 15.1Z"></path>
-                    <g transform="translate(222 48)">
-                        <rect x="0" y="0" width="36" height="56" fill="#05050a" stroke="#ffffff" stroke-width="3"></rect>
-                        <line x1="0" y1="22" x2="36" y2="22" stroke="#ffffff" stroke-width="2.5"></line>
-                        <line class="ins-roda" x1="18" y1="5" x2="18" y2="13" stroke="#ffffff" stroke-width="4"></line>
-                    </g>
-                </g>
-                <g class="so-toque">
-                    <g class="ins-pinca-a"><g transform="rotate(45)"><path fill="#ffffff" d="M-9 -7H9L10 50H-10Z"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-10 50L-9 -7H9L10 50"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-5.5 -3.5H5.5V8H-5.5Z"></path><path fill="none" stroke="#05050a" stroke-width="1" d="M-7.5 27H8"></path></g></g>
-                    <g class="ins-pinca-b"><g transform="rotate(-135)"><path fill="#ffffff" d="M-9 -7H9L10 50H-10Z"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-10 50L-9 -7H9L10 50"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-5.5 -3.5H5.5V8H-5.5Z"></path><path fill="none" stroke="#05050a" stroke-width="1" d="M-7.5 27H8"></path></g></g>
-                </g>
-            </svg>
-        </div>
-
-        <!-- 3 · Rodar e inclinar: o Ctrl carregado e o rato a fazer o arco,
-             e depois a subir (ou dois dedos a rodar e a subir juntos). -->
-        <div class="ins-gesto" data-gesto="rodar" aria-hidden="true">
-            <svg viewBox="0 0 300 180">
-                <path class="ins-traco ins-seta-curva" d="M100 142Q150 170 204 134"></path>
-                <polyline class="ins-traco ins-seta-curva" points="191 130 204 134 202 147"></polyline>
-                <path class="ins-traco ins-seta-cima" d="M236 124V70"></path>
-                <polyline class="ins-traco ins-seta-cima" points="227 79 236 70 245 79"></polyline>
-                <g class="so-rato">
-                    <g class="ins-tecla"><rect x="44" y="40" width="58" height="34"></rect><text x="73" y="57">Ctrl</text></g>
-                    <g class="ins-rodar-mao">
-                        <path fill="#ffffff" stroke="#05050a" stroke-width="1.2" stroke-linejoin="round" d="M0 0L0 22L6 16.6L10.4 26L14.3 24.2L10 15.1L17 15.1Z"></path>
-                    </g>
-                </g>
-                <g class="so-toque">
-                    <g class="ins-rodar-dedos">
-                        <g transform="translate(108 92) rotate(90)"><path fill="#ffffff" d="M-9 -7H9L10 50H-10Z"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-10 50L-9 -7H9L10 50"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-5.5 -3.5H5.5V8H-5.5Z"></path><path fill="none" stroke="#05050a" stroke-width="1" d="M-7.5 27H8"></path></g>
-                        <g transform="translate(192 92) rotate(-90)"><path fill="#ffffff" d="M-9 -7H9L10 50H-10Z"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-10 50L-9 -7H9L10 50"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-5.5 -3.5H5.5V8H-5.5Z"></path><path fill="none" stroke="#05050a" stroke-width="1" d="M-7.5 27H8"></path></g>
-                    </g>
-                </g>
-            </svg>
-        </div>
-
-        <!-- Os gestos da câmara clássica (a dos computadores, ver
-             camera-controls-classico.mjs). Ir até um sítio: o rato vai até
-             um sítio e clica. -->
+        <!-- Nos computadores, ir até um sítio: o rato vai até um sítio e
+             clica. (O dedo é para os ecrãs de toque com a mesma câmara.) -->
         <div class="ins-gesto" data-gesto="ir" aria-hidden="true">
             <svg viewBox="0 0 300 180">
-                <rect class="ins-anel ins-ir-anel" x="138" y="98" width="24" height="24"></rect>
+                <rect class="ins-anel ins-ir-anel" x="138" y="78" width="24" height="24"></rect>
                 <g class="ins-ir-mao">
                     <path class="so-rato" fill="#ffffff" stroke="#05050a" stroke-width="1.2" stroke-linejoin="round" d="M0 0L0 22L6 16.6L10.4 26L14.3 24.2L10 15.1L17 15.1Z"></path>
                     <g class="so-toque" transform="rotate(-18)"><path fill="#ffffff" d="M-9 -7H9L10 50H-10Z"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-10 50L-9 -7H9L10 50"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-5.5 -3.5H5.5V8H-5.5Z"></path><path fill="none" stroke="#05050a" stroke-width="1" d="M-7.5 27H8"></path></g>
@@ -5038,104 +4639,33 @@
             </svg>
         </div>
 
-        <!-- Olhar à volta: o cursor parado, depois carrega-se e arrasta-se
-             para o lado, e a vista roda ao mesmo tempo. O quadrado à volta
-             do cursor é o botão em baixo, do princípio ao fim do arrasto.
-             Mexe-lhes o código das instruções (ver `olharNoMotor`). -->
-        <div class="ins-gesto" data-gesto="olhar" aria-hidden="true">
+        <!-- Nos telemóveis e tablets, mover o mapa: carrega-se e puxa-se o
+             chão para baixo, para andar para a frente. -->
+        <div class="ins-gesto" data-gesto="mover" aria-hidden="true">
             <svg viewBox="0 0 300 180">
-                <path class="ins-traco ins-olhar-seta" d="M86 132H214"></path>
-                <polyline class="ins-traco ins-olhar-seta" points="98 120 86 132 98 144"></polyline>
-                <polyline class="ins-traco ins-olhar-seta" points="202 120 214 132 202 144"></polyline>
-                <g class="ins-olhar-mao">
-                    <rect class="ins-olhar-anel" x="-14" y="-14" width="28" height="28"></rect>
-                    <path class="so-rato" fill="#ffffff" stroke="#05050a" stroke-width="1.2" stroke-linejoin="round" d="M0 0L0 22L6 16.6L10.4 26L14.3 24.2L10 15.1L17 15.1Z"></path>
+                <path class="ins-traco ins-mover-rasto" d="M150 26L150 122"></path>
+                <rect class="ins-anel ins-mover-anel" x="138" y="14" width="24" height="24"></rect>
+                <g class="ins-mover-mao">
                     <g class="so-toque" transform="rotate(-18)"><path fill="#ffffff" d="M-9 -7H9L10 50H-10Z"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-10 50L-9 -7H9L10 50"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-5.5 -3.5H5.5V8H-5.5Z"></path><path fill="none" stroke="#05050a" stroke-width="1" d="M-7.5 27H8"></path></g>
                 </g>
             </svg>
         </div>
-
-        <!-- Aproximar e afastar (a câmara clássica): a roda do rato a rodar
-             e, ao lado, dois dedos a deslizar num trackpad, com as setas para
-             cima e depois para baixo — e o bairro aproxima-se e afasta-se com
-             eles (mexe-lhes o código das instruções: ver `zoomNoMotor`). -->
-        <div class="ins-gesto" data-gesto="zoom-roda" aria-hidden="true">
-            <svg viewBox="0 0 300 180">
-                <g transform="translate(66 52)">
-                    <rect x="0" y="0" width="48" height="76" fill="#05050a" stroke="#ffffff" stroke-width="3"></rect>
-                    <line x1="0" y1="30" x2="48" y2="30" stroke="#ffffff" stroke-width="2.5"></line>
-                    <line x1="24" y1="0" x2="24" y2="30" stroke="#ffffff" stroke-width="2.5"></line>
-                    <clipPath id="ins-roda-recorte"><rect x="21.25" y="7.75" width="5.5" height="16.5"></rect></clipPath><rect x="20.5" y="7" width="7" height="18" fill="#05050a" stroke="#ffffff" stroke-width="1.5"></rect><g clip-path="url(#ins-roda-recorte)"><g class="ins-roda" stroke="#ffffff" stroke-width="1.2"><line x1="21" y1="1" x2="27" y2="1"></line><line x1="21" y1="5" x2="27" y2="5"></line><line x1="21" y1="9" x2="27" y2="9"></line><line x1="21" y1="13" x2="27" y2="13"></line><line x1="21" y1="17" x2="27" y2="17"></line><line x1="21" y1="21" x2="27" y2="21"></line><line x1="21" y1="25" x2="27" y2="25"></line><line x1="21" y1="29" x2="27" y2="29"></line><line x1="21" y1="33" x2="27" y2="33"></line></g></g>
-                </g>
-                <g class="ins-zoom-cima">
-                    <path class="ins-traco ins-roda-seta" d="M90 42V20"></path>
-                    <polyline class="ins-traco ins-roda-seta" points="81 29 90 20 99 29"></polyline>
-                    <path class="ins-traco ins-roda-seta" d="M214 42V20"></path>
-                    <polyline class="ins-traco ins-roda-seta" points="205 29 214 20 223 29"></polyline>
-                </g>
-                <g class="ins-zoom-baixo">
-                    <path class="ins-traco ins-roda-seta" d="M90 20V42"></path>
-                    <polyline class="ins-traco ins-roda-seta" points="81 33 90 42 99 33"></polyline>
-                    <path class="ins-traco ins-roda-seta" d="M214 20V42"></path>
-                    <polyline class="ins-traco ins-roda-seta" points="205 33 214 42 223 33"></polyline>
-                </g>
-                <rect class="ins-trackpad" x="164" y="52" width="100" height="76"></rect>
-                <g class="ins-trackpad-dedos">
-                    <rect class="ins-dedo" x="194" y="82" width="16" height="16"></rect>
-                    <rect class="ins-dedo" x="218" y="82" width="16" height="16"></rect>
-                </g>
-            </svg>
-        </div>
-
-        <!-- Arrastar o bairro (a câmara clássica): o Ctrl carregado, e o rato
-             a puxar o chão. -->
-        <div class="ins-gesto" data-gesto="arrastar" aria-hidden="true">
-            <svg viewBox="0 0 300 180">
-                <g class="ins-tecla"><rect x="44" y="40" width="58" height="34"></rect><text x="73" y="57">Ctrl</text></g>
-                <path class="ins-traco ins-mover-rasto" d="M150 44L150 140"></path>
-                <rect class="ins-anel ins-mover-anel" x="138" y="32" width="24" height="24"></rect>
-                <g class="ins-mover-mao">
-                    <path fill="#ffffff" stroke="#05050a" stroke-width="1.2" stroke-linejoin="round" d="M0 0L0 22L6 16.6L10.4 26L14.3 24.2L10 15.1L17 15.1Z"></path>
-                </g>
-            </svg>
-        </div>
-
-        <!-- Andar com o teclado (a câmara clássica): o W A S D, com o W e
-             depois o D a serem carregados. -->
-        <div class="ins-gesto" data-gesto="andar" aria-hidden="true">
-            <svg viewBox="0 0 300 180">
-                <g class="ins-tecla ins-andar-w"><rect x="130" y="44" width="40" height="40"></rect><text x="150" y="64">W</text></g>
-                <g class="ins-tecla-fixa"><rect x="84" y="92" width="40" height="40"></rect><text x="104" y="112">A</text></g>
-                <g class="ins-tecla-fixa"><rect x="130" y="92" width="40" height="40"></rect><text x="150" y="112">S</text></g>
-                <g class="ins-tecla ins-andar-d"><rect x="176" y="92" width="40" height="40"></rect><text x="196" y="112">D</text></g>
-            </svg>
-        </div>
-
-        <!-- O cartão do texto. -->
-        <div class="instrucoes-cartao" role="dialog" aria-modal="false" aria-labelledby="instrucoes-titulo" aria-describedby="instrucoes-texto" tabindex="-1">
-            <button type="button" class="menu-fechar" aria-label="Fechar as instruções" title="Fechar as instruções" data-i18n-aria="ins.fechar" data-i18n-title="ins.fechar">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
-                    <line x1="5" y1="5" x2="19" y2="19"></line>
-                    <line x1="19" y1="5" x2="5" y2="19"></line>
-                </svg>
-            </button>
-            <div class="settings-title instrucoes-cabeca"><span data-i18n="ins.titulo">Como navegar</span><span class="instrucoes-numero"></span></div>
-            <h2 class="instrucoes-titulo" id="instrucoes-titulo"><span class="instrucoes-nome"></span><svg class="instrucoes-certo" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 12.5 10 18.5 20 6.5"></polyline></svg></h2>
-            <p class="instrucoes-texto" id="instrucoes-texto"></p>
-            <div class="instrucoes-navegacao">
-                <button type="button" class="instrucoes-seta esquerda" aria-label="Anterior" title="Anterior" data-i18n-aria="palco.anterior" data-i18n-title="palco.anterior">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
-                </button>
-                <div class="instrucoes-pontos"></div>
-                <button type="button" class="instrucoes-seta direita" aria-label="Seguinte" title="Seguinte" data-i18n-aria="palco.seguinte" data-i18n-title="palco.seguinte"></button>
-            </div>
-            <p class="instrucoes-anuncio" aria-live="polite"></p>
-        </div>
     </div>
+    <!-- O que se diz das instruções a quem ouve a página, e não se vê. Fica
+         fora delas, sempre na página, para o leitor de ecrã dar pela
+         mudança. -->
+    <p id="instrucoes-anuncio" aria-live="polite"></p>
 
     <script>
     /**
      * As instruções.
+     *
+     * Um desenho só, sem texto nenhum, ao meio do ecrã e por cima do próprio
+     * bairro, a convidar ao primeiro gesto: num computador, clicar num
+     * sítio, que leva lá a câmara; num telemóvel ou num tablet, puxar o
+     * bairro com o dedo. (Já tiveram um cartão com texto e mais passos — os
+     * outros gestos, os marcadores, o céu, a pesquisa —: saíram a pedido de
+     * quem fez o site. Está tudo na página dos Controlos.)
      *
      * Aparecem uma vez, na primeira visita, pouco depois de o ecrã de
      * espera sair; fechadas, fica escrito na memória do navegador e não
@@ -5143,42 +4673,23 @@
      * endereço (é para lá que aponta "Rever as instruções", na página dos
      * controlos).
      *
-     * São por cima do próprio site. Os três primeiros passos são gestos —
-     * mover, aproximar, rodar e inclinar —, desenhados no meio do bairro a
-     * convidar a fazê-los: cada um espera que se faça o gesto no bairro (a
-     * câmara avisa-o: ver `_avisarGesto` em camera-controls.mjs), marca-o
-     * com um visto e passa sozinho ao seguinte. A seta da direita salta-o.
-     * Os outros passos põem um foco sobre as peças de que falam — os
-     * marcadores, o céu, a pesquisa, os controlos e a bússola —, que vão
-     * atrás delas quando o bairro mexe. Quem tem dedo em vez de rato vê os
-     * desenhos e as frases dos dedos. No último passo a seta da direita é
-     * uma cruz e fecha; a cruz do canto fecha a qualquer altura, e o
-     * Escape também. Com um vídeo ou uma paragem aberta por cima, as
-     * instruções esperam escondidas.
-     *
-     * Quem as ignora — anda à vontade pelo bairro sem fazer o que o passo
-     * pede, ou abre uma anotação de que o passo não fala — não as quer: vão-se
-     * embora sozinhas e não voltam (ver "Quem as ignora", mais abaixo).
-     * Quem as pediu nos Controlos tem-nas até as fechar.
+     * Como não têm cruz de fechar, saem de quatro maneiras: com o gesto
+     * feito no bairro (a câmara avisa-o: ver `_avisarGesto` nas câmaras),
+     * com o Escape ou o B do comando, sozinhas ao fim de cinco voltas do
+     * desenho, e quando são ignoradas — quem anda à vontade pelo bairro sem
+     * fazer o que o desenho pede, ou abre uma anotação, não as quer (ver
+     * "Quem as ignora", mais abaixo). Quem as pediu nos Controlos não as
+     * perde por ser ignoradas: com um vídeo ou uma paragem aberta por cima,
+     * esperam escondidas.
      */
     (function () {
         const caixa = document.getElementById('instrucoes');
+        const anuncio = document.getElementById('instrucoes-anuncio');
         const overlay = document.getElementById('loading-overlay');
-        if (!caixa || !overlay) return;
+        if (!caixa || !anuncio || !overlay) return;
 
         const CHAVE = 'instrucoes';
-        const NS = 'http://www.w3.org/2000/svg';
-        const t = (chave, senao) => (window.Idiomas && window.Idiomas.t(chave)) || senao || '';
-        const traduzir = (el) => { if (window.Idiomas) window.Idiomas.aplicar(el); };
-
-        const SETA_DIREITA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>';
-        const CRUZ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M7 7L17 17M17 7L7 17"></path></svg>';
-
-        // Quanto o foco fica à volta da peça, e a distância do cartão a
-        // ela (pontos de ecrã).
-        const FOLGA = 8;
-        const AFASTAMENTO = 26;
-        const MARGEM = 16;
+        const t = (chave) => (window.Idiomas && window.Idiomas.t(chave)) || '';
 
         // Dedo em vez de rato: os telemóveis e tablets (os mesmos a quem
         // calha a câmara do Google Maps, ver window.cameraClassica), e
@@ -5189,264 +4700,61 @@
             !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
         caixa.classList.toggle('por-toque', porToque);
 
-        const cartao = caixa.querySelector('.instrucoes-cartao');
-        const nomeEl = cartao.querySelector('.instrucoes-nome');
-        const textoEl = cartao.querySelector('.instrucoes-texto');
-        const numeroEl = cartao.querySelector('.instrucoes-numero');
-        const pontos = cartao.querySelector('.instrucoes-pontos');
-        const anuncio = cartao.querySelector('.instrucoes-anuncio');
-        const esquerda = cartao.querySelector('.instrucoes-seta.esquerda');
-        const direita = cartao.querySelector('.instrucoes-seta.direita');
-        const fecharBotao = cartao.querySelector('.menu-fechar');
-        const buracos = caixa.querySelector('.ins-buracos');
-        const molduras = caixa.querySelector('.ins-molduras');
-        const poste = caixa.querySelector('.ins-poste');
-        const desenhos = {};
-        caixa.querySelectorAll('.ins-gesto').forEach((d) => { desenhos[d.dataset.gesto] = d; });
+        // O gesto que se mostra é o primeiro de cada câmara. O desenho não
+        // se lê em voz alta: as frases são o que se diz a quem ouve a
+        // página, e não se veem.
+        const GESTO = window.cameraClassica ? 'ir' : 'mover';
+        const FRASES = window.cameraClassica ?
+            ['ins.irTitulo', porToque ? 'ins.irToque' : 'ins.irRato'] :
+            ['ins.moverTitulo', 'ins.moverToque'];
+        const desenho = caixa.querySelector('.ins-gesto[data-gesto="' + GESTO + '"]');
 
-        // ── As peças de que se fala ──
+        // Uma volta do desenho (a mesma da folha de estilos), e ao fim de
+        // quanto tempo à vista saem sozinhas.
+        const CICLO = 2800;
+        const SAEM_SOZINHAS = CICLO * 5;
 
-        /**
-         * A caixa de uma peça, se ela estiver à vista no ecrã; senão nada.
-         *
-         * @param {Element|null} el - A peça.
-         * @returns {DOMRect|null} A caixa.
-         */
-        const aVista = (el) => {
-            if (!el || !el.isConnected) return null;
-            if (el.closest('[aria-hidden="true"]')) return null;
-            if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return null;
-            const r = el.getBoundingClientRect();
-            if (r.width < 2 || r.height < 2) return null;
-            if (r.right < 8 || r.bottom < 8 || r.left > window.innerWidth - 8 || r.top > window.innerHeight - 8) return null;
-            return r;
-        };
-
-        /**
-         * O marcador de um tipo que está mais perto do meio do ecrã, fora
-         * do cabeçalho e das beiras.
-         *
-         * @param {string} seletor - Os marcadores.
-         * @returns {DOMRect|null} A caixa do quadrado dele.
-         */
-        const marcadorDoMeio = (seletor) => {
-            let melhor = null;
-            let menor = Infinity;
-            document.querySelectorAll(seletor).forEach((m) => {
-                const r = aVista(m) && aVista(m.querySelector('.marker-dot') || m);
-                if (!r || r.top < 70 || r.bottom > window.innerHeight - 40) return;
-                const d = Math.hypot(r.left + r.width / 2 - window.innerWidth / 2, r.top + r.height / 2 - window.innerHeight / 2);
-                if (d < menor) { menor = d; melhor = r; }
-            });
-            return melhor;
-        };
-
-        // Um testemunho, uma cena e uma rota, os que estiverem mais ao meio.
-        const alvosDasHistorias = () => [
-            marcadorDoMeio('.annotation-marker[data-tipo="testemunho"]'),
-            marcadorDoMeio('.annotation-marker[data-tipo="cena"]'),
-            marcadorDoMeio('.annotation-marker[data-tipo="360"]:not(.marcador-do-ceu)')
-        ].filter(Boolean);
-
-        // A fila do céu: o Retroceder, o Olho de Águia e o Mapa dos Bairros.
-        const alvosDoCeu = () => Array.from(document.querySelectorAll('.annotation-marker.marcador-do-ceu'))
-            .map(m => aVista(m) && aVista(m.querySelector('.marker-dot') || m))
-            .filter(Boolean);
-
-        // A pesquisa: a caixa de escrever, a lupa, ou — no telemóvel, onde a
-        // lupa vive no menu — o botão do menu.
-        const pesquisaNoMenu = () => !aVista(document.getElementById('pesquisa-campo')) &&
-            !aVista(document.getElementById('pesquisa-abrir'));
-        const alvoDaPesquisa = () => {
-            const r = aVista(document.getElementById('pesquisa-campo')) ||
-                aVista(document.getElementById('pesquisa-abrir')) ||
-                aVista(document.getElementById('menu-btn'));
-            return r ? [r] : [];
-        };
-
-        // A Informação, onde vivem os Controlos (ou o menu, onde ela vive
-        // no telemóvel), e a bússola.
-        const controlosNoMenu = () => !aVista(document.getElementById('info-btn'));
-        const alvosDoResto = () => [
-            aVista(document.getElementById('info-btn')) || aVista(document.getElementById('menu-btn')),
-            aVista(document.getElementById('compass-container'))
-        ].filter(Boolean);
-
-        // ── Os passos ──
-        // Os três primeiros são os da câmara: os da navegação como no
-        // Google Maps (telemóveis e tablets) ou os da câmara clássica
-        // (computadores) — ver o script de antes do motor.
-        //
-        // Na clássica, cada gesto pratica-se, como nos dedos: o desenho
-        // mostra-o por cima do bairro, quem o faz vê o passo feito, e passa
-        // ao seguinte. (O Ctrl e arrastar e o teclado ficam na página dos
-        // Controlos.)
-        const PASSOS_DA_CAMARA = window.cameraClassica ? [
-            { titulo: 'ins.irTitulo', texto: porToque ? 'ins.irToque' : 'ins.irRato', gestos: ['ir'], desenho: 'ir' },
-            { titulo: 'ins.olharTitulo', texto: porToque ? 'ins.olharToque' : 'ins.olharRato', gestos: ['olhar'], desenho: 'olhar' },
-            { titulo: 'ins.zoomTitulo', texto: porToque ? 'ins.zoomToqueClassico' : 'ins.zoomRatoClassico', gestos: ['aproximar'], desenho: porToque ? 'zoom' : 'zoom-roda' }
-        ] : [
-            { titulo: 'ins.moverTitulo', texto: porToque ? 'ins.moverToque' : 'ins.moverRato', gestos: ['mover'], desenho: 'mover' },
-            { titulo: 'ins.zoomTitulo', texto: porToque ? 'ins.zoomToque' : 'ins.zoomRato', gestos: ['aproximar'], desenho: 'zoom' },
-            { titulo: 'ins.rodarTitulo', texto: porToque ? 'ins.rodarToque' : 'ins.rodarRato', gestos: ['rodar', 'inclinar'], desenho: 'rodar' }
-        ];
-        const PASSOS = [
-            ...PASSOS_DA_CAMARA,
-            { titulo: 'ins.historiasTitulo', texto: porToque ? 'ins.historiasToque' : 'ins.historias', alvos: alvosDasHistorias, abre: ['testemunho', 'rota'] },
-            { titulo: 'ins.ceuTitulo', texto: 'ins.ceu', alvos: alvosDoCeu, abre: ['ceu'] },
-            ...(window.cameraClassica ? [
-                // Na câmara clássica, a pesquisa das casas e o resto numa
-                // janela só, com as peças todas em foco.
-                {
-                    titulo: 'ins.pesquisaRestoTitulo',
-                    texto: () => [pesquisaNoMenu() ? 'ins.pesquisaMenu' : 'ins.pesquisa', controlosNoMenu() ? 'ins.restoMenu' : 'ins.resto'],
-                    alvos: () => alvoDaPesquisa().concat(alvosDoResto())
-                }
-            ] : [
-                { titulo: 'ins.pesquisaTitulo', texto: () => (pesquisaNoMenu() ? 'ins.pesquisaMenu' : 'ins.pesquisa'), alvos: alvoDaPesquisa },
-                { titulo: 'ins.restoTitulo', texto: () => (controlosNoMenu() ? 'ins.restoMenu' : 'ins.resto'), alvos: alvosDoResto }
-            ])
-        ];
-
-        // Um quadradinho por passo; carregar num leva a esse passo.
-        PASSOS.forEach((passo, i) => {
-            const ponto = document.createElement('button');
-            ponto.type = 'button';
-            ponto.addEventListener('click', () => { if (i !== atual) trocar(() => mostrar(i)); });
-            pontos.appendChild(ponto);
-        });
-        const nomearPontos = () => {
-            Array.from(pontos.children).forEach((ponto, i) => {
-                const nome = t('ins.passo', 'Passo {n} de {total}').replace('{n}', i + 1).replace('{total}', PASSOS.length);
-                ponto.setAttribute('aria-label', nome);
-                ponto.title = nome;
-            });
-        };
-        nomearPontos();
-        traduzir(caixa);
-
-        let atual = 0;
         let aberta = false;
+        let feito = false;
         let comecouEm = 0;
-        let relogioDoFeito = null;
-        let relogioDaTroca = null;
-        const feitos = new Set();
+        let relogio = null;
+        let aVista = 0;
+        let ultimaImagem = 0;
 
-        const textoDe = passo => (typeof passo.texto === 'function' ? passo.texto() : passo.texto);
+        const anunciar = () => { anuncio.textContent = FRASES.map(t).join('. '); };
 
-        const escrever = () => {
-            const passo = PASSOS[atual];
-            nomeEl.textContent = t(passo.titulo);
-            // O texto de um passo é uma chave, ou várias seguidas.
-            const chaves = textoDe(passo);
-            textoEl.textContent = Array.isArray(chaves) ? chaves.map(k => t(k)).join(' ') : t(chaves);
-            numeroEl.textContent = (atual + 1) + ' / ' + PASSOS.length;
-        };
-
-        const anunciar = () => {
-            anuncio.textContent = t('ins.passo', 'Passo {n} de {total}').replace('{n}', atual + 1).replace('{total}', PASSOS.length) +
-                '. ' + nomeEl.textContent + '. ' + textoEl.textContent;
-        };
-
-        /**
-         * Mostra um passo: o desenho do gesto ou o foco, o texto, os
-         * quadradinhos e as setas.
-         *
-         * @param {number} n - O passo.
-         */
-        const mostrar = (n) => {
-            clearTimeout(relogioDoFeito);
-            atual = Math.max(0, Math.min(PASSOS.length - 1, n));
-            const passo = PASSOS[atual];
-            comecouEm = performance.now();
-            recomecarAVigia();
-            const gesto = !!passo.gestos;
-            const feito = feitos.has(atual);
-            Object.keys(desenhos).forEach((k) => {
-                desenhos[k].classList.toggle('ativo', gesto && passo.desenho === k && !feito);
-                desenhos[k].classList.remove('feito');
-            });
-            caixa.classList.toggle('com-foco', !gesto);
-            cartao.classList.toggle('a-espera', gesto && !feito);
-            cartao.classList.toggle('feito', gesto && feito);
-            Array.from(pontos.children).forEach((ponto, i) => {
-                ponto.classList.toggle('atual', i === atual);
-                ponto.classList.toggle('visto', i !== atual && (feitos.has(i) || i < atual));
-                if (i === atual) ponto.setAttribute('aria-current', 'step');
-                else ponto.removeAttribute('aria-current');
-            });
-
-            // No primeiro não há para onde voltar.
-            const primeiro = atual === 0;
-            esquerda.classList.toggle('escondida', primeiro);
-            esquerda.tabIndex = primeiro ? -1 : 0;
-
-            // No último, a seta da direita passa a ser a cruz de saída.
-            const ultimo = atual === PASSOS.length - 1;
-            direita.innerHTML = ultimo ? CRUZ : SETA_DIREITA;
-            const chave = ultimo ? 'ins.fechar' : 'palco.seguinte';
-            direita.setAttribute('data-i18n-aria', chave);
-            direita.setAttribute('data-i18n-title', chave);
-            // A tradução procura dentro do que se lhe dá: vai-se ao pai.
-            traduzir(direita.parentNode);
-
-            escrever();
-            anunciar();
-            arrumar();
-        };
-
-        /**
-         * Troca de passo com o cartão a esbater-se e a voltar.
-         *
-         * @param {Function} fazer - A troca.
-         */
-        const trocar = (fazer) => {
-            clearTimeout(relogioDaTroca);
-            cartao.classList.add('a-trocar');
-            relogioDaTroca = setTimeout(() => {
-                fazer();
-                cartao.classList.remove('a-trocar');
-            }, 220);
-        };
-
-        const seguinte = () => {
-            if (atual >= PASSOS.length - 1) fechar();
-            else trocar(() => mostrar(atual + 1));
-        };
-        const anterior = () => { if (atual > 0) trocar(() => mostrar(atual - 1)); };
-
-        // O gesto feito no bairro: visto no título, o desenho apaga-se, e
-        // passa-se ao seguinte um instante depois.
+        // O gesto feito no bairro: o desenho apaga-se, e acabou.
         window.addEventListener('gestoNoBairro', (e) => {
-            if (!aberta) return;
-            const passo = PASSOS[atual];
-            if (!passo.gestos || feitos.has(atual)) return;
-            if (performance.now() - comecouEm < 350) return;
-            if (passo.gestos.indexOf(e.detail && e.detail.gesto) < 0) return;
-            feitos.add(atual);
-            cartao.classList.remove('a-espera');
-            cartao.classList.add('feito');
-            const desenho = desenhos[passo.desenho];
-            if (desenho) desenho.classList.add('feito');
-            anuncio.textContent = t('ins.feito', 'Feito.');
-            const este = atual;
-            relogioDoFeito = setTimeout(() => { if (aberta && atual === este) seguinte(); }, 1400);
+            if (!aberta || feito || performance.now() - comecouEm < 350) return;
+            if (!e.detail || e.detail.gesto !== GESTO) return;
+            feito = true;
+            desenho.classList.add('feito');
+            anuncio.textContent = t('ins.feito');
+            clearTimeout(relogio);
+            relogio = setTimeout(fechar, 1400);
         });
+
+        // Uma janela por cima de tudo (um vídeo, uma paragem), a navegação
+        // até uma casa, ou o painel de um local marcado: as instruções
+        // esperam escondidas.
+        const janelaAberta = (id) => {
+            const el = document.getElementById(id);
+            return !!el && el.style.display !== 'none' && getComputedStyle(el).display !== 'none';
+        };
+        const anotacaoAberta = () => janelaAberta('video-modal') || janelaAberta('modal-360');
+        const janelaAFrente = () => document.body.classList.contains('a-navegar') ||
+            document.body.classList.contains('com-local') || anotacaoAberta();
 
         // ── Quem as ignora ──
-        // Cada passo conta quantas vezes se pegou no bairro para outra coisa
-        // que não a que ele pede, e quanto tempo ao todo. Chegando a um dos
+        // Conta-se quantas vezes se pegou no bairro para outra coisa que não
+        // a que o desenho pede, e quanto tempo ao todo. Chegando a um dos
         // limites, é porque se anda à vontade: as instruções vão-se embora.
-        // Nos passos que são só de ler o limite é maior, que aí é natural
-        // ir mexendo no bairro para ver as peças de que se fala. Começa do
-        // zero a cada passo: quem vai fazendo o que se pede nunca lá chega.
         //
         // Não conta o que se parece com tentar: um clique que escorregou
-        // uns pontos, ou dois dedos num passo que pede dois dedos.
-        const LIMITE_DO_GESTO = { vezes: 3, tempo: 3500 };
-        const LIMITE_DE_LER = { vezes: 5, tempo: 6000 };
-        // Ao entrar num passo, o resto do movimento de antes não conta.
-        const FOLGA_DO_PASSO = 800;
+        // uns pontos, ou dois dedos onde se pede um clique.
+        const LIMITE = { vezes: 3, tempo: 3500 };
+        // Ao aparecerem, o resto do movimento de antes não conta.
+        const FOLGA = 800;
         // Quanto um dedo ou o rato anda (pontos de ecrã) até ser arrastar.
         const ARRASTO_A_SERIO = 40;
         // Gestos sem dedo nem rato em baixo (teclas, roda, comando): com
@@ -5459,38 +4767,22 @@
         let pegada = null;
         let ultimoSolto = -Infinity;
         let rodaForaEm = -Infinity;
-        let anotacaoAntes = null;
-
-        const recomecarAVigia = () => {
-            vezes = 0;
-            tempo = 0;
-            if (pegada) {
-                pegada.contada = true;
-                pegada.doPasso = false;
-                pegada.vistaEm = performance.now();
-            }
-        };
+        let anotacaoAntes = false;
 
         const noBairro = (alvo) => !!alvo && !!alvo.closest &&
             (alvo.tagName === 'CANVAS' || !!alvo.closest('#annotations-container'));
 
-        const emVigia = () => {
-            if (!aberta || !vigiadas || janelaAFrente()) return false;
-            if (PASSOS[atual].gestos && feitos.has(atual)) return false;
-            return performance.now() - comecouEm > FOLGA_DO_PASSO;
-        };
+        const emVigia = () => aberta && vigiadas && !feito && !janelaAFrente() &&
+            performance.now() - comecouEm > FOLGA;
 
         const verOsLimites = () => {
-            const limite = PASSOS[atual].gestos ? LIMITE_DO_GESTO : LIMITE_DE_LER;
-            if (vezes >= limite.vezes || tempo >= limite.tempo) fechar();
+            if (vezes >= LIMITE.vezes || tempo >= LIMITE.tempo) fechar();
         };
 
         // A pegada que há, se já for um arrasto a sério a fazer outra coisa.
         const contarAPegada = () => {
-            if (!pegada || !pegada.gesto || pegada.doPasso || pegada.longe < ARRASTO_A_SERIO) return;
-            // Dois dedos num passo que pede dois dedos: está-se a tentar.
-            const pedidos = PASSOS[atual].gestos;
-            if (pedidos && pegada.dedos > 1 && pedidos.indexOf('mover') < 0) return;
+            if (!pegada || !pegada.gesto || pegada.pedido || pegada.longe < ARRASTO_A_SERIO) return;
+            if (pegada.dedos > 1 && GESTO !== 'mover') return;
             const agora = performance.now();
             if (!pegada.contada) {
                 pegada.contada = true;
@@ -5502,12 +4794,11 @@
             verOsLimites();
         };
 
-        const contarSolto = (gesto) => {
+        const contarSolto = () => {
             const agora = performance.now();
             const desde = agora - ultimoSolto;
             ultimoSolto = agora;
-            // Cada clique que leva a câmara a um sítio é uma vez.
-            if (gesto === 'ir' || desde > INTERVALO) vezes++;
+            if (desde > INTERVALO) vezes++;
             else tempo += desde;
             verOsLimites();
         };
@@ -5516,15 +4807,14 @@
             const gesto = e.detail && e.detail.gesto;
             // A roda sobre um menu não é andar pelo bairro.
             if (gesto === 'aproximar' && performance.now() - rodaForaEm < 100) return;
-            const pedidos = PASSOS[atual].gestos;
-            const doPasso = !!pedidos && pedidos.indexOf(gesto) >= 0;
+            const pedido = gesto === GESTO;
             if (pegada) {
                 pegada.gesto = gesto;
-                if (doPasso) pegada.doPasso = true;
+                if (pedido) pegada.pedido = true;
             }
-            if (doPasso || !emVigia()) return;
-            if (pegada && gesto !== 'ir') contarAPegada();
-            else contarSolto(gesto);
+            if (pedido || !emVigia()) return;
+            if (pegada) contarAPegada();
+            else contarSolto();
         });
 
         const escuta = { capture: true, passive: true };
@@ -5534,7 +4824,7 @@
                 return;
             }
             pegada = noBairro(e.target) ?
-                { id: e.pointerId, x: e.clientX, y: e.clientY, dedos: 1, longe: 0, gesto: null, doPasso: false, contada: false, vistaEm: 0 } :
+                { id: e.pointerId, x: e.clientX, y: e.clientY, dedos: 1, longe: 0, gesto: null, pedido: false, contada: false, vistaEm: 0 } :
                 null;
         }, escuta);
         window.addEventListener('pointermove', (e) => {
@@ -5553,448 +4843,27 @@
                 rodaForaEm = performance.now();
                 return;
             }
-            const pedidos = PASSOS[atual].gestos;
-            if (!window.cameraClassica || e.deltaY <= 0 || !emVigia()) return;
-            if (!pedidos || pedidos.indexOf('aproximar') < 0) contarSolto('aproximar');
+            if (window.cameraClassica && e.deltaY > 0 && emVigia()) contarSolto();
         }, escuta);
 
-        /**
-         * A anotação que está aberta por cima do bairro.
-         *
-         * @returns {string|null} 'testemunho', 'rota', 'ceu', ou nada.
-         */
-        const anotacaoAberta = () => {
-            if (janelaAberta('video-modal')) return 'testemunho';
-            if (!janelaAberta('modal-360')) return null;
-            return document.getElementById('modal-360').classList.contains('inteira') ? 'ceu' : 'rota';
-        };
-
-        // ── O foco e o sítio do cartão ──
-
-        const garantirFilhos = (grupo, n, criar) => {
-            while (grupo.children.length < n) grupo.appendChild(criar());
-            while (grupo.children.length > n) grupo.lastChild.remove();
-        };
-        const porEm = (el, x, y, w, h) => {
-            el.setAttribute('x', x.toFixed(1));
-            el.setAttribute('y', y.toFixed(1));
-            el.setAttribute('width', w.toFixed(1));
-            el.setAttribute('height', h.toFixed(1));
-        };
-
-        const desenharFoco = (caixas) => {
-            garantirFilhos(buracos, caixas.length, () => {
-                const r = document.createElementNS(NS, 'rect');
-                r.setAttribute('fill', '#000000');
-                return r;
-            });
-            garantirFilhos(molduras, caixas.length, () => {
-                const g = document.createElementNS(NS, 'g');
-                const moldura = document.createElementNS(NS, 'rect');
-                moldura.setAttribute('class', 'ins-moldura');
-                g.appendChild(moldura);
-                return g;
-            });
-            caixas.forEach((r, i) => {
-                const x = r.left - FOLGA;
-                const y = r.top - FOLGA;
-                const w = r.width + 2 * FOLGA;
-                const h = r.height + 2 * FOLGA;
-                porEm(buracos.children[i], x, y, w, h);
-                porEm(molduras.children[i].children[0], x, y, w, h);
-            });
-        };
-
-        const cartaoEmBaixo = () => {
-            cartao.classList.remove('ao-pe');
-            cartao.style.left = '';
-            cartao.style.top = '';
-            poste.setAttribute('visibility', 'hidden');
-        };
-
-        /**
-         * Põe o cartão ao pé das peças — por baixo delas, se estão em cima
-         * no ecrã, por cima, se estão em baixo — e o fio branco a ligá-lo à
-         * que lhe fica mais a direito. Se não couber nem por cima nem por
-         * baixo, fica em baixo ao meio, sem fio.
-         *
-         * @param {DOMRect[]} caixas - As peças.
-         */
-        const porOCartao = (caixas) => {
-            if (!caixas.length) {
-                cartaoEmBaixo();
-                return;
-            }
-            const u = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
-            caixas.forEach((r) => {
-                u.left = Math.min(u.left, r.left - FOLGA);
-                u.top = Math.min(u.top, r.top - FOLGA);
-                u.right = Math.max(u.right, r.right + FOLGA);
-                u.bottom = Math.max(u.bottom, r.bottom + FOLGA);
-            });
-            const largura = cartao.offsetWidth;
-            const altura = cartao.offsetHeight;
-            const vw = window.innerWidth;
-            const vh = window.innerHeight;
-            const meioX = (u.left + u.right) / 2;
-            const left = Math.max(MARGEM, Math.min(vw - largura - MARGEM, meioX - largura / 2));
-            const cabeAbaixo = u.bottom + AFASTAMENTO + altura + MARGEM <= vh;
-            const cabeAcima = u.top - AFASTAMENTO - altura >= MARGEM;
-            let top;
-            let abaixo;
-            if (cabeAbaixo && ((u.top + u.bottom) / 2 < vh * 0.55 || !cabeAcima)) {
-                top = u.bottom + AFASTAMENTO;
-                abaixo = true;
-            } else if (cabeAcima) {
-                top = u.top - AFASTAMENTO - altura;
-                abaixo = false;
-            } else {
-                cartaoEmBaixo();
-                return;
-            }
-            cartao.classList.add('ao-pe');
-            cartao.style.left = left.toFixed(1) + 'px';
-            cartao.style.top = top.toFixed(1) + 'px';
-
-            // O fio vai à peça que o cartão alcança a direito.
-            let alvo = null;
-            let menor = Infinity;
-            caixas.forEach((r) => {
-                const x = Math.max(left + 14, Math.min(left + largura - 14, (r.left + r.right) / 2));
-                if (x < r.left - FOLGA || x > r.right + FOLGA) return;
-                const d = abaixo ? top - (r.bottom + FOLGA) : (r.top - FOLGA) - (top + altura);
-                if (d >= 0 && d < menor) { menor = d; alvo = { x, r }; }
-            });
-            if (!alvo) {
-                poste.setAttribute('visibility', 'hidden');
-                return;
-            }
-            poste.setAttribute('x1', alvo.x.toFixed(1));
-            poste.setAttribute('x2', alvo.x.toFixed(1));
-            poste.setAttribute('y1', (abaixo ? alvo.r.bottom + FOLGA : alvo.r.top - FOLGA).toFixed(1));
-            poste.setAttribute('y2', (abaixo ? top : top + altura).toFixed(1));
-            poste.setAttribute('visibility', 'visible');
-        };
-
-        // Uma janela por cima de tudo (um vídeo, uma paragem), a navegação
-        // até uma casa, ou o painel de um local marcado: as instruções
-        // esperam escondidas.
-        const janelaAberta = (id) => {
-            const el = document.getElementById(id);
-            return !!el && el.style.display !== 'none' && getComputedStyle(el).display !== 'none';
-        };
-        const janelaAFrente = () => document.body.classList.contains('a-navegar') ||
-            document.body.classList.contains('com-local') ||
-            janelaAberta('video-modal') || janelaAberta('modal-360');
-
-        const arrumar = () => {
+        // A cada imagem, enquanto estiverem abertas: escondem-se se houver
+        // uma janela à frente, e conta-se o tempo que estão à vista.
+        const ciclo = () => {
             if (!aberta) return;
-            caixa.classList.toggle('de-lado', janelaAFrente());
-            const passo = PASSOS[atual];
-            // Abriu-se uma anotação: se não é das que o passo convida a
-            // abrir, as instruções foram ignoradas (ver "Quem as ignora").
+            const agora = performance.now();
+            const passou = Math.min(500, agora - ultimaImagem);
+            ultimaImagem = agora;
+            const deLado = janelaAFrente();
+            caixa.classList.toggle('de-lado', deLado);
+            // Abriu-se uma anotação: foram ignoradas.
             const anotacao = anotacaoAberta();
             const acabadaDeAbrir = anotacao && !anotacaoAntes;
             anotacaoAntes = anotacao;
-            if (acabadaDeAbrir && vigiadas && (passo.abre || []).indexOf(anotacao) < 0) {
+            if (!deLado && !feito) aVista += passou;
+            if ((acabadaDeAbrir && vigiadas) || aVista >= SAEM_SOZINHAS) {
                 fechar();
                 return;
             }
-            if (passo.gestos) {
-                desenharFoco([]);
-                cartaoEmBaixo();
-                return;
-            }
-            const caixas = passo.alvos();
-            desenharFoco(caixas);
-            porOCartao(caixas);
-        };
-
-        // ── O "olhar à volta" mostrado ──
-        // O cursor aparece e fica parado um instante; depois carrega (o
-        // quadrado à volta dele) e a vista do bairro roda para um lado, para
-        // o outro e de volta ao meio. O cursor vai agarrado ao sítio do
-        // bairro que estava debaixo dele quando carregou: a cada imagem é
-        // posto onde esse sítio aparece no ecrã, e por isso nunca escorrega
-        // em relação ao bairro. A volta entra na própria atualização da
-        // câmara, antes de os marcadores das anotações se porem no ecrã
-        // (ver `voltaDasInstrucoes` em camera-controls-classico.mjs), e o
-        // cursor põe-se depois de tudo, antes de a imagem ser desenhada:
-        // bairro, marcadores e cursor são sempre da mesma imagem. Recomeça
-        // do princípio sempre que o passo aparece, e pára mal o gesto é
-        // feito.
-        const OLHAR_CICLO = 4400;
-        // Quanto o sítio agarrado anda para cada lado, em unidades do
-        // desenho (as setas vão de 86 a 214).
-        const OLHAR_ALCANCE = 60;
-        const OLHAR_MEIO = { x: 150, y: 96 };
-        // Quando o botão desce (o quadrado aparece).
-        const OLHAR_CARREGA = 0.23;
-        const olharDesenho = desenhos.olhar;
-        const olharSvg = olharDesenho && olharDesenho.querySelector('svg');
-        const olharMao = olharDesenho && olharDesenho.querySelector('.ins-olhar-mao');
-        const olharAnel = olharDesenho && olharDesenho.querySelector('.ins-olhar-anel');
-        const menosMovimento = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-        // O que vai a meio: desde quando, a direção do sítio agarrado (a
-        // partir da câmara), quanto se roda para cada lado e quanto já se
-        // rodou.
-        const olhar = { desde: -1, direcao: null, amplitude: 0, rodado: 0 };
-
-        const suave = (a) => (a <= 0 ? 0 : a >= 1 ? 1 : a * a * (3 - 2 * a));
-        const entre = (f, de, ate) => suave((f - de) / (ate - de));
-
-        /**
-         * Para que lado vai a vista a uma altura do ciclo: 0 no meio, −1 todo
-         * para a esquerda, 1 todo para a direita.
-         *
-         * @param {number} f - De 0 a 1.
-         * @returns {number} O lado.
-         */
-        const ladoEm = (f) => {
-            if (f < 0.27) return 0;
-            if (f < 0.45) return -entre(f, 0.27, 0.45);
-            if (f < 0.71) return -1 + 2 * entre(f, 0.45, 0.71);
-            return 1 - entre(f, 0.71, 0.86);
-        };
-
-        const motorDoBairro = () => {
-            const pcApp = document.querySelector('pc-app');
-            return pcApp && pcApp.app;
-        };
-
-        const porOCursor = (x, y, encolhe, cursor, quadrado) => {
-            olharMao.style.transform = 'translate(' + x.toFixed(2) + 'px, ' + y.toFixed(2) + 'px) scale(' + encolhe.toFixed(3) + ')';
-            olharMao.style.opacity = cursor.toFixed(3);
-            olharAnel.style.opacity = quadrado.toFixed(3);
-        };
-
-        const olharNoMotor = () => {
-            if (!olharMao) return;
-            const passo = PASSOS[atual];
-            const aMostrar = aberta && passo.desenho === 'olhar' && !feitos.has(atual) && !janelaAFrente();
-            if (!aMostrar) {
-                olhar.desde = -1;
-                return;
-            }
-            if (menosMovimento) {
-                porOCursor(OLHAR_MEIO.x, OLHAR_MEIO.y, 0.86, 1, 1);
-                return;
-            }
-            // Passo mostrado de novo: o ciclo volta ao princípio.
-            if (olhar.desde !== comecouEm) {
-                olhar.desde = comecouEm;
-                olhar.direcao = null;
-                olhar.rodado = 0;
-            }
-            const f = ((performance.now() - comecouEm) % OLHAR_CICLO) / OLHAR_CICLO;
-            const cursor = Math.min(entre(f, 0, 0.06), 1 - entre(f, 0.92, 1));
-            const quadrado = Math.min(entre(f, OLHAR_CARREGA, OLHAR_CARREGA + 0.03), 1 - entre(f, 0.86, 0.89));
-            const encolhe = 1 - 0.14 * quadrado;
-
-            const motor = motorDoBairro();
-            const entidade = motor && motor.root.findByName('camera');
-            const camara = entidade && entidade.camera;
-            const comandos = entidade && entidade.script && entidade.script.cameraControls;
-            const caixa = olharSvg.getBoundingClientRect();
-            const escala = caixa.width / 300;
-            // A câmara pergunta a cada imagem quanto rodar (ver
-            // `voltaDasInstrucoes`); daqui em diante o cursor só vai atrás.
-            if (comandos && !comandos.voltaDasInstrucoes) comandos.voltaDasInstrucoes = voltaDoOlhar;
-            if (f < OLHAR_CARREGA || !camara || !comandos || !escala) {
-                // Ainda parado: o cursor no meio do desenho, e um ciclo novo
-                // por começar.
-                olhar.direcao = null;
-                olhar.rodado = 0;
-                porOCursor(OLHAR_MEIO.x, OLHAR_MEIO.y, encolhe, cursor, quadrado);
-                return;
-            }
-
-            const tela = motor.graphicsDevice.canvas.getBoundingClientRect();
-            // As contas do ecrã fazem-se aqui, a partir da rotação que a
-            // câmara tem agora mesmo, e não com as da própria câmara: essas
-            // guardam a vista da imagem anterior até a próxima ser
-            // desenhada, e o cursor ficava uma imagem atrás do bairro — a
-            // escorregar uns pontos sempre que andava.
-            const meiaAbertura = (camara.fov || 60) * Math.PI / 360;
-            const medida = (camara.horizontalFov ? tela.width : tela.height) || 1;
-            const focal = medida / 2 / Math.tan(meiaAbertura);
-            if (!olhar.direcao) {
-                // O botão desce: agarra-se o sítio que está debaixo da ponta
-                // do cursor (a direção dele, a partir da câmara), e mede-se
-                // quanto se roda para ele andar o alcance do desenho.
-                const px = caixa.left + OLHAR_MEIO.x * escala - tela.left;
-                const py = caixa.top + OLHAR_MEIO.y * escala - tela.top;
-                const naCamara = entidade.getPosition().clone().set((px - tela.width / 2) / focal, -(py - tela.height / 2) / focal, -1);
-                olhar.direcao = entidade.getRotation().transformVector(naCamara, naCamara);
-                olhar.amplitude = Math.atan((OLHAR_ALCANCE * escala) / focal) * 180 / Math.PI;
-                olhar.rodado = 0;
-            }
-
-            // E o cursor vai para onde o sítio agarrado está agora: a
-            // direção dele vista pela câmara rodada, posta no ecrã.
-            const aoContrario = entidade.getRotation().clone().invert();
-            const naCamara = aoContrario.transformVector(olhar.direcao, entidade.getPosition().clone());
-            const fundo = Math.max(1e-6, -naCamara.z);
-            const x = (tela.width / 2 + focal * naCamara.x / fundo + tela.left - caixa.left) / escala;
-            const y = (tela.height / 2 - focal * naCamara.y / fundo + tela.top - caixa.top) / escala;
-            porOCursor(Number.isFinite(x) ? x : OLHAR_MEIO.x, Number.isFinite(y) ? y : OLHAR_MEIO.y, encolhe, cursor, quadrado);
-        };
-
-        /**
-         * Quantos graus a câmara roda nesta imagem, pela curva do "olhar à
-         * volta" (a câmara chama-a na sua atualização). Nada fora do passo,
-         * antes de o botão descer, ou se quem está a ver estiver a carregar
-         * de verdade — aí a vista é dele.
-         *
-         * @param {boolean} podeRodar - Se a câmara pode rodar agora.
-         * @returns {number} Graus, para a esquerda.
-         */
-        const voltaDoOlhar = (podeRodar) => {
-            const passo = PASSOS[atual];
-            if (!podeRodar || menosMovimento || !aberta || passo.desenho !== 'olhar' || feitos.has(atual) ||
-                janelaAFrente() || !olhar.direcao || olhar.desde !== comecouEm) {
-                return 0;
-            }
-            const f = ((performance.now() - comecouEm) % OLHAR_CICLO) / OLHAR_CICLO;
-            const quer = f < OLHAR_CARREGA ? 0 : olhar.amplitude * ladoEm(f);
-            const graus = quer - olhar.rodado;
-            olhar.rodado = quer;
-            return graus;
-        };
-
-        // ── O "aproximar" mostrado ──
-        // Os dedos (ou o cursor, a roda e o trackpad) aparecem e ficam
-        // parados um instante; depois a roda roda para cima, os dedos do
-        // trackpad sobem (ou os dois dedos afastam-se) e o bairro aproxima-
-        // se; pára um instante, e tudo volta para trás: a roda para baixo,
-        // os dedos descem (ou juntam-se) e o bairro afasta-se até onde
-        // estava. A câmara anda para a frente e para trás na sua própria
-        // atualização (ver `avancoDasInstrucoes` nas câmaras), e os desenhos
-        // seguem a mesma curva. Recomeça sempre que o passo aparece, e pára
-        // mal o gesto é feito.
-        const ZOOM_CICLO = 5200;
-        // Quanto da distância até ao chão, ao longo da vista, se avança.
-        const ZOOM_PARTE = 0.35;
-        const zoomEstado = { desde: -1, metros: 0, dado: 0 };
-        const zoomRoda = desenhos['zoom-roda'];
-        const zoomDedos = desenhos.zoom;
-        const rodaRisca = zoomRoda && zoomRoda.querySelector('.ins-roda');
-
-        // A roda não sai do sítio: gira. As estrias andam por dentro dela,
-        // para cima enquanto se aproxima e para baixo enquanto se afasta,
-        // e como se repetem de 4 em 4 parecem não acabar. Uma aproximação
-        // inteira são seis estrias.
-        const giroDaRoda = (k) => -((k * 24) % 4);
-        const trackpadDedos = zoomRoda && zoomRoda.querySelector('.ins-trackpad-dedos');
-        const setasCima = zoomRoda && zoomRoda.querySelector('.ins-zoom-cima');
-        const setasBaixo = zoomRoda && zoomRoda.querySelector('.ins-zoom-baixo');
-        const pincaA = zoomDedos && zoomDedos.querySelector('.ins-pinca-a');
-        const pincaB = zoomDedos && zoomDedos.querySelector('.ins-pinca-b');
-
-        // Quão perto se está a uma altura do ciclo: 0 onde se começou, 1 o
-        // mais perto.
-        const pertoEm = (f) => {
-            if (f < 0.2) return 0;
-            if (f < 0.45) return entre(f, 0.2, 0.45);
-            if (f < 0.55) return 1;
-            if (f < 0.8) return 1 - entre(f, 0.55, 0.8);
-            return 0;
-        };
-        const aMostrarOZoom = () => {
-            const passo = PASSOS[atual];
-            return aberta && (passo.desenho === 'zoom' || passo.desenho === 'zoom-roda') &&
-                !feitos.has(atual) && !janelaAFrente();
-        };
-
-        const zoomNoMotor = () => {
-            if (!aMostrarOZoom()) {
-                zoomEstado.desde = -1;
-                return;
-            }
-            const motor = motorDoBairro();
-            const entidade = motor && motor.root.findByName('camera');
-            const comandos = entidade && entidade.script && entidade.script.cameraControls;
-            if (comandos && !comandos.avancoDasInstrucoes) comandos.avancoDasInstrucoes = avancoDoZoom;
-            // Passo mostrado de novo: o ciclo volta ao princípio.
-            if (zoomEstado.desde !== comecouEm) {
-                zoomEstado.desde = comecouEm;
-                zoomEstado.metros = 0;
-                zoomEstado.dado = 0;
-            }
-            const f = menosMovimento ? 0.5 : ((performance.now() - comecouEm) % ZOOM_CICLO) / ZOOM_CICLO;
-            const k = pertoEm(f);
-            const ver = menosMovimento ? 1 : Math.min(entre(f, 0, 0.06), 1 - entre(f, 0.92, 1));
-
-            // Antes de começar a aproximar, mede-se quanto avançar: uma
-            // parte do caminho até ao chão, ao longo da vista, sem descer
-            // abaixo dos 25 metros (com a vista quase deitada, 30 metros).
-            if (f < 0.2 && entidade) {
-                const y = entidade.getPosition().y;
-                const desce = -entidade.forward.y;
-                if (desce > 0.08) {
-                    zoomEstado.metros = Math.max(0, Math.min(ZOOM_PARTE * y / desce, (y - 25) / desce));
-                } else {
-                    zoomEstado.metros = 30;
-                }
-                zoomEstado.dado = 0;
-            }
-
-            // Os desenhos, pela mesma curva.
-            const aAfastar = f >= 0.5;
-            if (rodaRisca) rodaRisca.style.transform = 'translateY(' + giroDaRoda(k).toFixed(2) + 'px)';
-            if (trackpadDedos) {
-                trackpadDedos.style.transform = 'translateY(' + (14 - 28 * k).toFixed(2) + 'px)';
-                trackpadDedos.style.opacity = ver.toFixed(3);
-            }
-            if (setasCima) setasCima.style.opacity = aAfastar ? '0' : '1';
-            if (setasBaixo) setasBaixo.style.opacity = aAfastar ? '1' : '0';
-            if (pincaA) {
-                pincaA.style.transform = 'translate(' + (132 - 36 * k).toFixed(2) + 'px, ' + (102 + 28 * k).toFixed(2) + 'px)';
-                pincaA.style.opacity = ver.toFixed(3);
-            }
-            if (pincaB) {
-                pincaB.style.transform = 'translate(' + (168 + 36 * k).toFixed(2) + 'px, ' + (78 - 28 * k).toFixed(2) + 'px)';
-                pincaB.style.opacity = ver.toFixed(3);
-            }
-        };
-
-        /**
-         * Quantos metros a câmara anda para a frente nesta imagem, pela curva
-         * do "aproximar" (a câmara chama-a na sua atualização). Nada fora do
-         * passo, ou se quem está a ver estiver a mexer de verdade.
-         *
-         * @param {boolean} podeMexer - Se a câmara pode andar agora.
-         * @returns {number} Metros, para a frente.
-         */
-        const avancoDoZoom = (podeMexer) => {
-            if (!podeMexer || menosMovimento || !aMostrarOZoom() || zoomEstado.desde !== comecouEm || !zoomEstado.metros) {
-                return 0;
-            }
-            const f = ((performance.now() - comecouEm) % ZOOM_CICLO) / ZOOM_CICLO;
-            if (f < 0.2) return 0;
-            const quer = zoomEstado.metros * pertoEm(f);
-            const metros = quer - zoomEstado.dado;
-            zoomEstado.dado = quer;
-            return metros;
-        };
-
-        // Liga-se ao motor mal ele exista.
-        let olharLigado = false;
-        const ligarOOlhar = () => {
-            if (olharLigado) return;
-            const motor = motorDoBairro();
-            if (!motor || typeof motor.on !== 'function') return;
-            motor.on('update', olharNoMotor);
-            motor.on('update', zoomNoMotor);
-            olharLigado = true;
-        };
-
-        // As peças mexem-se com o bairro: o foco vai atrás delas a cada
-        // imagem, enquanto as instruções estiverem abertas.
-        const ciclo = () => {
-            if (!aberta) return;
-            arrumar();
-            ligarOOlhar();
             requestAnimationFrame(ciclo);
         };
 
@@ -6013,7 +4882,7 @@
         };
 
         /**
-         * Abre as instruções, no primeiro passo.
+         * Abre as instruções.
          *
          * @param {boolean} [sozinhas] - Se apareceram sem ninguém as pedir:
          * só essas se vão embora quando são ignoradas.
@@ -6021,48 +4890,54 @@
         const abrir = (sozinhas = false) => {
             if (aberta) return;
             aberta = true;
+            feito = false;
             vigiadas = sozinhas === true;
+            vezes = 0;
+            tempo = 0;
+            aVista = 0;
+            pegada = null;
             anotacaoAntes = anotacaoAberta();
-            feitos.clear();
+            comecouEm = ultimaImagem = performance.now();
+            desenho.classList.remove('feito');
+            desenho.classList.add('ativo');
             caixa.hidden = false;
-            mostrar(0);
-            requestAnimationFrame(() => requestAnimationFrame(() => caixa.classList.add('aberta')));
+            anunciar();
+            requestAnimationFrame(() => requestAnimationFrame(() => { if (aberta) caixa.classList.add('aberta'); }));
             requestAnimationFrame(ciclo);
-            try { cartao.focus({ preventScroll: true }); } catch (e) { cartao.focus(); }
         };
 
-        const fechar = () => {
+        // (É uma função das antigas para poder ser chamada lá em cima.)
+        function fechar() {
             if (!aberta) return;
             aberta = false;
-            clearTimeout(relogioDoFeito);
-            clearTimeout(relogioDaTroca);
-            cartao.classList.remove('a-trocar');
+            clearTimeout(relogio);
             guardarVistas();
-            if (caixa.contains(document.activeElement)) document.activeElement.blur();
-            caixa.classList.remove('aberta', 'com-foco');
+            anuncio.textContent = '';
+            caixa.classList.remove('aberta');
             // O "de lado" fica até ao fim: com uma anotação à frente, o
-            // cartão não se esbate por cima dela.
+            // desenho não se esbate por cima dela.
             setTimeout(() => {
                 if (aberta) return;
                 caixa.hidden = true;
                 caixa.classList.remove('de-lado');
             }, 350);
+        }
+
+        /**
+         * Dispensa as instruções, se estiverem à vista: é o que fazem o
+         * Escape e o B do comando (ver comando.mjs). Com uma janela à
+         * frente, essas teclas são dela.
+         *
+         * @returns {boolean} Se havia instruções para dispensar.
+         */
+        const dispensar = () => {
+            if (!aberta || janelaAFrente()) return false;
+            fechar();
+            return true;
         };
+        window.addEventListener('keydown', (e) => { if (e.key === 'Escape') dispensar(); });
 
-        direita.addEventListener('click', seguinte);
-        esquerda.addEventListener('click', anterior);
-        fecharBotao.addEventListener('click', fechar);
-
-        // O Escape fecha — a não ser que haja uma janela à frente, que é
-        // dela.
-        window.addEventListener('keydown', (e) => {
-            if (aberta && e.key === 'Escape' && !janelaAFrente()) fechar();
-        });
-
-        window.addEventListener('idiomamudou', () => {
-            nomearPontos();
-            if (aberta) { escrever(); anunciar(); }
-        });
+        window.addEventListener('idiomamudou', () => { if (aberta && !feito) anunciar(); });
 
         // Na primeira visita — ou quando se pedem — aparecem pouco depois
         // de o bairro aparecer.
@@ -6095,7 +4970,7 @@
             quandoPronto();
         }
 
-        window.instrucoes = { abrir, fechar };
+        window.instrucoes = { abrir, fechar, dispensar };
     })();
     </script>
 

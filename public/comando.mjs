@@ -525,9 +525,9 @@ export function ligarComando(app) {
             // A mira: o marcador mais perto do meio do ecrã fica escolhido.
             if (performance.now() >= miraSuspensaAte) acender(marcadorMaisPertoDoMeio());
             if (bateuAgora(pad, BOTAO.A)) activar(alvoAceso);
-            // Com o cartão das instruções aberto, o B fecha-o, como a cruz
-            // do canto dele. Sem cartão, larga o marcador escolhido.
-            if (bateuAgora(pad, BOTAO.B) && !carregarEm('#instrucoes.aberta .menu-fechar')) acender(null);
+            // Com as instruções à vista, o B dispensa-as. Sem elas, larga o
+            // marcador escolhido.
+            if (bateuAgora(pad, BOTAO.B) && !(window.instrucoes && window.instrucoes.dispensar())) acender(null);
             if (bateuAgora(pad, BOTAO.X)) carregarEm('#recenter-btn');
             if (bateuAgora(pad, BOTAO.Y)) carregarEm('#fullscreen-main-btn');
             if (bateuAgora(pad, BOTAO.START)) carregarEm('#definicoes-btn');
