@@ -2853,16 +2853,16 @@
         /* Mover (telemóveis e tablets): carrega-se, puxa-se para baixo
            (anda-se para a frente), larga-se — e fica o rasto. */
         #instrucoes .ins-mover-mao {
-            transform: translate(150px, 26px);
+            transform: translate(144px, 23px);
             animation: ins-mover-mao 2.8s ease-in-out infinite;
         }
         @keyframes ins-mover-mao {
-            0% { transform: translate(150px, 26px); opacity: 0; }
-            10% { transform: translate(150px, 26px); opacity: 1; }
-            20% { transform: translate(150px, 26px) scale(0.86); }
-            68% { transform: translate(150px, 122px) scale(0.86); }
-            76% { transform: translate(150px, 122px) scale(1); opacity: 1; }
-            92%, 100% { transform: translate(150px, 122px); opacity: 0; }
+            0% { transform: translate(144px, 23px); opacity: 0; }
+            10% { transform: translate(144px, 23px); opacity: 1; }
+            20% { transform: translate(144px, 23px) scale(0.86); }
+            68% { transform: translate(144px, 119px) scale(0.86); }
+            76% { transform: translate(144px, 119px) scale(1); opacity: 1; }
+            92%, 100% { transform: translate(144px, 119px); opacity: 0; }
         }
         #instrucoes .ins-mover-anel {
             animation: ins-mover-anel 2.8s ease-out infinite;
@@ -2884,19 +2884,28 @@
             94%, 100% { stroke-dashoffset: 0; opacity: 0; }
         }
 
-        /* Ir até um sítio (computadores): o rato vem, clica, e o quadrado
-           abre-se onde clicou — que é o meio do ecrã. */
+        /* Ir até um sítio (computadores): o rato aparece ao meio do ecrã,
+           clica, e o quadrado abre-se onde clicou. Não vem de lado nenhum:
+           a viagem do cursor punha o desenho todo fora do meio. O sítio
+           onde clica é o que deixa o cursor (ou o dedo) e o quadrado,
+           juntos, centrados no quadro. */
+        #instrucoes .ins-ir-sitio {
+            transform: translate(148px, 83px);
+        }
+        #instrucoes.por-toque .ins-ir-sitio {
+            transform: translate(144px, 71px);
+        }
         #instrucoes .ins-ir-mao {
-            transform: translate(70px, 130px);
             animation: ins-ir-mao 2.8s ease-in-out infinite;
         }
         @keyframes ins-ir-mao {
-            0% { transform: translate(70px, 130px); opacity: 0; }
-            10% { transform: translate(70px, 130px); opacity: 1; }
-            40% { transform: translate(150px, 90px); }
-            46% { transform: translate(150px, 90px) scale(0.86); }
-            52% { transform: translate(150px, 90px) scale(1); opacity: 1; }
-            86%, 100% { transform: translate(150px, 90px); opacity: 0; }
+            0% { transform: scale(1); opacity: 0; }
+            10% { opacity: 1; }
+            38% { transform: scale(1); }
+            46% { transform: scale(0.86); }
+            54% { transform: scale(1); }
+            74% { opacity: 1; }
+            90%, 100% { transform: scale(1); opacity: 0; }
         }
         #instrucoes .ins-ir-anel {
             animation: ins-ir-anel 2.8s ease-out infinite;
@@ -2926,9 +2935,6 @@
             }
             #instrucoes .ins-anel {
                 opacity: 1;
-            }
-            #instrucoes .ins-ir-mao {
-                transform: translate(150px, 90px);
             }
             #instrucoes .ins-mover-rasto {
                 stroke-dashoffset: 0;
@@ -4627,14 +4633,16 @@
          desenhos estão centrados no seu quadro: quem mudar um, volte a
          centrá-lo. -->
     <div id="instrucoes" hidden>
-        <!-- Nos computadores, ir até um sítio: o rato vai até um sítio e
+        <!-- Nos computadores, ir até um sítio: o rato, ao meio do ecrã,
              clica. (O dedo é para os ecrãs de toque com a mesma câmara.) -->
         <div class="ins-gesto" data-gesto="ir" aria-hidden="true">
             <svg viewBox="0 0 300 180">
-                <rect class="ins-anel ins-ir-anel" x="138" y="78" width="24" height="24"></rect>
-                <g class="ins-ir-mao">
-                    <path class="so-rato" fill="#ffffff" stroke="#05050a" stroke-width="1.2" stroke-linejoin="round" d="M0 0L0 22L6 16.6L10.4 26L14.3 24.2L10 15.1L17 15.1Z"></path>
-                    <g class="so-toque" transform="rotate(-18)"><path fill="#ffffff" d="M-9 -7H9L10 50H-10Z"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-10 50L-9 -7H9L10 50"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-5.5 -3.5H5.5V8H-5.5Z"></path><path fill="none" stroke="#05050a" stroke-width="1" d="M-7.5 27H8"></path></g>
+                <g class="ins-ir-sitio">
+                    <rect class="ins-anel ins-ir-anel" x="-12" y="-12" width="24" height="24"></rect>
+                    <g class="ins-ir-mao">
+                        <path class="so-rato" fill="#ffffff" stroke="#05050a" stroke-width="1.2" stroke-linejoin="round" d="M0 0L0 22L6 16.6L10.4 26L14.3 24.2L10 15.1L17 15.1Z"></path>
+                        <g class="so-toque" transform="rotate(-18)"><path fill="#ffffff" d="M-9 -7H9L10 50H-10Z"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-10 50L-9 -7H9L10 50"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-5.5 -3.5H5.5V8H-5.5Z"></path><path fill="none" stroke="#05050a" stroke-width="1" d="M-7.5 27H8"></path></g>
+                    </g>
                 </g>
             </svg>
         </div>
@@ -4643,8 +4651,8 @@
              chão para baixo, para andar para a frente. -->
         <div class="ins-gesto" data-gesto="mover" aria-hidden="true">
             <svg viewBox="0 0 300 180">
-                <path class="ins-traco ins-mover-rasto" d="M150 26L150 122"></path>
-                <rect class="ins-anel ins-mover-anel" x="138" y="14" width="24" height="24"></rect>
+                <path class="ins-traco ins-mover-rasto" d="M144 23L144 119"></path>
+                <rect class="ins-anel ins-mover-anel" x="132" y="11" width="24" height="24"></rect>
                 <g class="ins-mover-mao">
                     <g class="so-toque" transform="rotate(-18)"><path fill="#ffffff" d="M-9 -7H9L10 50H-10Z"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-10 50L-9 -7H9L10 50"></path><path fill="none" stroke="#05050a" stroke-width="1.2" stroke-linejoin="miter" d="M-5.5 -3.5H5.5V8H-5.5Z"></path><path fill="none" stroke="#05050a" stroke-width="1" d="M-7.5 27H8"></path></g>
                 </g>
