@@ -417,6 +417,10 @@
             stroke-linecap: square;
             stroke-linejoin: miter;
         }
+        /* A seta de duas pontas é um traço só, a haste e as pontas no mesmo
+           desenho: em peças soltas, meio transparentes, o branco somava-se
+           onde elas se cruzam, e as pontas ficavam mais claras do que o
+           resto. A haste para um pouco antes do bico, para não o cegar. */
         #instrucoes .ins-seta-fina {
             opacity: 0.85;
         }
@@ -923,9 +927,7 @@
              Mexe-lhes o código das instruções (ver `mostrarOOlhar`). -->
         <div class="ins-gesto" data-gesto="olhar" aria-hidden="true">
             <svg viewBox="0 0 300 180">
-                <path class="ins-traco ins-seta-fina" d="M86 108H214"></path>
-                <polyline class="ins-traco ins-seta-fina" points="98 96 86 108 98 120"></polyline>
-                <polyline class="ins-traco ins-seta-fina" points="202 96 214 108 202 120"></polyline>
+                <path class="ins-traco ins-seta-fina" d="M88 108H212M98 96L86 108L98 120M202 96L214 108L202 120"></path>
                 <g class="ins-olhar-mao">
                     <rect class="ins-olhar-anel" x="-14" y="-14" width="28" height="28"></rect>
                     <path class="so-rato" fill="#ffffff" stroke="#05050a" stroke-width="1.2" stroke-linejoin="round" d="M0 0L0 22L6 16.6L10.4 26L14.3 24.2L10 15.1L17 15.1Z"></path>
@@ -948,9 +950,7 @@
                     <circle class="ins-telemovel-camara" cx="0" cy="-39.5" r="2.8"></circle>
                     <path class="ins-telemovel-barra" d="M-9 41.5H9" vector-effect="non-scaling-stroke"></path>
                 </g>
-                <path class="ins-traco ins-seta-fina" d="M86 148H214"></path>
-                <polyline class="ins-traco ins-seta-fina" points="98 136 86 148 98 160"></polyline>
-                <polyline class="ins-traco ins-seta-fina" points="202 136 214 148 202 160"></polyline>
+                <path class="ins-traco ins-seta-fina" d="M88 148H212M98 136L86 148L98 160M202 136L214 148L202 160"></path>
             </svg>
         </div>
     </div>
